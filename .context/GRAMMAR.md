@@ -35,10 +35,6 @@
 | Palavra-chave | `KW_FROM` | `from` |
 | Palavra-chave | `KW_AS` | `as` |
 | Palavra-chave | `KW_EXTERN` | `extern` |
-| Palavra-chave | `KW_INPUT` | `input` |
-| Palavra-chave | `KW_PROMPT` | `prompt` |
-| Palavra-chave | `KW_PRINT` | `print` |
-| Palavra-chave | `KW_PRINTLN` | `println` |
 | Palavra-chave | `KW_ASSERT` | `assert` |
 | Palavra-chave | `KW_ASSERT_ERROR` | `assert_error` |
 | Palavra-chave | `KW_AND` | `and` |
@@ -153,7 +149,6 @@ non_decl_stmt ::= if_stmt
                 | continue_stmt ";"
                 | return_stmt ";"
                 | block_stmt
-                | print_stmt ";"
                 | assert_stmt ";"
                 | multi_assign ";"
                 | expr_stmt ";" ;
@@ -195,9 +190,6 @@ fn_suffix     ::= "(" ( type_expr ( "," type_expr )* )? ")" ;
 base_type     ::= IDENT
                 | "(" type_expr ( "," type_expr )* ","? ")" ;
 
-print_stmt    ::= ( "print" | "println" ) "(" arg_list? ")" ;
-arg_list      ::= expr ( "," expr )* ;
-
 assert_stmt   ::= "assert" "(" expr ( "," expr ( "," expr )? )? ")"
                 | "assert_error" "(" STRING "," STRING ( "," expr )? ")" ;
 
@@ -237,8 +229,6 @@ primary       ::= INT
                 | "this"
                 | new_expr
                 | lambda_expr
-                | input_expr
-                | prompt_expr
                 | "(" expr ")"
                 | "(" elem_or_spread ( "," elem_or_spread )* ","? ")"
                 | "[" ( elem_or_spread ( "," elem_or_spread )* ","? )? "]" ;
@@ -250,9 +240,6 @@ new_expr      ::= "new" IDENT "(" call_args? ")" ( "{" call_args? "}" )?
 lambda_body   ::= block_stmt
                 | inline_stmt
                 | expr ;
-
-input_expr     ::= "input" "(" ( INTERP_STRING | IDENT ( "," IDENT )* )? ")" ;
-prompt_expr    ::= "prompt" "(" expr ( "," ( INTERP_STRING | IDENT ( "," IDENT )* ) )? ")" ;
 
 elem_or_spread ::= ".." expr | expr ;
 

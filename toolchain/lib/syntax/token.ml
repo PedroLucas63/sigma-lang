@@ -30,10 +30,6 @@ type kind =
   | KW_FROM
   | KW_AS
   | KW_EXTERN
-  | KW_INPUT
-  | KW_PROMPT
-  | KW_PRINT
-  | KW_PRINTLN
   | KW_ASSERT
   | KW_ASSERT_ERROR
   | KW_AND
@@ -136,10 +132,6 @@ let kind_to_string = function
   | KW_FROM -> "'from'"
   | KW_AS -> "'as'"
   | KW_EXTERN -> "'extern'"
-  | KW_INPUT -> "'input'"
-  | KW_PROMPT -> "'prompt'"
-  | KW_PRINT -> "'print'"
-  | KW_PRINTLN -> "'println'"
   | KW_ASSERT -> "'assert'"
   | KW_ASSERT_ERROR -> "'assert_error'"
   | KW_AND -> "'and'"

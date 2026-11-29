@@ -32,10 +32,6 @@ type kind =
   | KW_FROM
   | KW_AS
   | KW_EXTERN
-  | KW_INPUT
-  | KW_PROMPT
-  | KW_PRINT
-  | KW_PRINTLN
   | KW_ASSERT
   | KW_ASSERT_ERROR
   | KW_AND

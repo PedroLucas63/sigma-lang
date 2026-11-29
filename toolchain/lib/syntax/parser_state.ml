@@ -38,7 +38,6 @@ type hooks = {
     label:(string * Span.t) option ->
     stmt_parser:(state -> (Ast.stmt, Diagnostic.t) result) ->
     (Ast.stmt, Diagnostic.t) result;
-  parse_print_stmt : state -> Token.t -> newline:bool -> require_semi:bool -> (Ast.stmt, Diagnostic.t) result;
   parse_assert_stmt : state -> Token.t -> require_semi:bool -> (Ast.stmt, Diagnostic.t) result;
   parse_assert_error_stmt : state -> Token.t -> require_semi:bool -> (Ast.stmt, Diagnostic.t) result;
   parse_break_or_continue_stmt :

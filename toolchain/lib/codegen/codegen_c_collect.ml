@@ -31,7 +31,6 @@ let rec collect_inner_captures_expr (e : Typed_ast.expr) : string list =
     collect_inner_captures_expr nwi_ctor @ List.concat_map (fun (_, e) -> collect_inner_captures_expr e) nwi_inits
   | Typed_ast.TExprInterp parts ->
     List.concat_map (function Typed_ast.TInterpLit _ -> [] | Typed_ast.TInterpExpr (sub, _) -> collect_inner_captures_expr sub) parts
-  | Typed_ast.TExprInput { prompt = Some p; _ } -> collect_inner_captures_expr p
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_inner_captures_expr a.tca_expr) args
   | _ -> []
@@ -54,7 +53,6 @@ and collect_inner_captures (s : Typed_ast.stmt) : string list =
      | Typed_ast.TForInitExpr e -> collect_inner_captures_expr e)
     @ collect_inner_captures_expr cond @ collect_inner_captures_expr step @ collect_inner_captures body
   | Typed_ast.TStmtForeach { collection; body; _ } -> collect_inner_captures_expr collection @ collect_inner_captures body
-  | Typed_ast.TStmtPrint { args; _ } -> List.concat_map collect_inner_captures_expr args
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     collect_inner_captures_expr actual @ collect_inner_captures_expr expected
     @ (match message with Some m -> collect_inner_captures_expr m | None -> [])
@@ -99,7 +97,6 @@ let rec collect_out_vars_expr (e : Typed_ast.expr) : (string * Ty.t) list =
     collect_out_vars_expr nwi_ctor @ List.concat_map (fun (_, e) -> collect_out_vars_expr e) nwi_inits
   | Typed_ast.TExprInterp parts ->
     List.concat_map (function Typed_ast.TInterpLit _ -> [] | Typed_ast.TInterpExpr (sub, _) -> collect_out_vars_expr sub) parts
-  | Typed_ast.TExprInput { prompt = Some p; _ } -> collect_out_vars_expr p
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.concat_map
       (fun (a : Typed_ast.typed_call_arg) ->
@@ -127,7 +124,6 @@ let rec collect_out_vars_stmt (s : Typed_ast.stmt) : (string * Ty.t) list =
     (match init with Typed_ast.TForInitExpr e -> collect_out_vars_expr e | _ -> [])
     @ collect_out_vars_expr cond @ collect_out_vars_expr step @ collect_out_vars_stmt body
   | Typed_ast.TStmtForeach { collection; body; _ } -> collect_out_vars_expr collection @ collect_out_vars_stmt body
-  | Typed_ast.TStmtPrint { args; _ } -> List.concat_map collect_out_vars_expr args
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     collect_out_vars_expr actual @ collect_out_vars_expr expected
     @ (match message with Some m -> collect_out_vars_expr m | None -> [])
@@ -204,7 +200,6 @@ let rec collect_all_funs_expr (e : Typed_ast.expr) : Typed_ast.fun_decl list =
     collect_all_funs_expr nwi_ctor @ List.concat_map (fun (_, e) -> collect_all_funs_expr e) nwi_inits
   | Typed_ast.TExprInterp parts ->
     List.concat_map (function Typed_ast.TInterpLit _ -> [] | Typed_ast.TInterpExpr (sub, _) -> collect_all_funs_expr sub) parts
-  | Typed_ast.TExprInput { prompt = Some p; _ } -> collect_all_funs_expr p
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_all_funs_expr a.tca_expr) args
   | _ -> []
@@ -228,7 +223,6 @@ and collect_all_funs (s : Typed_ast.stmt) : Typed_ast.fun_decl list =
      | Typed_ast.TForInitExpr e -> collect_all_funs_expr e)
     @ collect_all_funs_expr cond @ collect_all_funs_expr step @ collect_all_funs body
   | Typed_ast.TStmtForeach { collection; body; _ } -> collect_all_funs_expr collection @ collect_all_funs body
-  | Typed_ast.TStmtPrint { args; _ } -> List.concat_map collect_all_funs_expr args
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     collect_all_funs_expr actual @ collect_all_funs_expr expected
     @ (match message with Some m -> collect_all_funs_expr m | None -> [])

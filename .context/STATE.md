@@ -4,8 +4,8 @@
 
 ## Fase Atual
 - **Linguagem:** **Sigma** (`.sgm`) — Propósito geral + Computação Científica & Estatística (performance compilada nível C/C++).
-- **Milestone:** `v0.3.0 — Release (Generics, get/set Customizados, Intrínsecos Nativos & Variádicos ref/out)`
-- **Git Flow:** Branch ativa `release/v0.3.0` (`v0.3.0` em preparação para `main`).
+- **Milestone:** `v0.4.0 — Fase C (stdlib io, biblioteca de primitivos, nested types, interface, herança, enum, anotações)`
+- **Git Flow:** Branch ativa `feature/stdlib-io` (Issue `#4`).
 - **Ambiente:** OCaml `5.5.1`, Dune `3.24.2`, Opam `2.6.1`, GCC & Clang operacionais.
 
 ## Funcionalidades Prontas na CLI Unificada (`sigma`)
@@ -16,11 +16,11 @@
 - [x] Isolamento estrito entre ponto flutuante binário (`float`/`double`) e base-10 exata (`decimal`, 128 bits) (`E0104`), permitindo apenas `int` com `decimal`.
 - [x] Operações sobre `char` e `string`: concatenação (`+`), distância entre code points (`char - char -> int`), deslocamento Unicode (`char +/- int -> char`) e repetição (`char * int -> string`, `string * int -> string`).
 - [x] Especificadores de formatação em strings interpoladas `"${expr : [fill][<|>|^][+][0][width][.prec]}"`: alinhamento à esquerda (`<`), direita (`>`) e centralizado (`^`) com caractere UTF-8 de preenchimento `fill`, sinal `+`, zero-padding `0` e precisão `.N` para `float`, `double`, `decimal` e truncamento de `string`.
-- [x] Entrada de dados estaticamente tipada: `input(...)` (sem prompt: `input()`, `input(T)`, `input(T1, T2, ...)`, `input("...${T}...")`) e `prompt(<msg>, ...)` (com prompt `string` obrigatório), retornando escalar `T` ou tupla `(T1, ..., Tn)` e suportando diretivas `# @stdin:` em suítes `.sgm`.
+- [x] Entrada de dados estaticamente tipada via biblioteca padrão `io` (`input(out ...)`, `input("{}/{}/{}", out ...)`, `input("{1}:{0}", out ...)`, `prompt(...)`, `read_line()`, `read_block()`) com suporte a `# @stdin:` em suítes `.sgm`.
 - [x] Operadores lógicos e bitwise: `not`, `and`, `xor` e `or` (precedência `not > and > xor > or`) sobrecarregados com tipagem estrita para `bool` (lógicos, com curto-circuito em `and`/`or`) e `int` (bitwise 64-bit), além de shifts `<<` e `>>` (aritmético) exclusivos para `int`.
 - [x] Operadores relacionais (`==`, `!=`, `<`, `>`, `<=`, `>=`) com suporte a comparações encadeadas de até 3 operandos (`a < x <= b`) e avaliação em curto-circuito (*short-circuit*).
 - [x] Operadores de atribuição e incremento/decremento como expressões: `=`, `+=`, `-=`, `*=`, `/=`, `//=`, `%=`, `^=`, `and=`, `or=`, `xor=`, `<<=`, `>>=` (associativos à direita, com curto-circuito booleano em `and=`/`or=`) e `++`/`--` pré e pós-fixados (`++x`, `--x`, `x++`, `x--`) para `int`, `float`, `double`, `decimal` e `char`.
-- [x] Saída padrão explícita com `print(e1, e2, ...)` (sem `\n`) e `println(e1, e2, ...)` (com `\n`), aceitando 0 ou mais argumentos separados por vírgula; `<expr>;` avalia efeitos colaterais silenciosamente (`OP_POP`).
+- [x] Saída padrão explícita via `io.print(...)` e `io.println(...)` (auto-import *lazy* `from io import *`, primitivos e tipos compostos `tuple`/`array`/`class`/`struct`/`record`); `<expr>;` avalia efeitos colaterais silenciosamente (`OP_POP`).
 - [x] Estruturas condicionais `if (<expr-bool>) <stmt> [else <stmt>]` (com ou sem chaves, incluindo `else if`) e blocos de escopo léxico `{ <stmt>* }` em qualquer ponto do código (sem *shadowing* `E0103` e com descarte de variáveis locais ao sair das chaves `E0102`).
 - [x] Declaração de constantes imutáveis `const` com inferência `:=` e tipo explícito `: <ty> =`, exigindo inicializador obrigatório (`E0106`) e proibindo estaticamente reatribuição ou incremento/decremento (`E0107`).
 - [x] Tuplas heterogêneas com elementos imutáveis `(e1, e2, ...)` e tipo `(T1, T2, ...)` (zero-init recursivo, indexação constante `tuple[0]` e proibição de mutação posicional `E0107`), desempacotamento `var/const (a, b, _) := ...` com curinga `_`, arrays estáticos `T[N]` e tamanho inferido `T[]` (com mutação por índice, concatenação `+`, repetição `*`), operador spread `..` em literais de tupla/array e semântica de objetos por referência no heap (`E0108`).
@@ -49,7 +49,8 @@
 - **14 (Concluído — Issue #2):** Acessores `get`/`set`/`init` customizados em propriedades (`get { ... }`, `get => ...`, `set { ... }`, `value`, *backing field* `field`, `E0144`, `tests/22_custom_property_accessors_test.sgm`).
 - **15 (Concluído — Issue #3):** Intrínsecos nativos de I/O (`__PRINT_STRING`, `__PRINT_INT`, `__PRINT_FLOAT`, `__PRINT_DOUBLE`, `__PRINT_DECIMAL`, `__PRINT_BOOL`, `__PRINT_CHAR`, `__PRINT_NEWLINE`, `__READ_LINE`, `__READ_BLOCK`, `tests/23_native_intrinsics_test.sgm`).
 - **16 (Concluído — Issue #35):** Variádicos com `ref`/`out` (`ref Ts...`, `out Ts...` com inferência `out var` e alias em `foreach`) e intrínsecos de conversão (`__PARSE_*`, `__TRY_PARSE_*`, `tests/24_variadic_ref_out_parse_test.sgm`).
-- **17–28 (Fase C — `v0.4.0`):** stdlib `io` (`#4`), biblioteca de primitivos (`#36`), estruturas aninhadas, `interface`, herança (`abstract`, `sealed`/`final`), `enum`, anotações `@`, sobrecarga, `object`, `null` safety (`T?`), `switch` pattern matching e exceções.
+- **17 (Concluído — Issue #4):** Biblioteca padrão `io` ([`stdlib/io.sgm`](file:///var/home/pedrolcs/Dev/ocaml/stdlib/io.sgm)) com auto-import *lazy* (`from io import *`), `print`/`println` para primitivos e compostos, `read_line`/`read_block` e `input`/`prompt` sobrecarregados (`out Ts...`, máscaras `{}` e `{0}`, `tests/25_stdlib_io_test.sgm`, **662 asserções em 27 suítes**).
+- **18–28 (Fase C — `v0.4.0`):** biblioteca de primitivos (`#36`), estruturas aninhadas (`#5`), `interface` (`#6`), herança (`#7`), `enum` (`#8`), anotações `@` (`#9`), sobrecarga (`#24`, `#26`), `object` (`#25`), `null` safety (`#27`), `switch` pattern matching (`#28`) e exceções (`#29`).
 - **22–25 (Fase D — `v0.5.0`):** base `Collection`/`Enumeration`, coleções dinâmicas em etapas (`list`, `stack`/`queue`, `set`, `dict`), `math` e GC/arenas.
 - **26–28 (Fase E — `v1.0.0`):** sub-roadmaps + implementação de Ciência de Dados/CSV e Vetores/Matrizes/GPU, e análise aprofundada para a `v1.0`.
 - **29–32 (Fase F — `v2.0.0`):** programação WEB (`udp`/`tcp`/`http`), `async`/`await` (`Task`), API de testes avançada em Sigma e reescrita de `sigma pkg` em Sigma.

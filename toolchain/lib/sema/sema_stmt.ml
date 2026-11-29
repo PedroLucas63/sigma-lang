@@ -78,18 +78,6 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
     Sema_stmt_loops.check_foreach_stmt hooks env loop_stack next_loop_id s.span label head collection body
   | Ast.StmtBreak label_opt -> Sema_stmt_loops.check_loop_jump ~is_break:true loop_stack s.span label_opt
   | Ast.StmtContinue label_opt -> Sema_stmt_loops.check_loop_jump ~is_break:false loop_stack s.span label_opt
-  | Ast.StmtPrint { newline; args } ->
-    let targs = ref [] in
-    let errs = ref [] in
-    List.iter
-      (fun arg ->
-        match hooks.check_expr env arg with
-        | Ok targ -> targs := targ :: !targs
-        | Error err -> errs := err :: !errs)
-      args;
-    (match List.rev !errs with
-     | [] -> Ok { Typed_ast.desc = Typed_ast.TStmtPrint { newline; args = List.rev !targs }; span = s.span }
-     | errors -> Error errors)
   | Ast.StmtAssert { actual; expected; message } ->
     let errs = ref [] in
     let tactual_opt =

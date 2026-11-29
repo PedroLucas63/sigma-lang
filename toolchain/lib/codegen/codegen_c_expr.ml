@@ -50,31 +50,6 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
         parts
     in
     Printf.sprintf "sgm_concat(%d, (const char*[]){ %s })" (List.length c_parts) (String.concat ", " c_parts)
-  | Typed_ast.TExprInput { prompt; mode } ->
-    let read_c =
-      match mode with
-      | Typed_ast.TInputLine -> "sgm_read_line()"
-      | Typed_ast.TInputTypes tys ->
-        let tag_list = String.concat ", " (List.map c_tag_of_ty tys) in
-        Printf.sprintf "(sgm_input_types(%d, (const sgm_tag_t[]){ %s }).u.%s)"
-          (List.length tys) tag_list (c_val_union_field e.ty)
-      | Typed_ast.TInputMask parts ->
-        let is_types =
-          parts |> List.map (function Typed_ast.TMaskLit _ -> "0" | Typed_ast.TMaskType _ -> "1") |> String.concat ", "
-        in
-        let lits =
-          parts |> List.map (function Typed_ast.TMaskLit s -> escape_c_string s | Typed_ast.TMaskType _ -> "\"\"") |> String.concat ", "
-        in
-        let tags =
-          parts |> List.map (function Typed_ast.TMaskLit _ -> "SGM_TAG_STR" | Typed_ast.TMaskType ty -> c_tag_of_ty ty) |> String.concat ", "
-        in
-        Printf.sprintf
-          "(sgm_input_mask(%d, (const int[]){ %s }, (const char*[]){ %s }, (const sgm_tag_t[]){ %s }).u.%s)"
-          (List.length parts) is_types lits tags (c_val_union_field e.ty)
-    in
-    (match prompt with
-     | None -> read_c
-     | Some p -> Printf.sprintf "__extension__ ({ printf(\"%%s\", %s); fflush(stdout); %s; })" (hooks.emit_expr p) read_c)
   | Typed_ast.TExprIntrinsic (kind, args) ->
     let emit_a () = match args with a :: _ -> hooks.emit_expr a.Typed_ast.tca_expr | _ -> "0" in
     let emit_try fn =
@@ -105,7 +80,63 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
      | Typed_ast.IntrTryParseDouble -> emit_try "sgm_try_parse_f64"
      | Typed_ast.IntrTryParseDecimal -> emit_try "sgm_try_parse_dec"
      | Typed_ast.IntrTryParseBool -> emit_try "sgm_try_parse_bool"
-     | Typed_ast.IntrTryParseChar -> emit_try "sgm_try_parse_char")
+     | Typed_ast.IntrTryParseChar -> emit_try "sgm_try_parse_char"
+     | Typed_ast.IntrPrintPack newline ->
+       let stmts =
+         List.mapi
+           (fun i (a : Typed_ast.typed_call_arg) ->
+             let sep = if i > 0 then "putchar(' '); " else "" in
+             let ce = hooks.emit_expr a.tca_expr in
+             let p_stmt =
+               match a.tca_expr.ty with
+               | Ty.Int -> Printf.sprintf "sgm_print_i64(%s);" ce
+               | Ty.Float -> Printf.sprintf "sgm_print_f32(%s);" ce
+               | Ty.Double -> Printf.sprintf "sgm_print_f64(%s);" ce
+               | Ty.Decimal -> Printf.sprintf "sgm_print_dec(%s);" ce
+               | Ty.Bool -> Printf.sprintf "sgm_print_bool(%s);" ce
+               | Ty.Char | Ty.String -> Printf.sprintf "sgm_print_str(%s);" ce
+               | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ ->
+                 Printf.sprintf "fputs(sgm_fmt_obj(%s), stdout);" ce
+               | Ty.Fun _ -> Printf.sprintf "(void)(%s); fputs(\"<function>\", stdout);" ce
+               | Ty.Void -> ""
+             in
+             sep ^ p_stmt)
+           args
+       in
+       let nl = if newline then " sgm_print_newline();" else "" in
+       Printf.sprintf "__extension__ ({ %s%s (void)0; })" (String.concat " " stmts) nl
+     | Typed_ast.IntrInput { has_prompt; has_mask } ->
+       let val_args, target_args =
+         List.partition (fun (a : Typed_ast.typed_call_arg) -> a.tca_mode = Ty.ParamVal) args
+       in
+       let c_prompt =
+         if has_prompt then hooks.emit_expr (List.hd val_args).tca_expr else "NULL"
+       in
+       let c_mask =
+         if has_mask then
+           let m_arg = if has_prompt then List.nth val_args 1 else List.hd val_args in
+           hooks.emit_expr m_arg.tca_expr
+         else "NULL"
+       in
+       let n = List.length target_args in
+       let tags = String.concat ", " (List.map (fun (a : Typed_ast.typed_call_arg) -> c_tag_of_ty a.tca_expr.ty) target_args) in
+       let assigns =
+         List.mapi
+           (fun i (a : Typed_ast.typed_call_arg) ->
+             let rhs = Printf.sprintf "_sgm_iv[%d].u.%s" i (c_val_union_field a.tca_expr.ty) in
+             match a.tca_expr.desc with
+             | Typed_ast.TExprIdent nm -> Printf.sprintf "%s = %s;" (ident_c_expr nm) rhs
+             | Typed_ast.TExprIndex (base, idx) ->
+               Printf.sprintf "sgm_obj_slot(%s, %s)->u.%s = %s;"
+                 (hooks.emit_expr base) (hooks.emit_expr idx) (c_val_union_field a.tca_expr.ty) rhs
+             | Typed_ast.TExprField (base, _, fidx) ->
+               Printf.sprintf "(%s)->items[%d].u.%s = %s;"
+                 (hooks.emit_expr base) fidx (c_val_union_field a.tca_expr.ty) rhs
+             | _ -> "")
+           target_args
+       in
+       Printf.sprintf "__extension__ ({ sgm_val_t _sgm_iv[%d]; sgm_input_pack(%s, %s, %d, (const sgm_tag_t[]){ %s }, _sgm_iv); %s (void)0; })"
+         n c_prompt c_mask n tags (String.concat " " assigns))
   | Typed_ast.TExprIdent name -> ident_c_expr name
   | Typed_ast.TExprTuple items -> emit_collection_literal hooks ~is_tuple:true e.ty items
   | Typed_ast.TExprArray items -> emit_collection_literal hooks ~is_tuple:false e.ty items

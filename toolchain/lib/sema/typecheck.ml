@@ -49,6 +49,7 @@ and check_program (prog : Ast.program) : (Typed_ast.program, Diagnostic.t list) 
   root_scope_ref := Some root_scope;
   current_fun := RetNone;
   fn_outer := None;
+  Sema_modules.auto_import_stdlib_io hooks;
   List.iter
     (fun stmt ->
       match hooks.check_stmt env root_scope [] next_loop_id stmt with

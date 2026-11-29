@@ -11,15 +11,6 @@ type collection_item =
   | TItemExpr of expr
   | TItemSpread of expr
 
-and mask_part =
-  | TMaskLit of string
-  | TMaskType of Ty.t
-
-and input_mode =
-  | TInputLine
-  | TInputTypes of Ty.t list
-  | TInputMask of mask_part list
-
 and lvalue =
   | TLValIdent of string
   | TLValIndex of expr * expr
@@ -60,6 +51,11 @@ and intrinsic_kind =
   | IntrTryParseDecimal
   | IntrTryParseBool
   | IntrTryParseChar
+  | IntrPrintPack of bool
+  | IntrInput of {
+      has_prompt : bool;
+      has_mask : bool;
+    }
 
 and expr_desc =
   | TExprInt of int64
@@ -96,10 +92,6 @@ and expr_desc =
   | TExprChainCmp of expr * Ast.binop * expr * Ast.binop * expr
   | TExprAssign of lvalue * Ast.assign_op * expr
   | TExprIncDec of Ast.incdec_op * lvalue
-  | TExprInput of {
-      prompt : expr option;
-      mode : input_mode;
-    }
   | TExprIntrinsic of intrinsic_kind * typed_call_arg list
 
 and interp_part =
@@ -191,10 +183,6 @@ and stmt_desc =
   | TStmtContinue of {
       target_loop_id : int;
       label : string option;
-    }
-  | TStmtPrint of {
-      newline : bool;
-      args : expr list;
     }
   | TStmtAssert of {
       actual : expr;

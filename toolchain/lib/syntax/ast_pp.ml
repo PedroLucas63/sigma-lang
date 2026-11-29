@@ -40,34 +40,6 @@ and pp_expr fmt (e : expr) =
       parts;
     Format.fprintf fmt "\""
   | ExprIdent id -> Format.fprintf fmt "%s" id
-  | ExprInput { prompt; mode } ->
-    let fn = if Option.is_some prompt then "prompt" else "input" in
-    let prompt_s =
-      match prompt with
-      | None -> ""
-      | Some pe -> Format.asprintf "%a" pp_expr pe
-    in
-    let mode_s =
-      match mode with
-      | InputLine -> ""
-      | InputTypes tys -> String.concat ", " (List.map fst tys)
-      | InputMask parts ->
-        let buf = Buffer.create 16 in
-        Buffer.add_char buf '"';
-        List.iter
-          (function
-            | MaskLit s -> Buffer.add_string buf s
-            | MaskType (t, _) -> Buffer.add_string buf ("${" ^ t ^ "}"))
-          parts;
-        Buffer.add_char buf '"';
-        Buffer.contents buf
-    in
-    let args_s =
-      if prompt_s <> "" && mode_s <> "" then prompt_s ^ ", " ^ mode_s
-      else if prompt_s <> "" then prompt_s
-      else mode_s
-    in
-    Format.fprintf fmt "%s(%s)" fn args_s
   | ExprThis -> Format.fprintf fmt "this"
   | ExprTuple items ->
     Format.fprintf fmt "(%a)"
@@ -216,11 +188,6 @@ and pp_stmt fmt (s : stmt) =
   | StmtBreak (Some (l, _)) -> Format.fprintf fmt "break %s;" l
   | StmtContinue None -> Format.fprintf fmt "continue;"
   | StmtContinue (Some (l, _)) -> Format.fprintf fmt "continue %s;" l
-  | StmtPrint { newline; args } ->
-    let fn_name = if newline then "println" else "print" in
-    Format.fprintf fmt "%s(%a);" fn_name
-      (Format.pp_print_list ~pp_sep:(fun fmt () -> Format.fprintf fmt ", ") pp_expr)
-      args
   | StmtAssert { actual; expected; message } ->
     (match expected, message with
      | None, None -> Format.fprintf fmt "assert(%a);" pp_expr actual

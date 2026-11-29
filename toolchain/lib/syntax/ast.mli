@@ -48,10 +48,6 @@ and expr_desc =
   | ExprChainCmp of expr * binop * expr * binop * expr
   | ExprAssign of lvalue * assign_op * expr
   | ExprIncDec of incdec_op * lvalue
-  | ExprInput of {
-      prompt : expr option;
-      mode : input_mode;
-    }
 
 and call_arg = {
   arg_name : (string * Span.t) option;
@@ -141,10 +137,6 @@ and stmt_desc =
     }
   | StmtBreak of (string * Span.t) option
   | StmtContinue of (string * Span.t) option
-  | StmtPrint of {
-      newline : bool;
-      args : expr list;
-    }
   | StmtAssert of {
       actual : expr;
       expected : expr option;

@@ -23,7 +23,7 @@ let pp_opcode fmt = function
   | OP_TO_STR -> Format.fprintf fmt "OP_TO_STR"
   | OP_FMT_SPEC _ -> Format.fprintf fmt "OP_FMT_SPEC"
   | OP_CONCAT_STR n -> Format.fprintf fmt "OP_CONCAT_STR %d" n
-  | OP_INPUT _ -> Format.fprintf fmt "OP_INPUT"
+  | OP_INPUT_PACK _ -> Format.fprintf fmt "OP_INPUT_PACK"
   | OP_I64_TO_F32 -> Format.fprintf fmt "OP_I64_TO_F32"
   | OP_I64_TO_F64 -> Format.fprintf fmt "OP_I64_TO_F64"
   | OP_I64_TO_DEC -> Format.fprintf fmt "OP_I64_TO_DEC"

@@ -159,102 +159,104 @@ __attribute__((unused)) static sgm_val_t sgm_parse_prim(sgm_tag_t tag, const cha
   }
 }
 
-__attribute__((unused)) static sgm_val_t sgm_input_types(int n, const sgm_tag_t *tags) {
+__attribute__((unused)) static void sgm_input_pack(const char *prompt, const char *mask, int n, const sgm_tag_t *tags, sgm_val_t *out_vals) {
+  if (prompt) { fputs(prompt, stdout); fflush(stdout); }
   const char *line = sgm_read_line();
-  if (n == 1) {
-    if (tags[0] == SGM_TAG_STR) {
-      return sgm_val_str(sgm_trim_ws(line));
+  if (!mask) {
+    if (n == 1 && tags[0] == SGM_TAG_STR) { out_vals[0] = sgm_val_str(line); return; }
+    size_t len = strlen(line), i = 0;
+    int count = 0;
+    const char **toks = (const char**)malloc((size_t)(n + 2) * sizeof(const char*));
+    while (i < len) {
+      while (i < len && (line[i] == ' ' || line[i] == '\t')) i++;
+      if (i >= len) break;
+      size_t start = i;
+      while (i < len && line[i] != ' ' && line[i] != '\t') i++;
+      if (count < n + 1) {
+        char *tok = (char*)malloc(i - start + 1);
+        memcpy(tok, line + start, i - start); tok[i - start] = '\0';
+        toks[count] = tok;
+      }
+      count++;
     }
-    return sgm_parse_prim(tags[0], line);
-  }
-  size_t len = strlen(line);
-  const char **toks = (const char**)malloc((size_t)(n + 2) * sizeof(const char*));
-  int count = 0;
-  size_t i = 0;
-  while (i < len) {
-    while (i < len && (line[i] == ' ' || line[i] == '\t')) i++;
-    if (i >= len) break;
-    size_t start = i;
-    while (i < len && line[i] != ' ' && line[i] != '\t') i++;
-    if (count < n + 1) {
-      char *tok = (char*)malloc(i - start + 1);
-      memcpy(tok, line + start, i - start);
-      tok[i - start] = '\0';
-      toks[count] = tok;
+    if (count != n) {
+      fprintf(stderr, "Runtime error: input expected %d whitespace-separated values, found %d in \"%s\"\n", n, count, line);
+      exit(1);
     }
-    count++;
+    for (int k = 0; k < n; k++) out_vals[k] = sgm_parse_prim(tags[k], toks[k]);
+    free(toks);
+    return;
   }
-  if (count != n) {
-    fprintf(stderr, "Runtime error: input expected %d whitespace-separated values, found %d in \"%s\"\n", n, count, line);
-    exit(1);
+  size_t mlen = strlen(mask), hlen = strlen(line), mpos = 0, lpos = 0;
+  int auto_idx = 0, has_auto = 0, has_pos = 0, ph_count = 0, prev_end = -1;
+  typedef struct { int is_ph; int idx; const char *lit; size_t llen; } mpart_t;
+  mpart_t *parts = (mpart_t*)malloc((mlen + 1) * sizeof(mpart_t));
+  int np = 0;
+  size_t lit_start = 0;
+  while (mpos < mlen) {
+    if (mask[mpos] == '{') {
+      const char *close = strchr(mask + mpos + 1, '}');
+      if (!close) { fprintf(stderr, "Runtime error: unclosed '{' in input mask\n"); exit(1); }
+      if (prev_end == (int)mpos) { fprintf(stderr, "Runtime error: adjacent placeholders in input mask require a literal delimiter\n"); exit(1); }
+      if (mpos > lit_start) { parts[np++] = (mpart_t){0, 0, mask + lit_start, mpos - lit_start}; }
+      size_t ilen = (size_t)(close - (mask + mpos + 1));
+      int idx = 0;
+      if (ilen == 0) {
+        if (has_pos || auto_idx >= n) { fprintf(stderr, "Runtime error: invalid '{}' placeholder in input mask\n"); exit(1); }
+        has_auto = 1; idx = auto_idx++;
+      } else {
+        if (has_auto) { fprintf(stderr, "Runtime error: cannot mix '{}' and '{0}' in input mask\n"); exit(1); }
+        has_pos = 1;
+        for (size_t j = 0; j < ilen; j++) {
+          char c = mask[mpos + 1 + j];
+          if (c < '0' || c > '9') { fprintf(stderr, "Runtime error: invalid placeholder in input mask\n"); exit(1); }
+          idx = idx * 10 + (c - '0');
+        }
+        if (idx < 0 || idx >= n) { fprintf(stderr, "Runtime error: placeholder index %d out of range\n", idx); exit(1); }
+      }
+      parts[np++] = (mpart_t){1, idx, NULL, 0};
+      ph_count++;
+      mpos = (size_t)(close - mask) + 1;
+      lit_start = mpos;
+      prev_end = (int)mpos;
+    } else if (mask[mpos] == '}') {
+      fprintf(stderr, "Runtime error: unmatched '}' in input mask\n"); exit(1);
+    } else {
+      mpos++;
+    }
   }
-  sgm_obj_t *tup = sgm_obj_alloc(true, (int64_t)n);
-  for (int k = 0; k < n; k++) {
-    tup->items[k] = sgm_parse_prim(tags[k], toks[k]);
-  }
-  free(toks);
-  return sgm_val_obj(tup);
-}
-
-__attribute__((unused)) static sgm_val_t sgm_input_mask(int n_parts, const int *is_type, const char **lits, const sgm_tag_t *tags) {
-  const char *line = sgm_read_line();
-  size_t hlen = strlen(line);
-  size_t pos = 0;
-  int n_vals = 0;
-  for (int i = 0; i < n_parts; i++) {
-    if (is_type[i]) n_vals++;
-  }
-  sgm_val_t *vals = (sgm_val_t*)malloc((size_t)n_vals * sizeof(sgm_val_t));
-  int v_idx = 0;
-  for (int i = 0; i < n_parts; i++) {
-    if (!is_type[i]) {
-      size_t llen = strlen(lits[i]);
-      if (pos + llen > hlen || strncmp(line + pos, lits[i], llen) != 0) {
-        fprintf(stderr, "Runtime error: input \"%s\" does not match mask delimiter \"%s\" at position %zu\n", line, lits[i], pos);
+  if (mpos > lit_start) { parts[np++] = (mpart_t){0, 0, mask + lit_start, mpos - lit_start}; }
+  if (ph_count == 0) { fprintf(stderr, "Runtime error: input mask must contain at least one placeholder\n"); exit(1); }
+  for (int i = 0; i < np; i++) {
+    if (!parts[i].is_ph) {
+      if (lpos + parts[i].llen > hlen || strncmp(line + lpos, parts[i].lit, parts[i].llen) != 0) {
+        fprintf(stderr, "Runtime error: input \"%s\" does not match mask delimiter at position %zu\n", line, lpos);
         exit(1);
       }
-      pos += llen;
+      lpos += parts[i].llen;
     } else {
-      if (i + 1 >= n_parts) {
-        size_t slen = hlen - pos;
-        char *sub = (char*)malloc(slen + 1);
-        memcpy(sub, line + pos, slen);
-        sub[slen] = '\0';
-        vals[v_idx++] = sgm_parse_prim(tags[i], sub);
-        free(sub);
-        pos = hlen;
-      } else {
-        const char *next_lit = lits[i + 1];
-        const char *found = strstr(line + pos, next_lit);
-        if (!found) {
-          fprintf(stderr, "Runtime error: input \"%s\" is missing mask delimiter \"%s\"\n", line, next_lit);
-          exit(1);
-        }
-        size_t slen = (size_t)(found - (line + pos));
-        char *sub = (char*)malloc(slen + 1);
-        memcpy(sub, line + pos, slen);
-        sub[slen] = '\0';
-        vals[v_idx++] = sgm_parse_prim(tags[i], sub);
-        free(sub);
-        pos = (size_t)(found - line);
+      size_t end_pos = hlen;
+      if (i + 1 < np) {
+        char *dlit = (char*)malloc(parts[i + 1].llen + 1);
+        memcpy(dlit, parts[i + 1].lit, parts[i + 1].llen); dlit[parts[i + 1].llen] = '\0';
+        const char *found = strstr(line + lpos, dlit);
+        free(dlit);
+        if (!found) { fprintf(stderr, "Runtime error: input \"%s\" is missing mask delimiter\n", line); exit(1); }
+        end_pos = (size_t)(found - line);
       }
+      size_t slen = end_pos - lpos;
+      char *sub = (char*)malloc(slen + 1);
+      memcpy(sub, line + lpos, slen); sub[slen] = '\0';
+      out_vals[parts[i].idx] = sgm_parse_prim(tags[parts[i].idx], sub);
+      free(sub);
+      lpos = end_pos;
     }
   }
-  if (pos != hlen) {
-    fprintf(stderr, "Runtime error: unexpected trailing input \"%s\" after matching mask in \"%s\"\n", line + pos, line);
+  free(parts);
+  if (lpos != hlen) {
+    fprintf(stderr, "Runtime error: unexpected trailing input \"%s\" after matching mask in \"%s\"\n", line + lpos, line);
     exit(1);
   }
-  if (n_vals == 1) {
-    sgm_val_t single = vals[0];
-    free(vals);
-    return single;
-  }
-  sgm_obj_t *tup = sgm_obj_alloc(true, (int64_t)n_vals);
-  for (int k = 0; k < n_vals; k++) {
-    tup->items[k] = vals[k];
-  }
-  free(vals);
-  return sgm_val_obj(tup);
 }
 
 __attribute__((unused)) static const char* sgm_read_block(void) {

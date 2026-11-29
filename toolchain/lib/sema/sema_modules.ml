@@ -2,51 +2,7 @@ open Sigma_common
 open Sigma_diagnostics
 open Sigma_syntax
 open Sema_env
-
-let normalize_path (p : string) : string =
-  let abs = if Filename.is_relative p then Filename.concat (Sys.getcwd ()) p else p in
-  let parts = String.split_on_char '/' abs in
-  let rec walk acc = function
-    | [] -> List.rev acc
-    | "" :: rest when acc <> [] -> walk acc rest
-    | "." :: rest -> walk acc rest
-    | ".." :: rest -> (match acc with _ :: tl when tl <> [] -> walk tl rest | _ -> walk acc rest)
-    | seg :: rest -> walk (seg :: acc) rest
-  in
-  let res = String.concat "/" (walk [] parts) in
-  if String.length res = 0 || res.[0] <> '/' then "/" ^ res else res
-
-let find_project_root (start_dir : string) : string =
-  let rec up dir depth =
-    if depth <= 0 then start_dir
-    else if Sys.file_exists (Filename.concat dir "sigma.toml") then dir
-    else
-      let parent = Filename.dirname dir in
-      if parent = dir then start_dir else up parent (depth - 1)
-  in
-  up start_dir 6
-
-let resolve_module_path ~(from_file : string) ~(is_path : bool) (target : string) : string option =
-  let from_dir =
-    if from_file = "" || from_file = "<dummy>" then Sys.getcwd () else Filename.dirname from_file
-  in
-  let proj_root = find_project_root from_dir in
-  let cand_name = if is_path then target else target ^ ".sgm" in
-  let candidates =
-    if is_path then
-      [ Filename.concat from_dir cand_name; Filename.concat proj_root cand_name; cand_name ]
-    else
-      [
-        Filename.concat from_dir cand_name;
-        Filename.concat proj_root cand_name;
-        cand_name;
-        Filename.concat (Filename.concat proj_root ".sigma_modules") target;
-        Filename.concat (Filename.concat from_dir ".sigma_modules") target;
-      ]
-  in
-  match List.find_opt Sys.file_exists candidates with
-  | Some p -> Some (normalize_path p)
-  | None -> None
+open Sema_module_resolve
 
 let rec mark_used (m : loaded_module) (sym : string) : unit =
   if not (Hashtbl.mem m.mod_used sym) then begin
@@ -90,6 +46,8 @@ let load_source_for_target ~span ~(is_path : bool) (target : string)
             (match Source.load entry_path with
              | Error msg -> Error [ Diagnostic.error ~code:"E0136" ~span msg ]
              | Ok src -> Ok (normalize_path entry_path, src))))
+  else if (not is_path) && target = "io" then
+    Ok (Stdlib_io.module_key, Stdlib_io.get_source ())
   else
     match resolve_module_path ~from_file:span.Span.file ~is_path target with
     | None ->
@@ -151,6 +109,15 @@ let load_module hooks ~span ~(is_path : bool) (target : string)
                 fn_outer := None;
                 current_type_ctx := None;
                 in_ctor := false;
+                if canon_path <> Stdlib_io.module_key then begin
+                  match Hashtbl.find_opt module_cache Stdlib_io.module_key with
+                  | Some io_m ->
+                    Hashtbl.iter
+                      (fun name (vis, kind) ->
+                        if is_exported_vis vis then Hashtbl.replace lazy_imports name (io_m, name, kind))
+                      io_m.mod_exports
+                  | None -> ()
+                end;
                 let errs = ref [] in
                 let tstmts = ref [] in
                 List.iter
@@ -206,6 +173,11 @@ let load_module hooks ~span ~(is_path : bool) (target : string)
                       Hashtbl.replace mod_exports tname
                         (tinfo.ut_vis, ExpType { exp_mangled_type = tname; exp_info = tinfo }))
                     mod_types_snap;
+                  if canon_path = Stdlib_io.module_key then begin
+                    List.iter
+                      (fun bname -> Hashtbl.replace mod_exports bname (Ast.VisPublic, ExpBuiltinIo bname))
+                      [ "print"; "println"; "input"; "prompt" ]
+                  end;
                   let m =
                     { mod_id; mod_key = canon_path; mod_prefix; mod_exports; mod_stmts; mod_deps;
                       mod_used = Hashtbl.create 16 }
@@ -236,28 +208,37 @@ let check_import_stmt hooks (env : env) (scope_vars : string list ref) (spec : A
      | Error es -> Error es
      | Ok m ->
        let errs = ref [] in
+       let register_import local orig_name kind sp =
+         Hashtbl.replace lazy_imports local (m, orig_name, kind);
+         match kind with
+         | ExpVal { exp_ty; exp_param_names; _ } ->
+           Hashtbl.replace env local
+             { ty = exp_ty; decl_span = sp; is_const = true;
+               const_kind = DeepConst; is_ref_param = false; const_int = None };
+           scope_vars := local :: !scope_vars;
+           Option.iter (Hashtbl.replace var_param_names local) exp_param_names
+         | ExpType { exp_info; _ } ->
+           Hashtbl.replace user_types local exp_info
+         | ExpBuiltinIo _ -> ()
+       in
        List.iter
          (fun (it : Ast.import_item) ->
-           let local = match it.imp_alias with Some (a, _) -> a | None -> it.imp_name in
-           match Hashtbl.find_opt m.mod_exports it.imp_name with
-           | None ->
-             errs := Diagnostic.error ~code:"E0130" ~span:it.imp_name_span
-                       (Printf.sprintf "module '%s' has no symbol named '%s'" mod_path it.imp_name) :: !errs
-           | Some (vis, _) when not (is_exported_vis vis) ->
-             errs := Diagnostic.error ~code:"E0130" ~span:it.imp_name_span
-                       (Printf.sprintf "symbol '%s' in module '%s' is %s and cannot be imported"
-                          it.imp_name mod_path (vis_to_string vis)) :: !errs
-           | Some (_, kind) ->
-             Hashtbl.replace lazy_imports local (m, it.imp_name, kind);
-             match kind with
-             | ExpVal { exp_ty; exp_param_names; _ } ->
-               Hashtbl.replace env local
-                 { ty = exp_ty; decl_span = it.imp_name_span; is_const = true;
-                   const_kind = DeepConst; is_ref_param = false; const_int = None };
-               scope_vars := local :: !scope_vars;
-               Option.iter (Hashtbl.replace var_param_names local) exp_param_names
-             | ExpType { exp_info; _ } ->
-               Hashtbl.replace user_types local exp_info)
+           if it.imp_name = "*" then
+             Hashtbl.iter
+               (fun sym (vis, kind) ->
+                 if is_exported_vis vis then register_import sym sym kind it.imp_name_span)
+               m.mod_exports
+           else
+             let local = match it.imp_alias with Some (a, _) -> a | None -> it.imp_name in
+             match Hashtbl.find_opt m.mod_exports it.imp_name with
+             | None ->
+               errs := Diagnostic.error ~code:"E0130" ~span:it.imp_name_span
+                         (Printf.sprintf "module '%s' has no symbol named '%s'" mod_path it.imp_name) :: !errs
+             | Some (vis, _) when not (is_exported_vis vis) ->
+               errs := Diagnostic.error ~code:"E0130" ~span:it.imp_name_span
+                         (Printf.sprintf "symbol '%s' in module '%s' is %s and cannot be imported"
+                            it.imp_name mod_path (vis_to_string vis)) :: !errs
+             | Some (_, kind) -> register_import local it.imp_name kind it.imp_name_span)
          mod_items;
        match List.rev !errs with
        | [] -> Ok { Typed_ast.desc = Typed_ast.TStmtBlock []; span = mod_span }
@@ -283,7 +264,28 @@ let check_module_member_expr ~span (mod_alias : string) (member : string)
          Ok { Typed_ast.desc = Typed_ast.TExprIdent exp_mangled; ty = exp_ty; span }
        | Some (_, ExpType _) ->
          Error (Diagnostic.error ~code:"E0130" ~span
-                  (Printf.sprintf "type '%s.%s' cannot be used as a value" mod_alias member)))
+                  (Printf.sprintf "type '%s.%s' cannot be used as a value" mod_alias member))
+       | Some (_, ExpBuiltinIo _) ->
+         Error (Diagnostic.error ~code:"E0112" ~span
+                  (Printf.sprintf "'%s.%s' cannot be used as a first-class value; call it directly" mod_alias member)))
+
+let check_module_builtin_io_call (mod_alias : string) (member : string) : string option =
+  match Hashtbl.find_opt module_aliases mod_alias with
+  | None -> None
+  | Some m ->
+    (match Hashtbl.find_opt m.mod_exports member with
+     | Some (vis, ExpBuiltinIo io_name) when is_exported_vis vis -> Some io_name
+     | _ -> None)
+
+let auto_import_stdlib_io hooks : unit =
+  match load_module hooks ~span:Span.dummy ~is_path:false "io" with
+  | Error _ -> ()
+  | Ok io_m ->
+    Hashtbl.iter
+      (fun name (vis, kind) ->
+        if is_exported_vis vis && not (Hashtbl.mem lazy_imports name) then
+          Hashtbl.replace lazy_imports name (io_m, name, kind))
+      io_m.mod_exports
 
 let collect_used_module_stmts () : Typed_ast.stmt list =
   List.concat_map

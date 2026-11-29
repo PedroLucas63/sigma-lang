@@ -89,8 +89,6 @@ let rec subst_expr (ctx : subst_ctx) (e : Ast.expr) : Ast.expr =
       Ast.ExprChainCmp (subst_expr ctx a, op1, subst_expr ctx b, op2, subst_expr ctx c)
     | Ast.ExprAssign (lv, op, rhs) -> Ast.ExprAssign (subst_lvalue ctx lv, op, subst_expr ctx rhs)
     | Ast.ExprIncDec (op, lv) -> Ast.ExprIncDec (op, subst_lvalue ctx lv)
-    | Ast.ExprInput { prompt; mode } ->
-      Ast.ExprInput { prompt = Option.map (subst_expr ctx) prompt; mode }
   in
   { e with desc }
 
@@ -184,7 +182,6 @@ and subst_stmt (ctx : subst_ctx) (s : Ast.stmt) : Ast.stmt =
              collection = subst_expr ctx collection;
              body = subst_stmt ctx body })
     | Ast.StmtBreak _ | Ast.StmtContinue _ | Ast.StmtImport _ | Ast.StmtExtern _ -> s.desc
-    | Ast.StmtPrint { newline; args } -> Ast.StmtPrint { newline; args = List.map (subst_expr ctx) args }
     | Ast.StmtAssert { actual; expected; message } ->
       Ast.StmtAssert { actual = subst_expr ctx actual; expected = Option.map (subst_expr ctx) expected; message = Option.map (subst_expr ctx) message }
     | Ast.StmtAssertError ae -> Ast.StmtAssertError { ae with message = Option.map (subst_expr ctx) ae.message }
