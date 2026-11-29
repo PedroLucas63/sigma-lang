@@ -136,6 +136,10 @@ let emit_c_internal ?(test_mode = false) ?(as_lib = false) ?entry_name (prog : T
         let c_name = Hashtbl.find fun_c_names fd.tf_name_span in
         Buffer.add_string buf (Printf.sprintf "static sgm_val_t %s(sgm_val_t *_sgm_args, sgm_fn_t *_sgm_self);\n" c_name))
       all_funs;
+    Buffer.add_string buf
+      "static sgm_val_t _sgm_iface_call(sgm_obj_t *self, const char *mname, int argc, sgm_val_t *args);\n\
+       static sgm_val_t _sgm_iface_get_prop(sgm_obj_t *self, const char *pname);\n\
+       static sgm_val_t _sgm_iface_set_prop(sgm_obj_t *self, const char *pname, sgm_val_t val);\n";
     Buffer.add_string buf "\n";
     List.iter
       (fun (name, ty) -> Buffer.add_string buf (Printf.sprintf "static %s %s;\n" (c_type_of_ty ty) (mangle_ident name)))
@@ -143,6 +147,7 @@ let emit_c_internal ?(test_mode = false) ?(as_lib = false) ?entry_name (prog : T
     Buffer.add_string buf "\n";
     List.iter (emit_fun_def buf) all_funs
   end;
+  Codegen_c_iface.emit_iface_dispatchers buf prog;
   if as_lib then begin
     Buffer.add_string buf "__attribute__((constructor)) static void sgm_lib_init(void) {\n";
     Hashtbl.clear current_cells;

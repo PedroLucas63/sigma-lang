@@ -6,6 +6,7 @@ let kind_kw = function
   | Ast.KindClass -> "class"
   | Ast.KindStruct -> "struct"
   | Ast.KindRecord -> "record"
+  | Ast.KindInterface -> "interface"
 
 let parse_field_spec hooks st ~vis_opt ~stop_kind ~require_semi ~ctx_name : (Ast.field_decl, Diagnostic.t) result =
   let vis_opt = match vis_opt with Some v -> Some v | None -> Parser_accessors.parse_opt_visibility st in
@@ -133,35 +134,38 @@ let parse_class_or_struct hooks st ~td_vis ~start_span ~kind ~td_type_params nam
   match ctor_params_res with
   | Error e -> Error e
   | Ok td_ctor_params ->
-    (match Parser_generics.parse_opt_where_clauses ~parse_type_expr:Parser_types.parse_type_expr st with
+    (match Parser_interface.parse_opt_type_list st with
      | Error e -> Error e
-     | Ok td_where ->
-       let open_tok = cur st in
-       if open_tok.kind <> Token.LBRACE then
-         err_at open_tok ~hint:(Printf.sprintf "declare members inside '{ ... }', e.g. '%s %s { public x: int; }'" kw name)
-           (Printf.sprintf "expected '{' after '%s %s', found %s" kw name (Token.kind_to_string open_tok.kind))
-       else begin
-         bump st;
-         let rec loop fields ctors methods =
-           let tok = cur st in
-           if tok.kind = Token.RBRACE then begin
-             bump st;
-             let td : Ast.type_decl =
-               { td_vis; td_kind = kind; td_name = name; td_name_span = name_tok.Token.span;
-                 td_type_params; td_where; td_ctor_params;
-                 td_fields = List.rev fields; td_ctors = List.rev ctors; td_methods = List.rev methods }
-             in
-             Ok { Ast.desc = Ast.StmtTypeDecl td; span = Span.merge start_span tok.span }
-           end else if is_eof st then err_at open_tok (Printf.sprintf "unclosed '{' in %s '%s'" kw name)
-           else
-             match parse_member hooks st ~ctx_name:kw with
-             | Error e -> Error e
-             | Ok (`Field f) -> loop (f :: fields) ctors methods
-             | Ok (`Ctor c) -> loop fields (c :: ctors) methods
-             | Ok (`Method m) -> loop fields ctors (m :: methods)
-         in
-         loop [] [] []
-       end)
+     | Ok td_implements ->
+       (match Parser_generics.parse_opt_where_clauses ~parse_type_expr:Parser_types.parse_type_expr st with
+        | Error e -> Error e
+        | Ok td_where ->
+          let open_tok = cur st in
+          if open_tok.kind <> Token.LBRACE then
+            err_at open_tok ~hint:(Printf.sprintf "declare members inside '{ ... }', e.g. '%s %s { public x: int; }'" kw name)
+              (Printf.sprintf "expected '{' after '%s %s', found %s" kw name (Token.kind_to_string open_tok.kind))
+          else begin
+            bump st;
+            let rec loop fields ctors methods =
+              let tok = cur st in
+              if tok.kind = Token.RBRACE then begin
+                bump st;
+                let td : Ast.type_decl =
+                  { td_vis; td_kind = kind; td_name = name; td_name_span = name_tok.Token.span;
+                    td_type_params; td_implements; td_where; td_ctor_params;
+                    td_fields = List.rev fields; td_ctors = List.rev ctors; td_methods = List.rev methods }
+                in
+                Ok { Ast.desc = Ast.StmtTypeDecl td; span = Span.merge start_span tok.span }
+              end else if is_eof st then err_at open_tok (Printf.sprintf "unclosed '{' in %s '%s'" kw name)
+              else
+                match parse_member hooks st ~ctx_name:kw with
+                | Error e -> Error e
+                | Ok (`Field f) -> loop (f :: fields) ctors methods
+                | Ok (`Ctor c) -> loop fields (c :: ctors) methods
+                | Ok (`Method m) -> loop fields ctors (m :: methods)
+            in
+            loop [] [] []
+          end))
 
 let parse_record hooks st ~td_vis ~start_span ~td_type_params name name_tok : (Ast.stmt, Diagnostic.t) result =
   let open_tok = cur st in
@@ -190,6 +194,9 @@ let parse_record hooks st ~td_vis ~start_span ~td_type_params name name_tok : (A
     match loop [] with
     | Error e -> Error e
     | Ok (param_fields, _rparen_sp) ->
+      (match Parser_interface.parse_opt_type_list st with
+       | Error e -> Error e
+       | Ok td_implements ->
       (match Parser_generics.parse_opt_where_clauses ~parse_type_expr:Parser_types.parse_type_expr st with
        | Error e -> Error e
        | Ok td_where ->
@@ -220,10 +227,10 @@ let parse_record hooks st ~td_vis ~start_span ~td_type_params name name_tok : (A
           | Ok (body_fields, body_methods, end_sp) ->
             let td : Ast.type_decl =
               { td_vis; td_kind = Ast.KindRecord; td_name = name; td_name_span = name_tok.Token.span;
-                td_type_params; td_where; td_ctor_params = None; td_fields = param_fields @ body_fields;
+                td_type_params; td_implements; td_where; td_ctor_params = None; td_fields = param_fields @ body_fields;
                 td_ctors = []; td_methods = body_methods }
             in
-            Ok { Ast.desc = Ast.StmtTypeDecl td; span = Span.merge start_span end_sp }))
+            Ok { Ast.desc = Ast.StmtTypeDecl td; span = Span.merge start_span end_sp })))
   end
 
 let parse_type_decl hooks st ?(td_vis = None) ?start_span kw_tok ~(kind : Ast.user_type_kind)
@@ -239,17 +246,12 @@ let parse_type_decl hooks st ?(td_vis = None) ?start_span kw_tok ~(kind : Ast.us
      | Ok td_type_params ->
        (match kind with
         | Ast.KindRecord -> parse_record hooks st ~td_vis ~start_span ~td_type_params name name_tok
+        | Ast.KindInterface -> Parser_interface.parse_interface_decl st ~td_vis ~start_span ~td_type_params name name_tok
         | Ast.KindClass | Ast.KindStruct ->
           parse_class_or_struct hooks st ~td_vis ~start_span ~kind ~td_type_params name name_tok))
   | _ ->
     err_at name_tok
       (Printf.sprintf "expected type name after '%s', found %s" kw (Token.kind_to_string name_tok.kind))
-
-let parse_struct_init hooks st type_name name_span : (Ast.expr, Diagnostic.t) result =
-  match Parser_accessors.parse_call_arg_list hooks st ~close_kind:Token.RBRACE ~close_str:"}" ~ctx_label:(type_name ^ " { ... }") with
-  | Error e -> Error e
-  | Ok (args, end_sp) ->
-    Ok ({ Ast.desc = Ast.ExprStructInit (type_name, args); span = Span.merge name_span end_sp } : Ast.expr)
 
 let parse_new_expr hooks st kw_tok : (Ast.expr, Diagnostic.t) result =
   let name_tok = cur st in

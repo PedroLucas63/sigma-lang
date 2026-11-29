@@ -172,7 +172,7 @@ and stmt = {
   span : Span.t;
 }
 
-and user_type_kind = KindClass | KindStruct | KindRecord
+and user_type_kind = KindClass | KindStruct | KindRecord | KindInterface
 and visibility = VisPublic | VisProtected | VisPrivate | VisInternal
 and accessor_kind = AccGet | AccSet | AccInit
 and accessor_body = AccAuto | AccExpr of expr | AccBlock of stmt list
@@ -194,7 +194,7 @@ and ctor_decl = {
 and method_decl = { md_vis : visibility option; md_is_static : bool; md_fun : fun_decl; md_span : Span.t }
 and type_decl = {
   td_vis : visibility option; td_kind : user_type_kind; td_name : string; td_name_span : Span.t;
-  td_type_params : type_param list; td_where : where_clause list;
+  td_type_params : type_param list; td_implements : type_expr list; td_where : where_clause list;
   td_ctor_params : ctor_param list option; td_fields : field_decl list;
   td_ctors : ctor_decl list; td_methods : method_decl list;
 }

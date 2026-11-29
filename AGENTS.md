@@ -53,6 +53,7 @@ Sempre que o usuário pedir uma feature (ex: *"implemente a soma"*), siga estrit
   `Source + Span` → `Lexer` → `Parser (CST/AST)` → `Sema/Typecheck` → `IR/Bytecode` → `Interpreter` & `Compiler` → `Diagnostics`.
 - Nenhuma etapa pode usar `failwith` ou exceções genéricas para erros do usuário final: todo erro deve passar pelo módulo de **Diagnostics** com localização exata (`Span`: arquivo, linha, coluna).
 - Toda feature da linguagem exige testes automatizados (unitários ou *expect tests* via Dune) antes de ser dada como concluída.
+- **Bibliotecas Padrão 100% em Sigma (*Dogfooding*) & Pré-compilação Nativa em C:** Toda biblioteca padrão (`stdlib/*.sgm`, como `io`, `String`, `math`, coleções, etc.) deve ser implementada **100% em Sigma**, utilizando apenas os intrínsecos nativos mínimos de baixo nível (`__PRINT_*`, `__READ_*`, `__PARSE_*`, etc.) como primitivas de plataforma. Além disso, as bibliotecas padrão devem ser **pré-compiladas em C** (base nativa compartilhada) e reutilizadas **tanto por executáveis compilados quanto pelo interpretador VM**, garantindo desempenho nativo em ambos os modos (essencial para bibliotecas numéricas e científicas). Quando algum recurso da linguagem ainda não existir para viabilizar a implementação pura em Sigma, a restrição deve ser registrada na issue futura correspondente para migração posterior.
 
 ## 5. Roadmap Arquitetural e Diretrizes de Design da Linguagem
 

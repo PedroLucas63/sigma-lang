@@ -245,6 +245,8 @@ let lower_assign hooks b (e : Typed_ast.expr) lval op rhs =
           ignore (emit b Ir.OP_INDEX_SET e.span)))
   | Typed_ast.TLValField (target, _, idx) ->
     Lower_user_types.lower_field_assign hooks b e target idx op rhs
+  | Typed_ast.TLValIfaceProp (target, _, prop) ->
+    Lower_user_types.lower_iface_prop_assign hooks b e target prop op rhs
 
 let lower_incdec hooks b (e : Typed_ast.expr) inc_op lval =
   let emit_step is_inc = Lower_user_types.emit_incdec_step b e.span e.ty ~is_inc in
@@ -284,3 +286,5 @@ let lower_incdec hooks b (e : Typed_ast.expr) inc_op lval =
     end
   | Typed_ast.TLValField (target, _, idx) ->
     Lower_user_types.lower_field_incdec hooks b e inc_op target idx
+  | Typed_ast.TLValIfaceProp (target, _, prop) ->
+    Lower_user_types.lower_iface_prop_incdec hooks b e inc_op target prop

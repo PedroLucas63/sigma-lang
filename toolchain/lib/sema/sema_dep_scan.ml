@@ -41,6 +41,14 @@ let rec rename_expr prefix top_vals top_types locals deps (e : Typed_ast.expr) :
       Typed_ast.TExprArray (List.map (function Typed_ast.TItemExpr x -> Typed_ast.TItemExpr (re x) | Typed_ast.TItemSpread x -> Typed_ast.TItemSpread (re x)) items)
     | Typed_ast.TExprIndex (a, i) -> Typed_ast.TExprIndex (re a, re i)
     | Typed_ast.TExprField (b, f, idx) -> Typed_ast.TExprField (re b, f, idx)
+    | Typed_ast.TExprIfaceCall ic ->
+      if Hashtbl.mem top_types ic.tic_iface then add_dep deps ic.tic_iface;
+      Typed_ast.TExprIfaceCall
+        { ic with tic_recv = re ic.tic_recv;
+                  tic_args = List.map (fun (a : Typed_ast.typed_call_arg) -> { a with Typed_ast.tca_expr = re a.tca_expr }) ic.tic_args }
+    | Typed_ast.TExprIfaceGetProp ig ->
+      if Hashtbl.mem top_types ig.tig_iface then add_dep deps ig.tig_iface;
+      Typed_ast.TExprIfaceGetProp { ig with tig_recv = re ig.tig_recv }
     | Typed_ast.TExprStructInit si ->
       if Hashtbl.mem top_types si.tsi_name then add_dep deps si.tsi_name;
       Typed_ast.TExprStructInit { si with tsi_args = List.map re si.tsi_args }
@@ -68,6 +76,9 @@ and rename_lval prefix top_vals top_types locals deps = function
     Typed_ast.TLValIndex (rename_expr prefix top_vals top_types locals deps a, rename_expr prefix top_vals top_types locals deps i)
   | Typed_ast.TLValField (b, f, idx) ->
     Typed_ast.TLValField (rename_expr prefix top_vals top_types locals deps b, f, idx)
+  | Typed_ast.TLValIfaceProp (b, iface, prop) ->
+    if Hashtbl.mem top_types iface then add_dep deps iface;
+    Typed_ast.TLValIfaceProp (rename_expr prefix top_vals top_types locals deps b, iface, prop)
 
 and rename_fun prefix top_vals top_types outer_locals deps (fd : Typed_ast.fun_decl) : Typed_ast.fun_decl =
   let locals = Hashtbl.copy outer_locals in

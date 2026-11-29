@@ -239,6 +239,8 @@ let try_check_method_call hooks (env : env) ~span ~call_expr ~(callee : Ast.expr
     | Error e -> Some (Error e)
     | Ok tbase ->
       (match tbase.ty with
+       | Ty.User (Ty.KindInterface, tname) ->
+         Sema_interfaces.check_iface_method_call hooks env ~span ~call_expr ~callee tbase tname mname args
        | Ty.User (kind, tname) ->
          (match Hashtbl.find_opt user_types tname with
           | None -> None

@@ -19,6 +19,7 @@ type kind =
   | KW_CLASS
   | KW_STRUCT
   | KW_RECORD
+  | KW_INTERFACE
   | KW_NEW
   | KW_PUBLIC
   | KW_PROTECTED
@@ -121,6 +122,7 @@ let kind_to_string = function
   | KW_CLASS -> "'class'"
   | KW_STRUCT -> "'struct'"
   | KW_RECORD -> "'record'"
+  | KW_INTERFACE -> "'interface'"
   | KW_NEW -> "'new'"
   | KW_PUBLIC -> "'public'"
   | KW_PROTECTED -> "'protected'"

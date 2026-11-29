@@ -17,6 +17,7 @@ and lvalue =
   | TLValIdent of string
   | TLValIndex of expr * expr
   | TLValField of expr * string * int
+  | TLValIfaceProp of expr * string * string
 
 and multi_target =
   | TTargetDiscard
@@ -95,6 +96,17 @@ and expr_desc =
   | TExprAssign of lvalue * Ast.assign_op * expr
   | TExprIncDec of Ast.incdec_op * lvalue
   | TExprIntrinsic of intrinsic_kind * typed_call_arg list
+  | TExprIfaceCall of {
+      tic_recv : expr;
+      tic_iface : string;
+      tic_method : string;
+      tic_args : typed_call_arg list;
+    }
+  | TExprIfaceGetProp of {
+      tig_recv : expr;
+      tig_iface : string;
+      tig_prop : string;
+    }
 
 and interp_part =
   | TInterpLit of string
@@ -227,6 +239,7 @@ and user_type_decl = {
   tud_kind : Ty.user_type_kind;
   tud_name : string;
   tud_span : Span.t;
+  tud_implements : string list;
   tud_fields : user_field_decl list;
   tud_methods : fun_decl list;
 }

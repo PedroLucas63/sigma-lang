@@ -50,10 +50,13 @@
 - **15 (Concluído — Issue #3):** Intrínsecos nativos de I/O (`__PRINT_STRING`, `__PRINT_INT`, `__PRINT_FLOAT`, `__PRINT_DOUBLE`, `__PRINT_DECIMAL`, `__PRINT_BOOL`, `__PRINT_CHAR`, `__PRINT_NEWLINE`, `__READ_LINE`, `__READ_BLOCK`, `tests/23_native_intrinsics_test.sgm`).
 - **16 (Concluído — Issue #35):** Variádicos com `ref`/`out` (`ref Ts...`, `out Ts...` com inferência `out var` e alias em `foreach`) e intrínsecos de conversão (`__PARSE_*`, `__TRY_PARSE_*`, `tests/24_variadic_ref_out_parse_test.sgm`).
 - **17 (Concluído — Issue #4):** Biblioteca padrão `io` ([`stdlib/io.sgm`](file:///var/home/pedrolcs/Dev/ocaml/stdlib/io.sgm)) com auto-import *lazy* (`from io import *`), `print`/`println` para primitivos e compostos, `read_line`/`read_block` e `input`/`prompt` sobrecarregados (`out Ts...`, máscaras `{}` e `{0}`, `tests/25_stdlib_io_test.sgm`, **662 asserções em 27 suítes**).
-- **18–28 (Fase C — `v0.4.0`):** biblioteca de primitivos (`#36`), estruturas aninhadas (`#5`), `interface` (`#6`), herança (`#7`), `enum` (`#8`), anotações `@` (`#9`), sobrecarga (`#24`, `#26`), `object` (`#25`), `null` safety (`#27`), `switch` pattern matching (`#28`) e exceções (`#29`).
-- **22–25 (Fase D — `v0.5.0`):** base `Collection`/`Enumeration`, coleções dinâmicas em etapas (`list`, `stack`/`queue`, `set`, `dict`), `math` e GC/arenas.
-- **26–28 (Fase E — `v1.0.0`):** sub-roadmaps + implementação de Ciência de Dados/CSV e Vetores/Matrizes/GPU, e análise aprofundada para a `v1.0`.
-- **29–32 (Fase F — `v2.0.0`):** programação WEB (`udp`/`tcp`/`http`), `async`/`await` (`Task`), API de testes avançada em Sigma e reescrita de `sigma pkg` em Sigma.
+- **18 (Concluído — Issue #6):** Contratos polimórficos com `interface` implementáveis por `class`, `struct` e `record`, herança múltipla de interfaces, propriedades `{ get; set; init; }`, `where T is MinhaInterface`, despacho polimórfico em VM e C99 (`E0145`..`E0147`, `tests/26_interfaces_test.sgm`, **686 asserções em 28 suítes**).
+- **19–24 (Fase C — `v0.4.0`):** estruturas aninhadas (`#5`), herança (`#7`), `enum` (`#8`), anotações `@` (`#9`), sobrecarga de métodos (`#24`) e sobrecarga de operadores (`#26`).
+- **24–30 (Fase D1 — `v0.5.0`):** `math` (`#12`), Runtime/ARC estilo `shared_ptr` (`#13`), `object` (`#25`), `null` safety (`#27`), `switch` pattern matching (`#28`), exceções (`#29`) e biblioteca de primitivos (`#36`).
+- **31–32 (Fase D2 — `v0.6.0`):** base `Collection`/`Enumeration` (`#10`) e coleções dinâmicas (`list`, `stack`, `queue`, `set`, `dict`, `#11`).
+- **33 (Fase E1 — `v0.7.0`):** Biblioteca de Ciência de Dados & CSV (`#14`).
+- **34–35 (Fase E2 — `v1.0.0`):** Vetores/Matrizes/GPU (`#15`) e análise aprofundada para a `v1.0` (`#16`).
+- **36–42 (Fase F — `v2.0.0`):** programação WEB (`udp`/`tcp`/`http`), `async`/`await` (`Task`), concorrência (`#30`–`#32`), API de testes avançada em Sigma e reescrita de `sigma pkg` em Sigma.
 
 ## Histórico de Sessões (Resumo Compacto)
 - **2026-10-19:** Inicialização do monorepo AI-First, bootstrap OCaml 5.5.1 + Dune 3.24.2, identidade **Sigma (`.sgm`)** e primitivos (`ADR-001` a `ADR-014`).

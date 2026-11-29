@@ -11,6 +11,7 @@ type user_type_kind =
   | KindClass
   | KindStruct
   | KindRecord
+  | KindInterface
 
 type fun_param = {
   pty : t;
@@ -33,6 +34,7 @@ and t =
   | Fun of fun_param list * t  (** Função/procedimento: parâmetros restantes e retorno ([Void] para [act]). *)
   | Void  (** Retorno de [act]; só aparece como retorno de [Fun] ou como tipo de chamada de [act]. *)
 
+val iface_implements_hook : (string -> string -> bool) ref
 val equal : t -> t -> bool
 val is_compatible : expected:t -> actual:t -> bool
 val to_string : t -> string
