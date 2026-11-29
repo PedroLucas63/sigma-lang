@@ -81,6 +81,7 @@ type export_kind =
       exp_mangled_type : string;
       exp_info : user_type_info;
     }
+  | ExpBuiltinIo of string
 
 type loaded_module = {
   mod_id : int;

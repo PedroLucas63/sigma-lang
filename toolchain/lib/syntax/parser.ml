@@ -17,9 +17,6 @@ let rec hooks : hooks =
       (fun st sp ~label ~stmt_parser -> Parser_loops.parse_for_stmt hooks st sp ~label ~stmt_parser);
     parse_foreach_stmt =
       (fun st sp ~label ~stmt_parser -> Parser_loops.parse_foreach_stmt hooks st sp ~label ~stmt_parser);
-    parse_print_stmt =
-      (fun st tok ~newline ~require_semi ->
-        Parser_stmt.parse_print_stmt hooks st tok ~newline ~require_semi);
     parse_assert_stmt =
       (fun st tok ~require_semi -> Parser_stmt.parse_assert_stmt hooks st tok ~require_semi);
     parse_assert_error_stmt =

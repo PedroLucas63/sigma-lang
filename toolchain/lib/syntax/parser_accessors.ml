@@ -271,6 +271,9 @@ let parse_from_import_stmt st kw_tok : (Ast.stmt, Diagnostic.t) result =
       let rec loop acc =
         let tok = cur st in
         match tok.kind with
+        | Token.STAR when acc = [] ->
+          bump st;
+          Ok [ { Ast.imp_name = "*"; imp_name_span = tok.span; imp_alias = None } ]
         | Token.IDENT imp_name ->
           bump st;
           (match parse_opt_alias st with

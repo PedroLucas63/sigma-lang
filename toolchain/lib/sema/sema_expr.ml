@@ -40,7 +40,6 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
     (match check_parts [] parts with
      | Ok tparts -> Ok { Typed_ast.desc = Typed_ast.TExprInterp tparts; ty = Ty.String; span = e.span }
      | Error err -> Error err)
-  | Ast.ExprInput { prompt; mode } -> Sema_expr_special.check_input_expr hooks env e.span prompt mode
   | Ast.ExprIdent name when Sema_intrinsics.is_intrinsic name ->
     Error
       (Diagnostic.error
@@ -59,6 +58,18 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
        in
        Ok { Typed_ast.desc = Typed_ast.TExprIdent actual_name; ty = info.ty; span = e.span }
      | None ->
+       (match Hashtbl.find_opt lazy_imports name with
+        | Some (m, orig_sym, ExpVal { exp_mangled; exp_ty; exp_param_names }) ->
+          Sema_modules.mark_used m orig_sym;
+          Option.iter (Hashtbl.replace expr_param_names e.span) exp_param_names;
+          Ok { Typed_ast.desc = Typed_ast.TExprIdent exp_mangled; ty = exp_ty; span = e.span }
+        | Some (_, _, ExpBuiltinIo io_name) ->
+          Error
+            (Diagnostic.error
+               ~hint:(Printf.sprintf "call '%s(...)' directly" io_name)
+               ~code:"E0112" ~span:e.span
+               (Printf.sprintf "cannot use standard I/O function '%s' as a first-class value" io_name))
+        | _ ->
        (match name, !in_prop_accessor, !current_type_ctx with
         | "field", Some (tname, pname, idx, fty), Some (_, kind, false) when idx >= 0 ->
           let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (kind, tname); span = e.span } in
@@ -94,7 +105,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                           (Printf.sprintf "cannot access instance method '%s' from a 'static' method" name))
                | Some _ ->
                  Sema_user_fields.check_field_access hooks env ~span:e.span
-                   { Ast.desc = Ast.ExprThis; span = e.span } name))))
+                   { Ast.desc = Ast.ExprThis; span = e.span } name)))))
   | Ast.ExprThis ->
     (match !current_type_ctx with
      | None ->
@@ -123,6 +134,12 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                       (Printf.sprintf "generic method '%s' not found" mname)))
         | _ ->
           Error (Diagnostic.error ~code:"E0141" ~span:inner.span "target is not a generic function or method"))
+     | Ast.ExprField ({ desc = Ast.ExprIdent mod_alias; _ }, mname)
+       when Option.is_some (Sema_modules.check_module_builtin_io_call mod_alias mname) ->
+       let io_name = Option.get (Sema_modules.check_module_builtin_io_call mod_alias mname) in
+       (match Sema_stdlib_io.check_io_call hooks env e io_name args with
+        | Some res -> res
+        | None -> Error (Diagnostic.error ~code:"E0130" ~span:e.span "unknown io builtin"))
      | Ast.ExprField (base, mname) ->
        (match Sema_generics_calls.check_generic_method_call hooks env e base mname None args with
         | Some res -> res
@@ -145,6 +162,17 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
        Sema_generics_calls.check_generic_fun_call hooks env e name None args
      | Ast.ExprIdent name when Sema_intrinsics.is_intrinsic name ->
        Sema_intrinsics.check_call hooks env e name args
+     | Ast.ExprIdent name
+       when (not (Hashtbl.mem env name))
+            && (match Hashtbl.find_opt lazy_imports name with Some (_, _, ExpBuiltinIo _) -> true | _ -> false) ->
+       let io_name =
+         match Hashtbl.find_opt lazy_imports name with
+         | Some (_, _, ExpBuiltinIo n) -> n
+         | _ -> name
+       in
+       (match Sema_stdlib_io.check_io_call hooks env e io_name args with
+        | Some res -> res
+        | None -> Error (Diagnostic.error ~code:"E0102" ~span:e.span (Printf.sprintf "unknown io function '%s'" name)))
      | Ast.ExprIdent name ->
        (match Sema_user_types.check_record_ctor hooks env ~span:e.span name args with
         | Some res -> res

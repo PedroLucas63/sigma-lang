@@ -26,8 +26,6 @@ let rec mark_expr_usage tbl (e : Typed_ast.expr) =
         | Typed_ast.TInterpLit _ -> ()
         | Typed_ast.TInterpExpr (ie, _) -> mark_expr_usage tbl ie)
       parts
-  | Typed_ast.TExprInput { prompt; _ } ->
-    Option.iter (mark_expr_usage tbl) prompt
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.iter (fun (a : Typed_ast.typed_call_arg) -> mark_expr_usage tbl a.tca_expr) args
   | Typed_ast.TExprIdent name ->
@@ -184,8 +182,6 @@ and lint_stmt tbl decl_order (s : Typed_ast.stmt) =
     lint_stmt tbl decl_order body;
     List.iter (Hashtbl.remove tbl) loop_vars
   | Typed_ast.TStmtBreak _ | Typed_ast.TStmtContinue _ -> ()
-  | Typed_ast.TStmtPrint { args; _ } ->
-    List.iter (mark_expr_usage tbl) args
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     mark_expr_usage tbl actual;
     mark_expr_usage tbl expected;

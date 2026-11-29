@@ -17,17 +17,17 @@ println("${n:05} | ${n:+05} | ${neg:05}");
 println("[${s:<8}] [${s:>8}] [${s:^9}] [${s:-^9}]");
 println("[${s:.3}] [${s:>6.3}]");
 
-var raw_line := input();
-var age := input(int);
-var (x, y) := input(int, float);
-var (p1, p2, p3, d1) := input("${int}.${int}.${int}-${int}");
+var raw_line := read_line();
+input(out var age: int);
+input(out var x: int, out var y: float);
+input("{}.{}.{}-{}", out var p1: int, out var p2: int, out var p3: int, out var d1: int);
 println("raw:", raw_line);
 println("age:", age, "xy:", x, "${y:.1}");
 println("cpf: ${p1:03}.${p2:03}.${p3:03}-${d1:02}");
 
-var user := prompt("Nome: ");
-var (w, h) := prompt("Dim: ", int, int);
-var (dd, mm, yyyy) := prompt("Data: ", "${int}/${int}/${int}");
+prompt("Nome: ", out var user: string);
+prompt("Dim: ", out var w: int, out var h: int);
+prompt("Data: ", "{}/{}/{}", out var dd: int, out var mm: int, out var yyyy: int);
 println("user=${user} area=${w * h} date=${yyyy:04}-${mm:02}-${dd:02}");
 |}
   in
@@ -45,8 +45,8 @@ println("user=${user} area=${w * h} date=${yyyy:04}-${mm:02}-${dd:02}");
 
 let test_emit_c_source () =
   let code =
-    {|var a := input(int);
-var b := input(int);
+    {|input(out var a: int);
+input(out var b: int);
 var x := a + b;
 println("X = ${x}");
 |}
@@ -71,7 +71,7 @@ println("X = ${x}");
 let test_vm_realtime_stdout_before_input () =
   let code =
     {|println("Passo 1");
-var x := prompt("Digite x: ", int);
+prompt("Digite x: ", out var x: int);
 println("Resultado: ${x * 2}");
 |}
   in

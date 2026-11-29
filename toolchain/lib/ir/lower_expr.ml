@@ -23,27 +23,66 @@ let lower_expr hooks b (e : Typed_ast.expr) =
           ignore (emit b (Ir.OP_FMT_SPEC spec) ie.span))
       parts;
     ignore (emit b (Ir.OP_CONCAT_STR (List.length parts)) e.span)
-  | Typed_ast.TExprInput { prompt; mode } ->
-    (match prompt with
-     | None -> ()
-     | Some p ->
-       hooks.lower_expr b p;
-       ignore (emit b Ir.OP_PRINT_STR p.span));
-    let ir_spec =
-      match mode with
-      | Typed_ast.TInputLine -> Ir.IrInputLine
-      | Typed_ast.TInputTypes tys -> Ir.IrInputTypes tys
-      | Typed_ast.TInputMask parts ->
-        let ir_parts =
-          List.map
-            (function
-              | Typed_ast.TMaskLit s -> Ir.IrMaskLit s
-              | Typed_ast.TMaskType ty -> Ir.IrMaskType ty)
-            parts
+  | Typed_ast.TExprIntrinsic (Typed_ast.IntrPrintPack newline, args) ->
+    List.iteri
+      (fun i (a : Typed_ast.typed_call_arg) ->
+        if i > 0 then ignore (emit b Ir.OP_PRINT_SPACE a.tca_expr.span);
+        hooks.lower_expr b a.tca_expr;
+        let op =
+          match a.tca_expr.ty with
+          | Ty.Int -> Ir.OP_PRINT_I64
+          | Ty.Float -> Ir.OP_PRINT_F32
+          | Ty.Double -> Ir.OP_PRINT_F64
+          | Ty.Decimal -> Ir.OP_PRINT_DEC
+          | Ty.Bool -> Ir.OP_PRINT_BOOL
+          | Ty.Char -> Ir.OP_PRINT_CHAR
+          | Ty.String -> Ir.OP_PRINT_STR
+          | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void ->
+            Ir.OP_PRINT_OBJ
         in
-        Ir.IrInputMask ir_parts
+        ignore (emit b op a.tca_expr.span))
+      args;
+    if newline then ignore (emit b Ir.OP_PRINT_NEWLINE e.span);
+    ignore (emit b (Ir.OP_CONST_I64 0L) e.span)
+  | Typed_ast.TExprIntrinsic (Typed_ast.IntrInput { has_prompt; has_mask }, args) ->
+    let val_args, target_args =
+      List.partition (fun (a : Typed_ast.typed_call_arg) -> a.tca_mode = Ty.ParamVal) args
     in
-    ignore (emit b (Ir.OP_INPUT ir_spec) e.span)
+    List.iter (fun (a : Typed_ast.typed_call_arg) -> hooks.lower_expr b a.tca_expr) val_args;
+    List.iter
+      (fun (a : Typed_ast.typed_call_arg) ->
+        if a.tca_is_out_var then
+          match a.tca_expr.desc with
+          | Typed_ast.TExprIdent vname ->
+            emit_default_value b a.tca_expr.span a.tca_expr.ty;
+            ignore (emit b (def_global_opcode a.tca_expr.ty vname) a.tca_expr.span)
+          | _ -> ())
+      target_args;
+    let target_tys = List.map (fun (a : Typed_ast.typed_call_arg) -> a.tca_expr.ty) target_args in
+    ignore (emit b (Ir.OP_INPUT_PACK { ip_has_prompt = has_prompt; ip_has_mask = has_mask; ip_targets = target_tys }) e.span);
+    List.iter
+      (fun (a : Typed_ast.typed_call_arg) ->
+        match a.tca_expr.desc with
+        | Typed_ast.TExprIdent vname ->
+          ignore (emit b (set_global_opcode a.tca_expr.ty vname) a.tca_expr.span)
+        | Typed_ast.TExprIndex (arr_e, idx_e) ->
+          let tid = fresh_temp b in
+          ignore (emit b (Ir.OP_SET_TEMP tid) a.tca_expr.span);
+          hooks.lower_expr b arr_e;
+          hooks.lower_expr b idx_e;
+          ignore (emit b (Ir.OP_GET_TEMP tid) a.tca_expr.span);
+          ignore (emit b Ir.OP_INDEX_SET a.tca_expr.span);
+          ignore (emit b Ir.OP_POP a.tca_expr.span)
+        | Typed_ast.TExprField (obj_e, _, fidx) ->
+          let tid = fresh_temp b in
+          ignore (emit b (Ir.OP_SET_TEMP tid) a.tca_expr.span);
+          hooks.lower_expr b obj_e;
+          ignore (emit b (Ir.OP_GET_TEMP tid) a.tca_expr.span);
+          ignore (emit b (Ir.OP_SET_FIELD fidx) a.tca_expr.span);
+          ignore (emit b Ir.OP_POP a.tca_expr.span)
+        | _ -> ())
+      (List.rev target_args);
+    ignore (emit b (Ir.OP_CONST_I64 0L) e.span)
   | Typed_ast.TExprIntrinsic (kind, args) ->
     List.iter
       (fun (a : Typed_ast.typed_call_arg) ->
@@ -99,7 +138,8 @@ let lower_expr hooks b (e : Typed_ast.expr) =
      | Typed_ast.IntrTryParseDouble -> ignore (emit b Ir.OP_TRY_PARSE_F64 e.span)
      | Typed_ast.IntrTryParseDecimal -> ignore (emit b Ir.OP_TRY_PARSE_DEC e.span)
      | Typed_ast.IntrTryParseBool -> ignore (emit b Ir.OP_TRY_PARSE_BOOL e.span)
-     | Typed_ast.IntrTryParseChar -> ignore (emit b Ir.OP_TRY_PARSE_CHAR e.span))
+     | Typed_ast.IntrTryParseChar -> ignore (emit b Ir.OP_TRY_PARSE_CHAR e.span)
+     | Typed_ast.IntrPrintPack _ | Typed_ast.IntrInput _ -> ())
   | Typed_ast.TExprIdent name -> ignore (emit b (get_global_opcode e.ty name) e.span)
   | Typed_ast.TExprTuple items ->
     List.iter

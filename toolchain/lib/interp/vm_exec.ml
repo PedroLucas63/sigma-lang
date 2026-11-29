@@ -145,8 +145,8 @@ let exec_core_op ~out_buf (st : state) (instr : Ir.instr) : (unit, string) resul
     (match pop_strs count [] st.stack with
      | Some (parts, rest) -> st.stack <- VString (String.concat "" parts) :: rest; Ok ()
      | None -> Error "VM stack underflow or type error on OP_CONCAT_STR")
-  | Ir.OP_INPUT spec ->
-    (match exec_input st spec with Ok v -> st.stack <- v :: st.stack; Ok () | Error m -> Error m)
+  | Ir.OP_INPUT_PACK { ip_has_prompt; ip_has_mask; ip_targets } ->
+    exec_op_input_pack st out_buf ~has_prompt:ip_has_prompt ~has_mask:ip_has_mask ip_targets
   | Ir.OP_JUMP target -> st.ip <- target; Ok ()
   | Ir.OP_JUMP_IF_FALSE target ->
     (match st.stack with VBool cond :: rest -> st.stack <- rest; if not cond then st.ip <- target; Ok () | _ -> Error "VM type error on OP_JUMP_IF_FALSE")
@@ -204,7 +204,7 @@ let exec_core_op ~out_buf (st : state) (instr : Ir.instr) : (unit, string) resul
   | Ir.OP_PRINT_STR ->
     (match st.stack with VString s :: rest -> st.stack <- rest; emit_output st out_buf s; Ok () | _ -> Error "VM error on OP_PRINT_STR")
   | Ir.OP_PRINT_OBJ ->
-    (match st.stack with ((VTuple _ | VArray _ | VFun _) as v) :: rest -> st.stack <- rest; emit_output st out_buf (value_to_string v); Ok () | _ -> Error "VM error on OP_PRINT_OBJ")
+    (match st.stack with ((VTuple _ | VArray _ | VUser _ | VFun _) as v) :: rest -> st.stack <- rest; emit_output st out_buf (value_to_string v); Ok () | _ -> Error "VM error on OP_PRINT_OBJ")
   | Ir.OP_PRINT_SPACE -> emit_output st out_buf " "; Ok ()
   | Ir.OP_PRINT_NEWLINE -> emit_output st out_buf "\n"; Ok ()
   | Ir.OP_READ_LINE ->

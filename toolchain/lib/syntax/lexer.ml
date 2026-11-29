@@ -33,10 +33,6 @@ let keyword_or_ident st word =
   | "from" -> Token.KW_FROM
   | "as" -> Token.KW_AS
   | "extern" -> Token.KW_EXTERN
-  | "input" -> Token.KW_INPUT
-  | "prompt" -> Token.KW_PROMPT
-  | "print" -> Token.KW_PRINT
-  | "println" -> Token.KW_PRINTLN
   | "assert" -> Token.KW_ASSERT
   | "assert_error" -> Token.KW_ASSERT_ERROR
   | "and" ->

@@ -21,7 +21,7 @@ let rec expr_uses_ident (target : string) (e : Ast.expr) : bool =
   | Ast.ExprAssign (lv, _, rhs) -> lval_uses_ident target lv || expr_uses_ident target rhs
   | Ast.ExprIncDec (_, lv) -> lval_uses_ident target lv
   | Ast.ExprLambda _ | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
-  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprInput _ -> false
+  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis -> false
 
 and lval_uses_ident target = function
   | Ast.LValIdent (id, _) -> id = target
@@ -43,7 +43,6 @@ let rec stmt_uses_ident (target : string) (s : Ast.stmt) : bool =
     expr_uses_ident target cond || expr_uses_ident target step || stmt_uses_ident target body
   | Ast.StmtForeach { collection; body; _ } ->
     expr_uses_ident target collection || stmt_uses_ident target body
-  | Ast.StmtPrint { args; _ } -> List.exists (expr_uses_ident target) args
   | Ast.StmtMultiAssign { ma_targets; ma_rhs } ->
     expr_uses_ident target ma_rhs
     || List.exists (function Ast.TargetDiscard _ -> false | Ast.TargetLVal lv -> lval_uses_ident target lv) ma_targets

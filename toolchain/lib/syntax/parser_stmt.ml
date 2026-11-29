@@ -38,12 +38,6 @@ let parse_call_args hooks st fn_name fn_tok ~require_semi : (Ast.expr list * Spa
     err_at open_tok ~hint:(Printf.sprintf "call '%s' with parentheses, e.g. '%s(...);'" fn_name fn_name)
       (Printf.sprintf "expected '(' after '%s', found %s" fn_name (Token.kind_to_string open_tok.kind))
 
-let parse_print_stmt hooks st fn_tok ~newline ~require_semi : (Ast.stmt, Diagnostic.t) result =
-  let fn_name = if newline then "println" else "print" in
-  match parse_call_args hooks st fn_name fn_tok ~require_semi with
-  | Error e -> Error e
-  | Ok (args, full_span) -> Ok { Ast.desc = Ast.StmtPrint { newline; args }; span = full_span }
-
 let parse_assert_stmt hooks st fn_tok ~require_semi : (Ast.stmt, Diagnostic.t) result =
   match parse_call_args hooks st "assert" fn_tok ~require_semi with
   | Error e -> Error e
@@ -194,8 +188,6 @@ let rec parse_non_decl_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
   | Token.KW_IMPORT -> bump st; Parser_accessors.parse_import_stmt st tok
   | Token.KW_FROM -> bump st; Parser_accessors.parse_from_import_stmt st tok
   | Token.LBRACE -> bump st; parse_block_stmt hooks st tok
-  | Token.KW_PRINT -> bump st; parse_print_stmt hooks st tok ~newline:false ~require_semi:true
-  | Token.KW_PRINTLN -> bump st; parse_print_stmt hooks st tok ~newline:true ~require_semi:true
   | Token.KW_ASSERT -> bump st; parse_assert_stmt hooks st tok ~require_semi:true
   | Token.KW_ASSERT_ERROR -> bump st; parse_assert_error_stmt hooks st tok ~require_semi:true
   | Token.LPAREN ->

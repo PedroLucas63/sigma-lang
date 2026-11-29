@@ -108,23 +108,6 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
     Buffer.add_string buf (Printf.sprintf "%sgoto _sgm_brk_%d;\n" indent target_loop_id)
   | Typed_ast.TStmtContinue { target_loop_id; _ } ->
     Buffer.add_string buf (Printf.sprintf "%sgoto _sgm_cnt_%d;\n" indent target_loop_id)
-  | Typed_ast.TStmtPrint { newline; args } ->
-    List.iteri
-      (fun i (e : Typed_ast.expr) ->
-        if i > 0 then Buffer.add_string buf (indent ^ "putchar(' ');\n");
-        let c_e = hooks.emit_expr e in
-        match e.ty with
-        | Ty.Int -> Buffer.add_string buf (Printf.sprintf "%sprintf(\"%%\" PRId64, (int64_t)(%s));\n" indent c_e)
-        | Ty.Float -> Buffer.add_string buf (Printf.sprintf "%sprintf(\"%%.6g\", (double)(%s));\n" indent c_e)
-        | Ty.Double -> Buffer.add_string buf (Printf.sprintf "%sprintf(\"%%.15g\", (double)(%s));\n" indent c_e)
-        | Ty.Decimal -> Buffer.add_string buf (Printf.sprintf "%sfputs(sgm_fmt_dec(%s), stdout);\n" indent c_e)
-        | Ty.Bool -> Buffer.add_string buf (Printf.sprintf "%sfputs((%s) ? \"true\" : \"false\", stdout);\n" indent c_e)
-        | Ty.Char | Ty.String -> Buffer.add_string buf (Printf.sprintf "%sfputs(%s, stdout);\n" indent c_e)
-        | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ -> Buffer.add_string buf (Printf.sprintf "%sfputs(sgm_fmt_obj(%s), stdout);\n" indent c_e)
-        | Ty.Fun _ -> Buffer.add_string buf (Printf.sprintf "%s(void)(%s);\n%sfputs(\"<function>\", stdout);\n" indent c_e indent)
-        | Ty.Void -> ())
-      args;
-    if newline then Buffer.add_string buf (indent ^ "putchar('\\n');\n")
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     incr chain_counter;
     let id = !chain_counter in

@@ -51,7 +51,6 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
         | Typed_ast.TInterpLit _ -> ()
         | Typed_ast.TInterpExpr (sub, _) -> collect_used_expr used sub)
       parts
-  | Typed_ast.TExprInput { prompt; _ } -> Option.iter (collect_used_expr used) prompt
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.iter (fun (a : Typed_ast.typed_call_arg) -> collect_used_expr used a.tca_expr) args
   | Typed_ast.TExprInt _ | Typed_ast.TExprFloat _ | Typed_ast.TExprDouble _
@@ -109,7 +108,6 @@ let rec collect_used_stmt
            Option.iter (fun n -> Hashtbl.replace declared n ()) b.name)
          bindings);
     collect_used_stmt declared used body
-  | Typed_ast.TStmtPrint { args; _ } -> List.iter (collect_used_expr used) args
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     collect_used_expr used actual;
     collect_used_expr used expected;

@@ -33,7 +33,6 @@ let rec rename_expr prefix top_vals top_types locals deps (e : Typed_ast.expr) :
     | Typed_ast.TExprInterp parts ->
       Typed_ast.TExprInterp
         (List.map (function Typed_ast.TInterpLit _ as p -> p | Typed_ast.TInterpExpr (x, sp) -> Typed_ast.TInterpExpr (re x, sp)) parts)
-    | Typed_ast.TExprInput { prompt; mode } -> Typed_ast.TExprInput { prompt = Option.map re prompt; mode }
     | Typed_ast.TExprIntrinsic (kind, args) ->
       Typed_ast.TExprIntrinsic (kind, List.map (fun (a : Typed_ast.typed_call_arg) -> { a with tca_expr = re a.tca_expr }) args)
     | Typed_ast.TExprTuple items ->
@@ -126,7 +125,6 @@ and rename_stmt_inner prefix top_vals top_types locals deps (s : Typed_ast.stmt)
          List.iter (fun (b : Typed_ast.destruct_binding) -> Option.iter (fun n -> Hashtbl.replace bl n ()) b.name) bindings
        | _ -> ());
       Typed_ast.TStmtForeach { fe with collection = col; body = rename_stmt_inner prefix top_vals top_types bl deps fe.body }
-    | Typed_ast.TStmtPrint p -> Typed_ast.TStmtPrint { p with args = List.map re p.args }
     | Typed_ast.TStmtAssert a ->
       Typed_ast.TStmtAssert { actual = re a.actual; expected = re a.expected; message = Option.map re a.message }
     | Typed_ast.TStmtAssertError ae -> Typed_ast.TStmtAssertError { ae with message = Option.map re ae.message }
