@@ -176,6 +176,30 @@ let lower_expr hooks b (e : Typed_ast.expr) =
   | Typed_ast.TExprField (target, _, idx) ->
     hooks.lower_expr b target;
     ignore (emit b (Ir.OP_GET_FIELD idx) e.span)
+  | Typed_ast.TExprIfaceGetProp { tig_recv; tig_prop; _ } ->
+    hooks.lower_expr b tig_recv;
+    ignore (emit b (Ir.OP_GET_IFACE_PROP tig_prop) e.span)
+  | Typed_ast.TExprIfaceCall { tic_recv; tic_method; tic_args; _ } ->
+    hooks.lower_expr b tic_recv;
+    List.iter
+      (fun (a : Typed_ast.typed_call_arg) ->
+        if a.tca_is_out_var then begin
+          match a.tca_expr.desc with
+          | Typed_ast.TExprIdent vname ->
+            emit_default_value b a.tca_expr.span a.tca_expr.ty;
+            ignore (emit b (def_global_opcode a.tca_expr.ty vname) a.tca_expr.span)
+          | _ -> ()
+        end;
+        match a.tca_mode with
+        | Ty.ParamRef | Ty.ParamOut ->
+          (match a.tca_expr.desc with
+           | Typed_ast.TExprIdent vname -> ignore (emit b (Ir.OP_GET_REF vname) a.tca_expr.span)
+           | _ -> hooks.lower_expr b a.tca_expr)
+        | Ty.ParamVal ->
+          hooks.lower_expr b a.tca_expr;
+          Lower_user_types.emit_copy_if_struct b a.tca_expr)
+      tic_args;
+    ignore (emit b (Ir.OP_CALL_IFACE (tic_method, List.length tic_args)) e.span)
   | Typed_ast.TExprStructInit { tsi_name; tsi_kind; tsi_args } ->
     List.iter
       (fun arg ->

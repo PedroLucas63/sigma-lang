@@ -83,7 +83,10 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
   | Token.IDENT name ->
     bump st;
     if (cur st).kind = Token.LBRACE then
-      Parser_type_decl.parse_struct_init hooks st name tok.span
+      match Parser_accessors.parse_call_arg_list hooks st ~close_kind:Token.RBRACE ~close_str:"}" ~ctx_label:(name ^ " { ... }") with
+      | Error e -> Error e
+      | Ok (args, end_sp) ->
+        Ok ({ Ast.desc = Ast.ExprStructInit (name, args); span = Span.merge tok.span end_sp } : Ast.expr)
     else
       Ok { Ast.desc = Ast.ExprIdent name; span = tok.span }
   | Token.KW_THIS -> bump st; Ok { Ast.desc = Ast.ExprThis; span = tok.span }

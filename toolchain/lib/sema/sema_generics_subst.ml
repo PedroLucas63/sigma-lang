@@ -239,6 +239,7 @@ and subst_type_decl (ctx : subst_ctx) (td : Ast.type_decl) : Ast.type_decl =
   in
   { td with
     td_type_params = [];
+    td_implements = List.map (subst_type_expr ctx) td.td_implements;
     td_where = [];
     td_ctor_params = Option.map (List.map subst_cp) td.td_ctor_params;
     td_fields = List.map subst_field td.td_fields;

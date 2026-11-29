@@ -168,6 +168,14 @@ type opcode =
       ext_params : Sigma_sema.Ty.t list;
       ext_ret : Sigma_sema.Ty.t;
     }
+  | OP_REG_TYPE_META of {
+      rtm_type : string;
+      rtm_fields : (string * int * string option * string option) list;
+      rtm_methods : (string * string) list;
+    }
+  | OP_CALL_IFACE of string * int
+  | OP_GET_IFACE_PROP of string
+  | OP_SET_IFACE_PROP of string
   | OP_RETURN
   | OP_RETURN_VOID
   | OP_PRINT_I64

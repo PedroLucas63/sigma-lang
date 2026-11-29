@@ -3,7 +3,7 @@ open Sigma_diagnostics
 open Sigma_syntax
 open Sema_env
 
-let ty_kind_of_ast = function Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord
+let ty_kind_of_ast = function Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface
 
 let check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td : Ast.type_decl)
     : (Typed_ast.stmt, Diagnostic.t list) result =
@@ -22,7 +22,11 @@ let check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td
     let td_vis = match td.td_vis with Some v -> v | None -> Ast.VisPublic in
     Hashtbl.replace user_types td.td_name
       { ut_kind = kind; ut_vis = td_vis; ut_name = td.td_name; ut_span = td.td_name_span;
-        ut_fields = []; ut_ctors = []; ut_methods = [] };
+        ut_implements = []; ut_fields = []; ut_ctors = []; ut_methods = [] };
+    (match Sema_interfaces.resolve_implements_list ~is_interface:(kind = Ty.KindInterface) ~self_name:td.td_name td.td_implements with
+     | Error es -> Hashtbl.remove user_types td.td_name; Error es
+     | Ok ut_implements ->
+       Hashtbl.replace user_types td.td_name { (Hashtbl.find user_types td.td_name) with ut_implements };
     let primary_ctor_res =
       match td.td_ctor_params with
       | None -> Ok None
@@ -106,9 +110,16 @@ let check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td
            in
            let info_mid =
              { ut_kind = kind; ut_vis = td_vis; ut_name = td.td_name; ut_span = td.td_name_span;
-               ut_fields = rev_ufields; ut_ctors = all_ctors; ut_methods = umethods }
+               ut_implements; ut_fields = rev_ufields; ut_ctors = all_ctors; ut_methods = umethods }
            in
            Hashtbl.replace user_types td.td_name info_mid;
+           if kind = Ty.KindInterface then begin
+             let tud : Typed_ast.user_type_decl =
+               { tud_kind = kind; tud_name = td.td_name; tud_span = td.td_name_span;
+                 tud_implements = ut_implements; tud_fields = rev_tfields; tud_methods = [] }
+             in
+             Ok { Typed_ast.desc = Typed_ast.TStmtTypeDecl tud; span }
+           end else begin
            let loop_ref = ref 10000 in
            let primary_fun_list =
              match primary_ctor_opt with
@@ -121,13 +132,17 @@ let check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td
             | Error cbes, _ -> Hashtbl.remove user_types td.td_name; Error cbes
             | _, Error bes -> Hashtbl.remove user_types td.td_name; Error bes
             | Ok gen_ctor_funs, Ok (final_ums, typed_methods) ->
-              Hashtbl.replace user_types td.td_name { info_mid with ut_methods = final_ums };
-              let tud : Typed_ast.user_type_decl =
-                { tud_kind = kind; tud_name = td.td_name; tud_span = td.td_name_span;
-                  tud_fields = rev_tfields; tud_methods = primary_fun_list @ gen_ctor_funs @ typed_methods }
-              in
-              Ok { Typed_ast.desc = Typed_ast.TStmtTypeDecl tud; span }))
-  end
+              let final_info = { info_mid with ut_methods = final_ums } in
+              Hashtbl.replace user_types td.td_name final_info;
+              (match Sema_interfaces.verify_implements ~span td.td_name ut_implements final_info with
+               | Error ies -> Hashtbl.remove user_types td.td_name; Error ies
+               | Ok () ->
+                 let tud : Typed_ast.user_type_decl =
+                   { tud_kind = kind; tud_name = td.td_name; tud_span = td.td_name_span;
+                     tud_implements = ut_implements; tud_fields = rev_tfields;
+                     tud_methods = primary_fun_list @ gen_ctor_funs @ typed_methods }
+                 in
+                 Ok { Typed_ast.desc = Typed_ast.TStmtTypeDecl tud; span })) end)) end
 
 let resolve_init_args hooks (env : env) ~span (info : user_type_info) (args : Ast.call_arg list)
     : (Typed_ast.expr, Diagnostic.t) result =
@@ -244,7 +259,11 @@ let check_new_expr hooks (env : env) ~span ~(is_ctor : bool) (type_name : string
       (Diagnostic.error ~code:"E0101" ~span
          (Printf.sprintf "unknown type '%s'" type_name))
   | Some info ->
-    if info.ut_ctors <> [] then begin
+    if info.ut_kind = Ty.KindInterface then
+      Error
+        (Diagnostic.error ~code:"E0146" ~span
+           (Printf.sprintf "cannot instantiate interface '%s' directly with 'new'" type_name))
+    else if info.ut_ctors <> [] then begin
       if not is_ctor then
         Error
           (Diagnostic.error
@@ -278,17 +297,3 @@ let check_new_expr hooks (env : env) ~span ~(is_ctor : bool) (type_name : string
         (match inits_opt with
          | None -> Ok ctor_e
          | Some inits -> Sema_ctors.check_new_inits hooks env ~span info ctor_e inits)
-
-let check_struct_init _hooks _env ~span (type_name : string) (_args : Ast.call_arg list)
-    : (Typed_ast.expr, Diagnostic.t) result =
-  match Hashtbl.find_opt user_types type_name with
-  | None -> Error (Diagnostic.error ~code:"E0101" ~span (Printf.sprintf "unknown type '%s'" type_name))
-  | Some info -> Sema_accessors.err_missing_new ~span info
-
-let check_record_ctor _hooks (env : env) ~span (type_name : string) (_args : Ast.call_arg list)
-    : (Typed_ast.expr, Diagnostic.t) result option =
-  if Hashtbl.mem env type_name then None
-  else
-    match Hashtbl.find_opt user_types type_name with
-    | None -> None
-    | Some info -> Some (Sema_accessors.err_missing_new ~span info)

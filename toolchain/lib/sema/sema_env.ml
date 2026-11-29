@@ -62,6 +62,7 @@ type user_type_info = {
   ut_vis : Ast.visibility;
   ut_name : string;
   ut_span : Span.t;
+  ut_implements : string list;
   ut_fields : user_field list;
   ut_ctors : user_ctor list;
   ut_methods : user_method list;

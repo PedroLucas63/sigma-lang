@@ -39,6 +39,18 @@ let check_field_access hooks (env : env) ~span (base : Ast.expr) (field : string
      | Error e -> Error e
      | Ok tbase ->
        (match tbase.ty with
+        | Ty.User (Ty.KindInterface, tname) ->
+          (match Sema_interfaces.find_iface_field tname field with
+           | None ->
+             Error (Diagnostic.error ~code:"E0119" ~span
+                      (Printf.sprintf "interface '%s' has no property named '%s'" tname field))
+           | Some f ->
+             if f.uf_get = None then
+               Error (Diagnostic.error ~code:"E0124" ~span
+                        (Printf.sprintf "property '%s' of interface '%s' has no 'get' accessor" field tname))
+             else
+               Ok { Typed_ast.desc = Typed_ast.TExprIfaceGetProp { tig_recv = tbase; tig_iface = tname; tig_prop = field };
+                    ty = f.uf_ty; span })
         | Ty.User (kind, tname) ->
           (match Hashtbl.find_opt user_types tname with
            | Some info ->
@@ -94,6 +106,20 @@ let check_field_lvalue hooks (env : env) ~span ~for_op (base : Ast.expr) (field 
   | Error e -> Error e
   | Ok tbase ->
     (match tbase.ty with
+     | Ty.User (Ty.KindInterface, tname) ->
+       (match Sema_interfaces.find_iface_field tname field with
+        | None ->
+          Error (Diagnostic.error ~code:"E0119" ~span
+                   (Printf.sprintf "interface '%s' has no property named '%s'" tname field))
+        | Some f ->
+          if f.uf_set = None then
+            Error (Diagnostic.error ~code:"E0125" ~span
+                     (Printf.sprintf "property '%s' of interface '%s' is read-only and cannot be assigned" field tname))
+          else if for_op <> "=" && for_op <> "out" && f.uf_get = None then
+            Error (Diagnostic.error ~code:"E0124" ~span
+                     (Printf.sprintf "cannot read property '%s' of interface '%s' for '%s' because it has no 'get' accessor"
+                        field tname for_op))
+          else Ok (Typed_ast.TLValIfaceProp (tbase, tname, field), f.uf_ty, "interface property"))
      | Ty.User (kind, tname) ->
        (match Hashtbl.find_opt user_types tname with
         | None ->

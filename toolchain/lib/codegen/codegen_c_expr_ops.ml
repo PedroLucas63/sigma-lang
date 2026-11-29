@@ -131,6 +131,32 @@ let emit_assign hooks (e : Typed_ast.expr) lval op rhs : string =
             (c_type_of_ty e.ty) (mangle_ident tmp_ident) slot field slot field (hooks.emit_expr bin_expr)))
   | Typed_ast.TLValField (target, _, idx) ->
     Codegen_c_user_types.emit_field_assign hooks e target idx op rhs
+  | Typed_ast.TLValIfaceProp (target, _, prop) ->
+    incr chain_counter;
+    let id = !chain_counter in
+    let ov = Printf.sprintf "_sgm_io_%d" id and vv = Printf.sprintf "_sgm_iv_%d" id in
+    let fld = c_val_union_field e.ty in
+    let c_rhs = emit_copy_if_struct rhs (hooks.emit_expr rhs) in
+    (match op with
+     | Ast.AssignEq ->
+       Printf.sprintf "_sgm_iface_set_prop(%s, %s, %s).u.%s"
+         (hooks.emit_expr target) (escape_c_string prop) (emit_box_val e.ty c_rhs) fld
+     | (Ast.AssignAnd | Ast.AssignOr) when e.ty = Ty.Bool ->
+       let is_and = op = Ast.AssignAnd in
+       Printf.sprintf "__extension__ ({ sgm_obj_t *%s = %s; bool %s = _sgm_iface_get_prop(%s, %s).u.b; (%s %s (%s)) ? (_sgm_iface_set_prop(%s, %s, sgm_val_bool(%s)).u.b) : %s; })"
+         ov (hooks.emit_expr target) vv ov (escape_c_string prop)
+         vv (if is_and then "&&" else "||") (hooks.emit_expr rhs)
+         ov (escape_c_string prop) (if is_and then "true" else "false") (if is_and then "false" else "true")
+     | _ ->
+       (match binop_of_assign_op op with
+        | None -> "0"
+        | Some binop ->
+          let tmp_ident = Printf.sprintf "_tmp_ip_%d" id in
+          let lhs_ident = { Typed_ast.desc = Typed_ast.TExprIdent tmp_ident; ty = e.ty; span = e.span } in
+          let bin_expr = { Typed_ast.desc = Typed_ast.TExprBinary (binop, lhs_ident, rhs); ty = e.ty; span = e.span } in
+          Printf.sprintf "__extension__ ({ sgm_obj_t *%s = %s; %s %s = _sgm_iface_get_prop(%s, %s).u.%s; _sgm_iface_set_prop(%s, %s, %s).u.%s; })"
+            ov (hooks.emit_expr target) (c_type_of_ty e.ty) (mangle_ident tmp_ident)
+            ov (escape_c_string prop) fld ov (escape_c_string prop) (emit_box_val e.ty (hooks.emit_expr bin_expr)) fld))
 
 let emit_incdec hooks (e : Typed_ast.expr) inc_op lval : string =
   let vname_raw, slot_prefix, slot_suffix =
@@ -149,6 +175,15 @@ let emit_incdec hooks (e : Typed_ast.expr) inc_op lval : string =
       ( Printf.sprintf "(%s->u.%s)" slot (c_val_union_field e.ty),
         Printf.sprintf "__extension__ ({ sgm_val_t *%s = &((%s)->items[%d]); " slot (hooks.emit_expr target) idx,
         "; })" )
+    | Typed_ast.TLValIfaceProp (target, _, prop) ->
+      incr chain_counter;
+      let id = !chain_counter in
+      let ov = Printf.sprintf "_sgm_io_%d" id and cv = Printf.sprintf "_sgm_ic_%d" id in
+      let fld = c_val_union_field e.ty in
+      ( mangle_ident cv,
+        Printf.sprintf "__extension__ ({ sgm_obj_t *%s = %s; %s %s = _sgm_iface_get_prop(%s, %s).u.%s; "
+          ov (hooks.emit_expr target) (c_type_of_ty e.ty) (mangle_ident cv) ov (escape_c_string prop) fld,
+        Printf.sprintf "; (void)_sgm_iface_set_prop(%s, %s, %s); })" ov (escape_c_string prop) (emit_box_val e.ty (mangle_ident cv)) )
   in
   let body =
     match e.ty, inc_op with

@@ -45,6 +45,7 @@ let instantiate_type hooks (env : env) (sp : Span.t) (name : string) (targs : Ty
              | Ast.KindClass -> Ty.KindClass
              | Ast.KindStruct -> Ty.KindStruct
              | Ast.KindRecord -> Ty.KindRecord
+             | Ast.KindInterface -> Ty.KindInterface
            in
            let res_ty = Ty.User (kind, mangled) in
            Hashtbl.replace instantiated_types mangled res_ty;

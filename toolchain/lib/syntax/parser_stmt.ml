@@ -247,6 +247,9 @@ let parse_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
      | Token.KW_RECORD ->
        bump st;
        Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt ~kind:Ast.KindRecord
+     | Token.KW_INTERFACE ->
+       bump st;
+       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt ~kind:Ast.KindInterface
      | Token.KW_VAR -> bump st; wrap_res (hooks.parse_decl st nt ~is_const:false)
      | Token.KW_CONST -> bump st; wrap_res (hooks.parse_decl st nt ~is_const:true)
      | Token.KW_FUN when (peek_next st).kind <> Token.LPAREN ->
@@ -267,4 +270,7 @@ let parse_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
   | Token.KW_RECORD ->
     bump st;
     Parser_type_decl.parse_type_decl hooks st tok ~kind:Ast.KindRecord
+  | Token.KW_INTERFACE ->
+    bump st;
+    Parser_type_decl.parse_type_decl hooks st tok ~kind:Ast.KindInterface
   | _ -> parse_non_decl_stmt hooks st

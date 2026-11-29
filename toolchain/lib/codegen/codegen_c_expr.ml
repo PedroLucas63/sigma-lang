@@ -181,6 +181,38 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
       (hooks.emit_expr target) (hooks.emit_expr idx) (c_val_union_field e.ty)
   | Typed_ast.TExprField (target, _, idx) ->
     Printf.sprintf "((%s)->items[%d].u.%s)" (hooks.emit_expr target) idx (c_val_union_field e.ty)
+  | Typed_ast.TExprIfaceGetProp { tig_recv; tig_prop; _ } ->
+    Printf.sprintf "(_sgm_iface_get_prop(%s, %s).u.%s)"
+      (hooks.emit_expr tig_recv) (escape_c_string tig_prop) (c_val_union_field e.ty)
+  | Typed_ast.TExprIfaceCall { tic_recv; tic_method; tic_args; _ } ->
+    incr chain_counter;
+    let id = !chain_counter in
+    let av = Printf.sprintf "_sgm_ia_%d" id in
+    let n = List.length tic_args in
+    let sets =
+      String.concat " "
+        (List.mapi
+           (fun j (a : Typed_ast.typed_call_arg) ->
+             match a.tca_mode with
+             | Ty.ParamRef | Ty.ParamOut ->
+               let vname = match a.tca_expr.desc with Typed_ast.TExprIdent nm -> nm | _ -> "tmp" in
+               Printf.sprintf "%s[%d] = sgm_val_ref(&(%s));" av j (ident_c_expr vname)
+             | Ty.ParamVal ->
+               let c_val = emit_copy_if_struct a.tca_expr (hooks.emit_expr a.tca_expr) in
+               Printf.sprintf "%s[%d] = %s;" av j (emit_box_val a.tca_expr.ty c_val))
+           tic_args)
+    in
+    let call_s =
+      Printf.sprintf "_sgm_iface_call(%s, %s, %d, %s)"
+        (hooks.emit_expr tic_recv) (escape_c_string tic_method) n (if n = 0 then "NULL" else av)
+    in
+    let tail =
+      match e.ty with
+      | Ty.Void -> Printf.sprintf "(void)%s" call_s
+      | ty -> Printf.sprintf "%s.u.%s" call_s (c_val_union_field ty)
+    in
+    if n = 0 then tail
+    else Printf.sprintf "__extension__ ({ sgm_val_t %s[%d]; %s %s; })" av n sets tail
   | Typed_ast.TExprStructInit { tsi_name; tsi_kind; tsi_args } ->
     Codegen_c_user_types.emit_struct_init hooks tsi_name tsi_kind tsi_args
   | Typed_ast.TExprNewWithInits { nwi_ctor; nwi_inits } ->

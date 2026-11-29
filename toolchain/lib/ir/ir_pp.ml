@@ -153,6 +153,10 @@ let pp_opcode fmt = function
     Format.fprintf fmt "OP_CALL [%s]" (String.concat "; " (List.map string_of_int idxs))
   | OP_CALL_EXTERN { ext_lang; ext_symbol; _ } ->
     Format.fprintf fmt "OP_CALL_EXTERN %s %s" ext_lang ext_symbol
+  | OP_REG_TYPE_META { rtm_type; _ } -> Format.fprintf fmt "OP_REG_TYPE_META %s" rtm_type
+  | OP_CALL_IFACE (m, n) -> Format.fprintf fmt "OP_CALL_IFACE %s/%d" m n
+  | OP_GET_IFACE_PROP p -> Format.fprintf fmt "OP_GET_IFACE_PROP %s" p
+  | OP_SET_IFACE_PROP p -> Format.fprintf fmt "OP_SET_IFACE_PROP %s" p
   | OP_RETURN -> Format.fprintf fmt "OP_RETURN"
   | OP_RETURN_VOID -> Format.fprintf fmt "OP_RETURN_VOID"
   | OP_PRINT_I64 -> Format.fprintf fmt "OP_PRINT_I64"

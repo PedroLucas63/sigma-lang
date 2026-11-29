@@ -57,10 +57,16 @@ type test_report = {
   assertions : assertion_result list;
 }
 
+type type_vtable = {
+  vt_fields : (string, int * string option * string option) Hashtbl.t;
+  vt_methods : (string, string) Hashtbl.t;
+}
+
 type state = {
   mutable ip : int;
   mutable stack : value list;
   globals : (string, value ref) Hashtbl.t;
+  type_vtables : (string, type_vtable) Hashtbl.t;
   mutable halted : bool;
   mutable collect_assertions : bool;
   mutable assertions_rev : assertion_result list;

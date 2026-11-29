@@ -15,7 +15,7 @@ let resolve_field_accessors ~(kind : Ty.user_type_kind) ~(field_name : string) ~
   | None ->
     (match kind with
      | Ty.KindRecord -> Ok (Some member_vis, None, Some member_vis)
-     | Ty.KindClass | Ty.KindStruct -> Ok (Some member_vis, Some member_vis, None))
+     | Ty.KindClass | Ty.KindStruct | Ty.KindInterface -> Ok (Some member_vis, Some member_vis, None))
   | Some accs ->
     let g = ref None in
     let s = ref None in
@@ -80,7 +80,7 @@ let rec expr_mutates_this (e : Typed_ast.expr) : bool =
   | _ -> false
 
 and lval_mutates_this = function
-  | Typed_ast.TLValField (base, _, _) ->
+  | Typed_ast.TLValField (base, _, _) | Typed_ast.TLValIfaceProp (base, _, _) ->
     (match base.desc with Typed_ast.TExprIdent "this" -> true | _ -> lval_mutates_this_expr base)
   | Typed_ast.TLValIndex (base, _) -> lval_mutates_this_expr base
   | Typed_ast.TLValIdent _ -> false
@@ -135,3 +135,17 @@ let err_missing_new ~span (info : user_type_info) : ('a, Diagnostic.t) result =
   Error
     (Diagnostic.error ~hint:(Printf.sprintf "use '%s' to create an instance" usage) ~code:"E0122" ~span
        (Printf.sprintf "missing 'new' keyword when instantiating '%s'" info.ut_name))
+
+let check_struct_init _hooks _env ~span (type_name : string) (_args : Ast.call_arg list)
+    : (Typed_ast.expr, Diagnostic.t) result =
+  match Hashtbl.find_opt user_types type_name with
+  | None -> Error (Diagnostic.error ~code:"E0101" ~span (Printf.sprintf "unknown type '%s'" type_name))
+  | Some info -> err_missing_new ~span info
+
+let check_record_ctor _hooks (env : env) ~span (type_name : string) (_args : Ast.call_arg list)
+    : (Typed_ast.expr, Diagnostic.t) result option =
+  if Hashtbl.mem env type_name then None
+  else
+    match Hashtbl.find_opt user_types type_name with
+    | None -> None
+    | Some info -> Some (err_missing_new ~span info)

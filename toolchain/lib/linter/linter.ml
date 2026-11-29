@@ -48,8 +48,11 @@ let rec mark_expr_usage tbl (e : Typed_ast.expr) =
     List.iter (mark_expr_usage tbl) tsi_args
   | Typed_ast.TExprNewWithInits { nwi_ctor; nwi_inits } ->
     mark_expr_usage tbl nwi_ctor; List.iter (fun (_, e) -> mark_expr_usage tbl e) nwi_inits
-  | Typed_ast.TExprField (base, _, _) ->
+  | Typed_ast.TExprField (base, _, _) | Typed_ast.TExprIfaceGetProp { tig_recv = base; _ } ->
     mark_expr_usage tbl base
+  | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
+    mark_expr_usage tbl tic_recv;
+    List.iter (fun (a : Typed_ast.typed_call_arg) -> mark_expr_usage tbl a.tca_expr) tic_args
   | Typed_ast.TExprUnary (_, sub) ->
     mark_expr_usage tbl sub
   | Typed_ast.TExprBinary (_, lhs, rhs) ->
@@ -70,7 +73,7 @@ let rec mark_expr_usage tbl (e : Typed_ast.expr) =
      | Typed_ast.TLValIndex (target, idx) ->
        mark_expr_usage tbl target;
        mark_expr_usage tbl idx
-     | Typed_ast.TLValField (target, _, _) ->
+     | Typed_ast.TLValField (target, _, _) | Typed_ast.TLValIfaceProp (target, _, _) ->
        mark_expr_usage tbl target);
     mark_expr_usage tbl rhs
   | Typed_ast.TExprIncDec (_, lval) ->
@@ -82,7 +85,7 @@ let rec mark_expr_usage tbl (e : Typed_ast.expr) =
      | Typed_ast.TLValIndex (target, idx) ->
        mark_expr_usage tbl target;
        mark_expr_usage tbl idx
-     | Typed_ast.TLValField (target, _, _) ->
+     | Typed_ast.TLValField (target, _, _) | Typed_ast.TLValIfaceProp (target, _, _) ->
        mark_expr_usage tbl target)
   | Typed_ast.TExprLambda fd ->
     let saved = Hashtbl.copy tbl in
@@ -206,7 +209,7 @@ and lint_stmt tbl decl_order (s : Typed_ast.stmt) =
         | Typed_ast.TTargetLVal (Typed_ast.TLValIndex (t, i), _) ->
           mark_expr_usage tbl t;
           mark_expr_usage tbl i
-        | Typed_ast.TTargetLVal (Typed_ast.TLValField (t, _, _), _) ->
+        | Typed_ast.TTargetLVal ((Typed_ast.TLValField (t, _, _) | Typed_ast.TLValIfaceProp (t, _, _)), _) ->
           mark_expr_usage tbl t)
       tma_targets
   | Typed_ast.TStmtReturn eo ->

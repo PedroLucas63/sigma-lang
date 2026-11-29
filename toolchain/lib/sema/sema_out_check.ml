@@ -10,8 +10,19 @@ let rec assigned_in_expr (e : Typed_ast.expr) (acc : SSet.t) : SSet.t =
     SSet.add name (assigned_in_expr rhs acc)
   | Typed_ast.TExprAssign (Typed_ast.TLValIndex (base, idx), _, rhs) ->
     assigned_in_expr rhs (assigned_in_expr idx (assigned_in_expr base acc))
-  | Typed_ast.TExprAssign (Typed_ast.TLValField (base, _, _), _, rhs) ->
+  | Typed_ast.TExprAssign ((Typed_ast.TLValField (base, _, _) | Typed_ast.TLValIfaceProp (base, _, _)), _, rhs) ->
     assigned_in_expr rhs (assigned_in_expr base acc)
+  | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
+    List.fold_left
+      (fun s (arg : Typed_ast.typed_call_arg) ->
+        let s' =
+          match arg.tca_mode, arg.tca_expr.desc with
+          | Ty.ParamOut, Typed_ast.TExprIdent nm -> SSet.add nm s
+          | _ -> s
+        in
+        assigned_in_expr arg.tca_expr s')
+      (assigned_in_expr tic_recv acc) tic_args
+  | Typed_ast.TExprIfaceGetProp { tig_recv; _ } -> assigned_in_expr tig_recv acc
   | Typed_ast.TExprCall { args; _ } ->
     List.fold_left
       (fun s (arg : Typed_ast.typed_call_arg) ->
@@ -29,7 +40,7 @@ let rec assigned_in_expr (e : Typed_ast.expr) (acc : SSet.t) : SSet.t =
   | Typed_ast.TExprIncDec (_, Typed_ast.TLValIdent name) -> SSet.add name acc
   | Typed_ast.TExprIncDec (_, Typed_ast.TLValIndex (base, idx)) ->
     assigned_in_expr idx (assigned_in_expr base acc)
-  | Typed_ast.TExprIncDec (_, Typed_ast.TLValField (base, _, _)) ->
+  | Typed_ast.TExprIncDec (_, (Typed_ast.TLValField (base, _, _) | Typed_ast.TLValIfaceProp (base, _, _))) ->
     assigned_in_expr base acc
   | Typed_ast.TExprTuple items | Typed_ast.TExprArray items ->
     List.fold_left
@@ -100,7 +111,7 @@ let check_fun
             | Typed_ast.TTargetLVal (Typed_ast.TLValIdent nm, _) -> SSet.add nm acc
             | Typed_ast.TTargetLVal (Typed_ast.TLValIndex (b, i), _) ->
               assigned_in_expr i (assigned_in_expr b acc)
-            | Typed_ast.TTargetLVal (Typed_ast.TLValField (b, _, _), _) ->
+            | Typed_ast.TTargetLVal ((Typed_ast.TLValField (b, _, _) | Typed_ast.TLValIfaceProp (b, _, _)), _) ->
               assigned_in_expr b acc)
           c1 tma_targets
       | Typed_ast.TStmtBlock ss -> check_stmts ss curr

@@ -174,7 +174,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
         | Some res -> res
         | None -> Error (Diagnostic.error ~code:"E0102" ~span:e.span (Printf.sprintf "unknown io function '%s'" name)))
      | Ast.ExprIdent name ->
-       (match Sema_user_types.check_record_ctor hooks env ~span:e.span name args with
+       (match Sema_accessors.check_record_ctor hooks env ~span:e.span name args with
         | Some res -> res
         | None ->
           let implicit_method_opt =
@@ -216,7 +216,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                   ~code:"E0112" ~span:callee.span
                   (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other))))))
   | Ast.ExprStructInit (name, args) ->
-    Sema_user_types.check_struct_init hooks env ~span:e.span name args
+    Sema_accessors.check_struct_init hooks env ~span:e.span name args
   | Ast.ExprNew { new_name; new_type_args; new_is_ctor; new_args; new_inits } ->
     (match Hashtbl.find_opt lazy_imports new_name with
      | Some (m, orig_sym, ExpType _) -> Sema_modules.mark_used m orig_sym

@@ -21,6 +21,7 @@ type kind =
   | KW_CLASS
   | KW_STRUCT
   | KW_RECORD
+  | KW_INTERFACE
   | KW_NEW
   | KW_PUBLIC
   | KW_PROTECTED

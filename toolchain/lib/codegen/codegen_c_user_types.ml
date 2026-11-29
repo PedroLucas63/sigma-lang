@@ -6,6 +6,7 @@ let kind_code = function
   | Ty.KindClass -> 2
   | Ty.KindStruct -> 3
   | Ty.KindRecord -> 4
+  | Ty.KindInterface -> 2
 
 let emit_struct_init hooks (tsi_name : string) (tsi_kind : Ty.user_type_kind) (tsi_args : Typed_ast.expr list) : string =
   incr chain_counter;
@@ -97,6 +98,10 @@ let emit_multi_assign hooks (buf : Buffer.t) (indent : string)
         Buffer.add_string buf
           (Printf.sprintf "%s  (%s)->items[%d].u.%s = %s;\n"
              indent (hooks.emit_expr base) fidx (c_val_union_field lv_ty) tv)
+      | Typed_ast.TTargetLVal (Typed_ast.TLValIfaceProp (base, _, prop), lv_ty), Some tv ->
+        Buffer.add_string buf
+          (Printf.sprintf "%s  (void)_sgm_iface_set_prop(%s, %s, %s);\n"
+             indent (hooks.emit_expr base) (escape_c_string prop) (emit_box_val lv_ty tv))
       | _ -> ())
     targets temp_names;
   Buffer.add_string buf (Printf.sprintf "%s}\n" indent)
