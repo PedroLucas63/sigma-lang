@@ -242,8 +242,8 @@ primary       ::= INT
 
 lambda_expr   ::= "fun" "(" params? ")" ( ":" type_expr )? "=>" lambda_body
                 | "act" "(" params? ")" "=>" lambda_body ;
-new_expr      ::= "new" IDENT "(" call_args? ")" ( "{" call_args? "}" )?
-                | "new" IDENT "{" call_args? "}" ;
+new_expr      ::= "new" IDENT ( "." IDENT )* type_args? "(" call_args? ")" ( "{" call_args? "}" )?
+                | "new" IDENT ( "." IDENT )* type_args? "{" call_args? "}" ;
 lambda_body   ::= block_stmt
                 | inline_stmt
                 | expr ;

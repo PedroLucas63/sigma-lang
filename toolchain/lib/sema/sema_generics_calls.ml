@@ -130,3 +130,49 @@ let check_generic_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
          Sema_user_types.check_new_expr hooks env ~span ~is_ctor mangled args inits
        | Ok _ ->
          Error (Diagnostic.error ~code:"E0141" ~span "failed to instantiate generic type"))
+
+let vis_str = function
+  | Ast.VisPublic -> "public" | Ast.VisInternal -> "internal"
+  | Ast.VisProtected -> "protected" | Ast.VisPrivate -> "private"
+
+let check_qualified_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
+    (name : string) (targs : Ast.type_expr list) (args : Ast.call_arg list) (inits : Ast.call_arg list option)
+    : (Typed_ast.expr, Diagnostic.t) result =
+  match String.split_on_char '.' name with
+  | [ mod_alias; member ] ->
+    (match Hashtbl.find_opt module_aliases mod_alias with
+     | None ->
+       Error (Diagnostic.error ~code:"E0101" ~span (Printf.sprintf "unknown module or type '%s'" name))
+     | Some m ->
+       (match Hashtbl.find_opt m.mod_exports member with
+        | Some (vis, _) when not (Sema_modules.is_exported_vis vis) ->
+          Error (Diagnostic.error ~code:"E0130" ~span
+                   (Printf.sprintf "symbol '%s' in module '%s' is %s and inaccessible"
+                      member mod_alias (vis_str vis)))
+        | Some (_, ExpType { exp_info; _ }) ->
+          Sema_modules.mark_used m member;
+          if not (Hashtbl.mem user_types exp_info.ut_name) then
+            Hashtbl.replace user_types exp_info.ut_name exp_info;
+          check_generic_new hooks env ~span ~is_ctor exp_info.ut_name targs args inits
+        | Some (_, (ExpVal _ | ExpBuiltinIo _)) ->
+          Error (Diagnostic.error ~code:"E0101" ~span
+                   (Printf.sprintf "'%s' is not a type and cannot be instantiated with 'new'" name))
+        | None ->
+          (match Hashtbl.find_opt generic_types member with
+           | Some td ->
+             let vis = Option.value ~default:Ast.VisPrivate td.Ast.td_vis in
+             if Sema_modules.is_exported_vis vis then begin
+               Sema_modules.mark_used m member;
+               check_generic_new hooks env ~span ~is_ctor member targs args inits
+             end else
+               Error (Diagnostic.error ~code:"E0130" ~span
+                        (Printf.sprintf "symbol '%s' in module '%s' is %s and inaccessible"
+                           member mod_alias (vis_str vis)))
+           | None ->
+             Error (Diagnostic.error ~code:"E0130" ~span
+                      (Printf.sprintf "module '%s' has no symbol named '%s'" mod_alias member)))))
+  | _ ->
+    (match Hashtbl.find_opt lazy_imports name with
+     | Some (m, orig_sym, ExpType _) -> Sema_modules.mark_used m orig_sym
+     | _ -> ());
+    check_generic_new hooks env ~span ~is_ctor name targs args inits

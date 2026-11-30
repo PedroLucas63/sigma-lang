@@ -253,19 +253,23 @@ let parse_type_decl hooks st ?(td_vis = None) ?start_span kw_tok ~(kind : Ast.us
     err_at name_tok
       (Printf.sprintf "expected type name after '%s', found %s" kw (Token.kind_to_string name_tok.kind))
 
+let rec parse_qual_ident st acc =
+  if (cur st).kind <> Token.DOT then Ok acc
+  else (bump st; match (cur st).kind with
+    | Token.IDENT s -> bump st; parse_qual_ident st (acc ^ "." ^ s)
+    | k -> err_at (cur st) ~hint:"use 'new mod.TypeName(...)'"
+             (Printf.sprintf "expected type name after '.', found %s" (Token.kind_to_string k)))
+
 let parse_new_expr hooks st kw_tok : (Ast.expr, Diagnostic.t) result =
   let name_tok = cur st in
   match name_tok.kind with
-  | Token.IDENT new_name ->
+  | Token.IDENT base_name ->
     bump st;
-    let targs_res =
-      if (cur st).kind = Token.LT then
-        match Parser_generics.parse_type_args ~parse_type_expr:Parser_types.parse_type_expr st with
-        | Error e -> Error e
-        | Ok (targs, _) -> Ok targs
-      else Ok []
-    in
-    (match targs_res with
+    (match parse_qual_ident st base_name with
+     | Error e -> Error e
+     | Ok new_name ->
+       let targs_res = if (cur st).kind = Token.LT then Result.map fst (Parser_generics.parse_type_args ~parse_type_expr:Parser_types.parse_type_expr st) else Ok [] in
+       (match targs_res with
      | Error e -> Error e
      | Ok new_type_args ->
        let next_tok = cur st in
@@ -274,8 +278,7 @@ let parse_new_expr hooks st kw_tok : (Ast.expr, Diagnostic.t) result =
           (match Parser_accessors.parse_call_arg_list hooks st ~close_kind:Token.RBRACE ~close_str:"}" ~ctx_label:("new " ^ new_name ^ " { ... }") with
            | Error e -> Error e
            | Ok (new_args, end_sp) ->
-             Ok ({ Ast.desc = Ast.ExprNew { new_name; new_type_args; new_is_ctor = false; new_args; new_inits = None };
-                   span = Span.merge kw_tok.Token.span end_sp } : Ast.expr))
+             Ok ({ Ast.desc = Ast.ExprNew { new_name; new_type_args; new_is_ctor = false; new_args; new_inits = None }; span = Span.merge kw_tok.Token.span end_sp } : Ast.expr))
         | Token.LPAREN ->
           (match Parser_accessors.parse_call_arg_list hooks st ~close_kind:Token.RPAREN ~close_str:")" ~ctx_label:("new " ^ new_name ^ "(...)") with
            | Error e -> Error e
@@ -284,14 +287,12 @@ let parse_new_expr hooks st kw_tok : (Ast.expr, Diagnostic.t) result =
                (match Parser_accessors.parse_call_arg_list hooks st ~close_kind:Token.RBRACE ~close_str:"}" ~ctx_label:("new " ^ new_name ^ "(...) { ... }") with
                 | Error e -> Error e
                 | Ok (inits, end_sp) ->
-                  Ok ({ Ast.desc = Ast.ExprNew { new_name; new_type_args; new_is_ctor = true; new_args; new_inits = Some inits };
-                        span = Span.merge kw_tok.Token.span end_sp } : Ast.expr))
+                  Ok ({ Ast.desc = Ast.ExprNew { new_name; new_type_args; new_is_ctor = true; new_args; new_inits = Some inits }; span = Span.merge kw_tok.Token.span end_sp } : Ast.expr))
              else
-               Ok ({ Ast.desc = Ast.ExprNew { new_name; new_type_args; new_is_ctor = true; new_args; new_inits = None };
-                     span = Span.merge kw_tok.Token.span rparen_sp } : Ast.expr))
+               Ok ({ Ast.desc = Ast.ExprNew { new_name; new_type_args; new_is_ctor = true; new_args; new_inits = None }; span = Span.merge kw_tok.Token.span rparen_sp } : Ast.expr))
         | _ ->
           err_at next_tok ~hint:(Printf.sprintf "use 'new %s { ... }' or 'new %s(...)'" new_name new_name)
-            (Printf.sprintf "expected '{' or '(' after 'new %s', found %s" new_name (Token.kind_to_string next_tok.kind))))
+            (Printf.sprintf "expected '{' or '(' after 'new %s', found %s" new_name (Token.kind_to_string next_tok.kind)))))
   | _ ->
     err_at name_tok ~hint:"use 'new TypeName { ... }' or 'new TypeName(...)'"
       (Printf.sprintf "expected type name after 'new', found %s" (Token.kind_to_string name_tok.kind))

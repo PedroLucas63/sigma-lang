@@ -218,10 +218,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
   | Ast.ExprStructInit (name, args) ->
     Sema_accessors.check_struct_init hooks env ~span:e.span name args
   | Ast.ExprNew { new_name; new_type_args; new_is_ctor; new_args; new_inits } ->
-    (match Hashtbl.find_opt lazy_imports new_name with
-     | Some (m, orig_sym, ExpType _) -> Sema_modules.mark_used m orig_sym
-     | _ -> ());
-    Sema_generics_calls.check_generic_new hooks env ~span:e.span ~is_ctor:new_is_ctor new_name new_type_args new_args new_inits
+    Sema_generics_calls.check_qualified_new hooks env ~span:e.span ~is_ctor:new_is_ctor new_name new_type_args new_args new_inits
   | Ast.ExprField (base, field) ->
     Sema_user_fields.check_field_access hooks env ~span:e.span base field
   | Ast.ExprLambda lam -> Sema_expr_special.check_lambda_expr hooks env e.span lam

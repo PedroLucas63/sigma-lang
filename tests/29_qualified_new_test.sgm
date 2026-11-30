@@ -1,0 +1,22 @@
+# Suíte 29: Nomes qualificados de módulo em expressões 'new' (Issue #44)
+
+import mod_math as m;
+
+fun main() : int {
+    # 1. Instanciação qualificada com inferência e com anotação explícita
+    var v1 := new m.Vetor(3, 4);
+    assert(v1.x, 3, "campo x de new m.Vetor");
+    assert(v1.y, 4, "campo y de new m.Vetor");
+    assert(v1.norma_sq(), 25, "método de instância em new m.Vetor");
+
+    var v2 := new m.Vetor(5, 12);
+    assert(v2.norma_sq(), 169, "anotação m.Vetor compatível com new m.Vetor");
+
+    # 2. Diagnósticos esperados
+    assert_error("E0130", "import \"tests/mod_math.sgm\" as m; var x := new m.NaoExiste();", "tipo inexistente em módulo");
+    assert_error("E0101", "import \"tests/mod_math.sgm\" as m; var x := new m.somar(1, 2);", "função não é tipo em new");
+    assert_error("E0101", "var x := new mod_inexistente.Tipo();", "módulo desconhecido em new");
+    assert_error("E0002", "var x := new mod_math.();", "identificador ausente após ponto em new");
+
+    return 0;
+}
