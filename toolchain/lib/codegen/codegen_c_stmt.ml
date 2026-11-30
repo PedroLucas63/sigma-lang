@@ -144,9 +144,7 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
   | Typed_ast.TStmtMultiAssign { tma_targets; tma_rhs } ->
     Codegen_c_user_types.emit_multi_assign hooks buf indent tma_targets tma_rhs
   | Typed_ast.TStmtFunDecl fd ->
-    let c_fn_name =
-      match Hashtbl.find_opt fun_c_names fd.tf_name_span with Some n -> n | None -> "sgm_fn_" ^ fd.tf_name
-    in
+    let c_fn_name = get_fun_c_name fd in
     let n_caps = List.length fd.tf_captures in
     if n_caps = 0 then
       Buffer.add_string buf
