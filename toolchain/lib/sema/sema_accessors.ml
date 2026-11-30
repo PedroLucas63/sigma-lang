@@ -71,7 +71,9 @@ let rec expr_mutates_this (e : Typed_ast.expr) : bool =
     expr_mutates_this callee || List.exists (fun (a : Typed_ast.typed_call_arg) -> expr_mutates_this a.tca_expr) args
   | Typed_ast.TExprUnary (_, s) | Typed_ast.TExprField (s, _, _) -> expr_mutates_this s
   | Typed_ast.TExprBinary (_, a, b) | Typed_ast.TExprIndex (a, b) -> expr_mutates_this a || expr_mutates_this b
-  | Typed_ast.TExprChainCmp (a, _, b, _, c) -> expr_mutates_this a || expr_mutates_this b || expr_mutates_this c
+  | Typed_ast.TExprChainCmp (a, _, b, _, c)
+  | Typed_ast.TExprTernary (a, b, c) ->
+    expr_mutates_this a || expr_mutates_this b || expr_mutates_this c
   | Typed_ast.TExprTuple items | Typed_ast.TExprArray items ->
     List.exists (function Typed_ast.TItemExpr x | Typed_ast.TItemSpread x -> expr_mutates_this x) items
   | Typed_ast.TExprStructInit { tsi_args; _ } -> List.exists expr_mutates_this tsi_args

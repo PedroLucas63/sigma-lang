@@ -58,7 +58,8 @@ let rec mark_expr_usage tbl (e : Typed_ast.expr) =
   | Typed_ast.TExprBinary (_, lhs, rhs) ->
     mark_expr_usage tbl lhs;
     mark_expr_usage tbl rhs
-  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3) ->
+  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)
+  | Typed_ast.TExprTernary (e1, e2, e3) ->
     mark_expr_usage tbl e1;
     mark_expr_usage tbl e2;
     mark_expr_usage tbl e3

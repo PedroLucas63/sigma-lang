@@ -59,6 +59,7 @@ let rec rename_expr prefix top_vals top_types locals deps (e : Typed_ast.expr) :
     | Typed_ast.TExprUnary (op, x) -> Typed_ast.TExprUnary (op, re x)
     | Typed_ast.TExprBinary (op, a, b) -> Typed_ast.TExprBinary (op, re a, re b)
     | Typed_ast.TExprChainCmp (a, o1, b, o2, c) -> Typed_ast.TExprChainCmp (re a, o1, re b, o2, re c)
+    | Typed_ast.TExprTernary (c, t, f) -> Typed_ast.TExprTernary (re c, re t, re f)
     | Typed_ast.TExprAssign (lv, op, rhs) -> Typed_ast.TExprAssign (rename_lval prefix top_vals top_types locals deps lv, op, re rhs)
     | Typed_ast.TExprIncDec (op, lv) -> Typed_ast.TExprIncDec (op, rename_lval prefix top_vals top_types locals deps lv)
     | Typed_ast.TExprLambda fd -> Typed_ast.TExprLambda (rename_fun prefix top_vals top_types locals deps fd)

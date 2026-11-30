@@ -82,6 +82,69 @@ let check_chain_cmp hooks (env : env) (e_span : Span.t) e1 op1 e2 op2 e3
         | Some _ ->
           Ok { Typed_ast.desc = Typed_ast.TExprChainCmp (te1, op1, te2, op2, te3); ty = Ty.Bool; span = e_span }))
 
+let unify_ternary_types (tty : Ty.t) (fty : Ty.t) : Ty.t option =
+  if Ty.is_compatible ~expected:tty ~actual:fty then Some tty
+  else if Ty.is_compatible ~expected:fty ~actual:tty then Some fty
+  else
+    match tty, fty with
+    | (Ty.Decimal, Ty.Int) | (Ty.Int, Ty.Decimal) -> Some Ty.Decimal
+    | (Ty.Int | Ty.Float | Ty.Double), (Ty.Int | Ty.Float | Ty.Double) ->
+      if tty = Ty.Double || fty = Ty.Double then Some Ty.Double
+      else if tty = Ty.Float || fty = Ty.Float then Some Ty.Float
+      else Some Ty.Int
+    | _ -> None
+
+let check_ternary_expr hooks (env : env) (e_span : Span.t) cond then_e else_e
+    : (Typed_ast.expr, Diagnostic.t) result =
+  match hooks.check_expr env cond with
+  | Error err -> Error err
+  | Ok tcond ->
+    if tcond.ty <> Ty.Bool then
+      Error
+        (Diagnostic.error
+           ~hint:"ternary condition must evaluate to 'bool'"
+           ~code:"E0104" ~span:tcond.span
+           (Printf.sprintf "ternary condition must have type 'bool', found '%s'"
+              (Ty.to_string tcond.ty)))
+    else
+      match hooks.check_expr env then_e with
+      | Error err -> Error err
+      | Ok tthen ->
+        if tthen.ty = Ty.Void then
+          Error
+            (Diagnostic.error
+               ~hint:"a ternary branch must produce a value; use 'if / else' for 'act' calls"
+               ~code:"E0113" ~span:tthen.span
+               "ternary true-branch cannot have type 'void'")
+        else
+          match hooks.check_expr env else_e with
+          | Error err -> Error err
+          | Ok telse ->
+            if telse.ty = Ty.Void then
+              Error
+                (Diagnostic.error
+                   ~hint:"a ternary branch must produce a value; use 'if / else' for 'act' calls"
+                   ~code:"E0113" ~span:telse.span
+                   "ternary false-branch cannot have type 'void'")
+            else
+              match unify_ternary_types tthen.ty telse.ty with
+              | Some res_ty ->
+                Ok { Typed_ast.desc = Typed_ast.TExprTernary (tcond, tthen, telse); ty = res_ty; span = e_span }
+              | None ->
+                let hint =
+                  if
+                    (tthen.ty = Ty.Decimal && (telse.ty = Ty.Float || telse.ty = Ty.Double))
+                    || (telse.ty = Ty.Decimal && (tthen.ty = Ty.Float || tthen.ty = Ty.Double))
+                  then
+                    "mixing binary floating-point ('float'/'double') with exact base-10 'decimal' is forbidden to prevent precision loss"
+                  else
+                    "both branches of a ternary expression must have compatible types"
+                in
+                Error
+                  (Diagnostic.error ~hint ~code:"E0104" ~span:e_span
+                     (Printf.sprintf "incompatible types in ternary branches: '%s' and '%s'"
+                        (Ty.to_string tthen.ty) (Ty.to_string telse.ty)))
+
 let check_assign_expr hooks (env : env) (e_span : Span.t) lval op rhs
     : (Typed_ast.expr, Diagnostic.t) result =
   match hooks.check_lvalue env ~for_op:(Ast.assign_op_to_string op) lval with

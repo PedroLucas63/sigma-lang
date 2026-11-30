@@ -16,7 +16,8 @@ let rec expr_uses_ident (target : string) (e : Ast.expr) : bool =
     || (match new_inits with Some l -> List.exists (fun (a : Ast.call_arg) -> expr_uses_ident target a.arg_value) l | None -> false)
   | Ast.ExprCall (c, args) ->
     expr_uses_ident target c || List.exists (fun (a : Ast.call_arg) -> expr_uses_ident target a.arg_value) args
-  | Ast.ExprChainCmp (a, _, b, _, c) ->
+  | Ast.ExprChainCmp (a, _, b, _, c)
+  | Ast.ExprTernary (a, b, c) ->
     expr_uses_ident target a || expr_uses_ident target b || expr_uses_ident target c
   | Ast.ExprAssign (lv, _, rhs) -> lval_uses_ident target lv || expr_uses_ident target rhs
   | Ast.ExprIncDec (_, lv) -> lval_uses_ident target lv

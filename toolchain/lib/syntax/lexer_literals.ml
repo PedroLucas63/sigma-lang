@@ -222,6 +222,7 @@ let read_string ~tokenize_range st tokens errors start_pos =
       advance st;
       let expr_start_pos = cur_pos st in
       let depth = ref 0 in
+      let ternary_depth = ref 0 in
       let in_char = ref false in
       let colon_split : (int * Span.pos) option ref = ref None in
       while not (is_eof st) && peek st <> '}' && peek st <> '"' && peek st <> '\n' && peek st <> '\r' do
@@ -235,13 +236,13 @@ let read_string ~tokenize_range st tokens errors start_pos =
             advance st
           end
         end else if Option.is_none !colon_split && !depth = 0 && ch = ':' && peek_next st <> '=' then begin
-          let c_offset = st.offset in
-          advance st;
-          colon_split := Some (c_offset, cur_pos st)
+          if !ternary_depth > 0 then (decr ternary_depth; advance st)
+          else (let c_offset = st.offset in advance st; colon_split := Some (c_offset, cur_pos st))
         end else begin
           if ch = '\'' then in_char := true
           else if ch = '(' || ch = '[' then incr depth
-          else if (ch = ')' || ch = ']') && !depth > 0 then decr depth;
+          else if (ch = ')' || ch = ']') && !depth > 0 then decr depth
+          else if ch = '?' && !depth = 0 && peek_next st <> '>' then incr ternary_depth;
           advance st
         end
       done;

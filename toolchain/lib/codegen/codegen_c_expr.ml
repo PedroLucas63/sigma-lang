@@ -230,6 +230,16 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
   | Typed_ast.TExprUnary (unop, sub) -> Codegen_c_expr_ops.emit_unary hooks e unop sub
   | Typed_ast.TExprBinary (binop, lhs, rhs) -> Codegen_c_expr_ops.emit_binary hooks binop lhs rhs
   | Typed_ast.TExprChainCmp (e1, op1, e2, op2, e3) -> Codegen_c_expr_ops.emit_chain_cmp hooks e1 op1 e2 op2 e3
+  | Typed_ast.TExprTernary (cond, t_e, f_e) ->
+    let emit_branch (br : Typed_ast.expr) =
+      let s = hooks.emit_expr br in
+      match br.ty, e.ty with
+      | Ty.Int, Ty.Decimal -> Printf.sprintf "sgm_dec_of_i64(%s)" s
+      | (Ty.Int | Ty.Float), Ty.Double -> Printf.sprintf "((double)(%s))" s
+      | Ty.Int, Ty.Float -> Printf.sprintf "((float)(%s))" s
+      | _ -> Printf.sprintf "(%s)" s
+    in
+    Printf.sprintf "((%s) ? %s : %s)" (hooks.emit_expr cond) (emit_branch t_e) (emit_branch f_e)
   | Typed_ast.TExprAssign (lval, op, rhs) -> Codegen_c_expr_ops.emit_assign hooks e lval op rhs
   | Typed_ast.TExprIncDec (inc_op, lval) -> Codegen_c_expr_ops.emit_incdec hooks e inc_op lval
   | Typed_ast.TExprLambda fd ->

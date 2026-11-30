@@ -44,6 +44,7 @@ and expr_desc =
   | ExprUnary of unop * expr
   | ExprBinary of binop * expr * expr
   | ExprChainCmp of expr * binop * expr * binop * expr
+  | ExprTernary of expr * expr * expr
   | ExprAssign of lvalue * assign_op * expr
   | ExprIncDec of incdec_op * lvalue
 

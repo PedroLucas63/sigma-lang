@@ -93,6 +93,7 @@ and expr_desc =
   | TExprUnary of Ast.unop * expr
   | TExprBinary of Ast.binop * expr * expr
   | TExprChainCmp of expr * Ast.binop * expr * Ast.binop * expr
+  | TExprTernary of expr * expr * expr
   | TExprAssign of lvalue * Ast.assign_op * expr
   | TExprIncDec of Ast.incdec_op * lvalue
   | TExprIntrinsic of intrinsic_kind * typed_call_arg list

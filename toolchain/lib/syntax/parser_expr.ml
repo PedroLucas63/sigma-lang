@@ -78,7 +78,7 @@ let rec parse_expr hooks st : (Ast.expr, Diagnostic.t) result =
   parse_assignment hooks st
 
 and parse_assignment hooks st : (Ast.expr, Diagnostic.t) result =
-  match parse_logical_or hooks st with
+  match parse_ternary hooks st with
   | Error e -> Error e
   | Ok lhs ->
     (match match_assign_op (cur st).kind with
@@ -93,13 +93,36 @@ and parse_assignment hooks st : (Ast.expr, Diagnostic.t) result =
              Ok { Ast.desc = Ast.ExprAssign (lval, op, rhs); span = Span.merge lhs.span rhs.span }
            | None ->
              let op_str = Ast.assign_op_to_string op in
+             Error (Diagnostic.error
+               ~hint:(Printf.sprintf "assign to a declared variable or array element, e.g. 'x %s <expr>;' or 'arr[0] %s <expr>;'" op_str op_str)
+               ~code:"E0002" ~span:lhs.span
+               (Printf.sprintf "invalid assignment target: left-hand side of '%s' must be a variable or indexed expression" op_str)))))
+
+and parse_ternary hooks st : (Ast.expr, Diagnostic.t) result =
+  match parse_logical_or hooks st with
+  | Error e -> Error e
+  | Ok cond ->
+    (match (cur st).kind with
+     | Token.QUESTION ->
+       bump st;
+       (match parse_expr hooks st with
+        | Error e -> Error e
+        | Ok then_e ->
+          (match (cur st).kind with
+           | Token.COLON ->
+             bump st;
+             (match parse_ternary hooks st with
+              | Error e -> Error e
+              | Ok else_e ->
+                Ok { Ast.desc = Ast.ExprTernary (cond, then_e, else_e);
+                     span = Span.merge cond.span else_e.span })
+           | _ ->
              Error
                (Diagnostic.error
-                  ~hint:(Printf.sprintf "assign to a declared variable or array element, e.g. 'x %s <expr>;' or 'arr[0] %s <expr>;'" op_str op_str)
-                  ~code:"E0002"
-                  ~span:lhs.span
-                  (Printf.sprintf "invalid assignment target: left-hand side of '%s' must be a variable or indexed expression"
-                     op_str)))))
+                  ~hint:"expected ':' after true branch of ternary expression 'cond ? a : b'"
+                  ~code:"E0002" ~span:(cur st).span
+                  "expected ':' in ternary expression")))
+     | _ -> Ok cond)
 
 and parse_logical_or hooks st =
   parse_left_assoc st

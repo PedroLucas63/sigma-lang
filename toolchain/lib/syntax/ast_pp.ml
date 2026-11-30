@@ -116,6 +116,8 @@ and pp_expr fmt (e : expr) =
       pp_expr e1 (binop_to_string op1)
       pp_expr e2 (binop_to_string op2)
       pp_expr e3
+  | ExprTernary (c, t, f) ->
+    Format.fprintf fmt "(%a ? %a : %a)" pp_expr c pp_expr t pp_expr f
   | ExprAssign (lval, op, rhs) ->
     Format.fprintf fmt "(%a %s %a)" pp_lvalue lval (assign_op_to_string op) pp_expr rhs
   | ExprIncDec (PreInc, lval) ->
