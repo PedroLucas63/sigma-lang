@@ -86,7 +86,8 @@ let is_toplevel_decl_only (s : Typed_ast.stmt) : bool =
   | Typed_ast.TStmtFunDecl _
   | Typed_ast.TStmtExtern _
   | Typed_ast.TStmtVarDecl _
-  | Typed_ast.TStmtDestruct _ -> true
+  | Typed_ast.TStmtDestruct _
+  | Typed_ast.TStmtBlock [] -> true
   | _ -> false
 
 let detect_entry_point ?entry_name (prog : Typed_ast.program)
