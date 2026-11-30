@@ -248,6 +248,16 @@ let lower_expr hooks b (e : Typed_ast.expr) =
   | Typed_ast.TExprBinary (binop, lhs, rhs) -> Lower_expr_ops.lower_binary hooks b e binop lhs rhs
   | Typed_ast.TExprChainCmp (e1, op1, e2, op2, e3) ->
     Lower_expr_ops.lower_chain_cmp hooks b e e1 op1 e2 op2 e3
+  | Typed_ast.TExprTernary (cond, t_e, f_e) ->
+    hooks.lower_expr b cond;
+    let j_false = emit b (Ir.OP_JUMP_IF_FALSE 0) e.span in
+    hooks.lower_expr b t_e;
+    emit_promote b t_e.ty e.ty t_e.span;
+    let j_end = emit b (Ir.OP_JUMP 0) e.span in
+    patch b j_false (Ir.OP_JUMP_IF_FALSE (cur_ip b));
+    hooks.lower_expr b f_e;
+    emit_promote b f_e.ty e.ty f_e.span;
+    patch b j_end (Ir.OP_JUMP (cur_ip b))
   | Typed_ast.TExprAssign (lval, op, rhs) -> Lower_expr_ops.lower_assign hooks b e lval op rhs
   | Typed_ast.TExprIncDec (inc_op, lval) -> Lower_expr_ops.lower_incdec hooks b e inc_op lval
   | Typed_ast.TExprLambda fd ->

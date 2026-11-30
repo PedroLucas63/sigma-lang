@@ -203,7 +203,8 @@ expr_stmt     ::= expr ;
 
 expr          ::= assignment ;
 assignment    ::= lvalue ASSIGN_OP assignment
-                | logical_or ;
+                | ternary ;
+ternary       ::= logical_or ( "?" expr ":" ternary )? ;
 lvalue        ::= IDENT ( "[" expr "]" | "." IDENT )* ;
 ASSIGN_OP     ::= "=" | "+=" | "-=" | "*=" | "/=" | "//=" | "%=" | "^="
                 | "and=" | "or=" | "xor=" | "<<=" | ">>=" ;

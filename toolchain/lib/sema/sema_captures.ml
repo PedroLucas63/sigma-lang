@@ -8,7 +8,8 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
   | Typed_ast.TExprBinary (_, l, r) ->
     collect_used_expr used l;
     collect_used_expr used r
-  | Typed_ast.TExprChainCmp (a, _, b, _, c) ->
+  | Typed_ast.TExprChainCmp (a, _, b, _, c)
+  | Typed_ast.TExprTernary (a, b, c) ->
     collect_used_expr used a;
     collect_used_expr used b;
     collect_used_expr used c

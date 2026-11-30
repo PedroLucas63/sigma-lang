@@ -87,6 +87,8 @@ let rec subst_expr (ctx : subst_ctx) (e : Ast.expr) : Ast.expr =
     | Ast.ExprBinary (op, a, b) -> Ast.ExprBinary (op, subst_expr ctx a, subst_expr ctx b)
     | Ast.ExprChainCmp (a, op1, b, op2, c) ->
       Ast.ExprChainCmp (subst_expr ctx a, op1, subst_expr ctx b, op2, subst_expr ctx c)
+    | Ast.ExprTernary (c, t, f) ->
+      Ast.ExprTernary (subst_expr ctx c, subst_expr ctx t, subst_expr ctx f)
     | Ast.ExprAssign (lv, op, rhs) -> Ast.ExprAssign (subst_lvalue ctx lv, op, subst_expr ctx rhs)
     | Ast.ExprIncDec (op, lv) -> Ast.ExprIncDec (op, subst_lvalue ctx lv)
   in

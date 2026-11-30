@@ -1,0 +1,98 @@
+# Suíte de testes do operador ternário condicional (Issue #46)
+
+# 1. Básico e precedência
+var a : int = 10;
+var b : int = 20;
+var max_val := a > b ? a : b;
+assert(max_val, 20);
+assert(a < b ? "menor" : "maior", "menor");
+
+# 2. Comparação encadeada e operadores lógicos na condição
+var x : int = 5;
+assert(0 < x < 10 ? "dentro" : "fora", "dentro");
+assert(not false and x == 5 ? 100 : 200, 100);
+
+# 3. Associatividade à direita (encadeamento)
+fun classificar(n : int) : string {
+    return n < 0 ? "negativo" : n == 0 ? "zero" : n < 10 ? "pequeno" : "grande";
+}
+assert(classificar(-3), "negativo");
+assert(classificar(0), "zero");
+assert(classificar(7), "pequeno");
+assert(classificar(42), "grande");
+
+# 4. Ternário aninhado no ramo verdadeiro
+var p : bool = true;
+var q : bool = false;
+assert(p ? q ? 1 : 2 : 3, 2);
+
+# 5. Curto-circuito (short-circuit): ramo não escolhido não é avaliado
+var calls : int = 0;
+fun inc() : int {
+    calls++;
+    return 99;
+}
+var r1 := true ? 42 : inc();
+assert(r1, 42);
+assert(calls, 0);
+
+var r2 := false ? inc() : 77;
+assert(r2, 77);
+assert(calls, 0);
+
+var r3 := true ? inc() : 0;
+assert(r3, 99);
+assert(calls, 1);
+
+var denom : int = 0;
+var safe_div := denom != 0 ? 100 // denom : -1;
+assert(safe_div, -1);
+
+# 6. Promoção numérica entre ramos
+var pf : float = true ? 5 : 2.5f;
+assert(pf, 5.0f);
+var pd : double = false ? 3.0f : 4.5d;
+assert(pd, 4.5d);
+var pm : decimal = true ? 10 : 2.5m;
+assert(pm, 10.0m);
+
+# 7. Interpolação de strings (com e sem format spec)
+var n : int = -7;
+assert("abs=${n >= 0 ? n : -n}", "abs=7");
+assert("pad=${n >= 0 ? n : -n : 04}", "pad=0007");
+assert("nested=${true ? (false ? 1 : 2) : 3}", "nested=2");
+
+# 8. Atribuição dentro de ramos
+var t1 : int = 0;
+var t2 : int = 0;
+var res_assign := true ? t1 = 15 : (t2 = 25);
+assert(res_assign, 15);
+assert(t1, 15);
+assert(t2, 0);
+
+# 9. Tipos definidos pelo usuário e interfaces
+interface Named {
+    fun label() : string;
+}
+class Dog(n : string) : Named {
+    public name : string = n;
+    public fun label() : string { return "Dog:" + this.name; }
+}
+class Cat(n : string) : Named {
+    public name : string = n;
+    public fun label() : string { return "Cat:" + this.name; }
+}
+var dog : Named = new Dog("Rex");
+var pet : Named = false ? dog : new Cat("Mimi");
+assert(pet.label(), "Cat:Mimi");
+var pet2 : Named = true ? dog : new Cat("Mimi");
+assert(pet2.label(), "Dog:Rex");
+
+# 10. Diagnósticos estáticos esperados
+assert_error("E0104", "var x := 1 ? 10 : 20;", "condição não booleana");
+assert_error("E0104", "var x := true ? 10 : \"dez\";", "ramos incompatíveis");
+assert_error("E0104", "var x := true ? 1.5f : 2.0m;", "float e decimal incompatíveis");
+assert_error("E0113", "act f() {} var x := true ? f() : 1;", "ramo true void");
+assert_error("E0113", "act f() {} var x := false ? 1 : f();", "ramo false void");
+assert_error("E0002", "var x := true ? 1;", "ausência de ':'");
+assert_error("E0002", "var a := 1; var b := 2; (true ? a : b) = 5;", "ternário não é lvalue");
