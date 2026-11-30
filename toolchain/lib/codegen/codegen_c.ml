@@ -9,9 +9,7 @@ let rec hooks : hooks =
   }
 
 let emit_fun_def (buf : Buffer.t) (fd : Typed_ast.fun_decl) : unit =
-  let c_fn_name =
-    match Hashtbl.find_opt fun_c_names fd.tf_name_span with Some n -> n | None -> "sgm_fn_" ^ fd.tf_name
-  in
+  let c_fn_name = get_fun_c_name fd in
   Buffer.add_string buf
     (Printf.sprintf "static sgm_val_t %s(sgm_val_t *_sgm_args, sgm_fn_t *_sgm_self) {\n  (void)_sgm_args;\n  (void)_sgm_self;\n" c_fn_name);
   Hashtbl.clear current_cells;
@@ -76,9 +74,7 @@ let rec emit_toplevel_stmt (buf : Buffer.t) (indent : string) (s : Typed_ast.stm
           bind.name)
       d.bindings
   | Typed_ast.TStmtFunDecl fd ->
-    let c_fn_name =
-      match Hashtbl.find_opt fun_c_names fd.tf_name_span with Some n -> n | None -> "sgm_fn_" ^ fd.tf_name
-    in
+    let c_fn_name = get_fun_c_name fd in
     let n_caps = List.length fd.tf_captures in
     if n_caps = 0 then
       Buffer.add_string buf
@@ -128,12 +124,12 @@ let emit_c_internal ?(test_mode = false) ?(as_lib = false) ?entry_name (prog : T
   List.iter
     (fun (fd : Typed_ast.fun_decl) ->
       incr fn_counter;
-      Hashtbl.replace fun_c_names fd.tf_name_span (Printf.sprintf "sgm_fn_%s_%d" fd.tf_name !fn_counter))
+      Hashtbl.replace fun_c_names (fd.tf_name, fd.tf_name_span) (Printf.sprintf "sgm_fn_%s_%d" fd.tf_name !fn_counter))
     all_funs;
   if all_funs <> [] || all_exts <> [] then begin
     List.iter
       (fun (fd : Typed_ast.fun_decl) ->
-        let c_name = Hashtbl.find fun_c_names fd.tf_name_span in
+        let c_name = get_fun_c_name fd in
         Buffer.add_string buf (Printf.sprintf "static sgm_val_t %s(sgm_val_t *_sgm_args, sgm_fn_t *_sgm_self);\n" c_name))
       all_funs;
     Buffer.add_string buf

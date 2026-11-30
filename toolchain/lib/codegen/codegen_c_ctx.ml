@@ -11,8 +11,13 @@ let mangle_ident name = "sgm_var_" ^ name
 
 let current_cells : (string, string) Hashtbl.t = Hashtbl.create 16
 let current_boxed : (string, unit) Hashtbl.t = Hashtbl.create 16
-let fun_c_names : (Span.t, string) Hashtbl.t = Hashtbl.create 16
+let fun_c_names : (string * Span.t, string) Hashtbl.t = Hashtbl.create 16
 let chain_counter = ref 0
+
+let get_fun_c_name (fd : Typed_ast.fun_decl) : string =
+  match Hashtbl.find_opt fun_c_names (fd.tf_name, fd.tf_name_span) with
+  | Some n -> n
+  | None -> "sgm_fn_" ^ fd.tf_name
 
 let ident_c_expr name =
   match Hashtbl.find_opt current_cells name with

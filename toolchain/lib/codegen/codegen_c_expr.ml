@@ -243,9 +243,7 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
   | Typed_ast.TExprAssign (lval, op, rhs) -> Codegen_c_expr_ops.emit_assign hooks e lval op rhs
   | Typed_ast.TExprIncDec (inc_op, lval) -> Codegen_c_expr_ops.emit_incdec hooks e inc_op lval
   | Typed_ast.TExprLambda fd ->
-    let c_fn_name =
-      match Hashtbl.find_opt fun_c_names fd.tf_name_span with Some n -> n | None -> "sgm_fn_" ^ fd.tf_name
-    in
+    let c_fn_name = get_fun_c_name fd in
     let n_caps = List.length fd.tf_captures in
     if n_caps = 0 then Printf.sprintf "sgm_fn_make(%s, INT64_C(%d), NULL)" c_fn_name (List.length fd.tf_params)
     else begin

@@ -10,9 +10,7 @@ let emit_iface_dispatchers (buf : Buffer.t) (prog : Typed_ast.program) : unit =
         | _ -> None)
       prog
   in
-  let find_c_fn (fd : Typed_ast.fun_decl) =
-    match Hashtbl.find_opt fun_c_names fd.tf_name_span with Some n -> n | None -> "sgm_fn_" ^ fd.tf_name
-  in
+  let find_c_fn (fd : Typed_ast.fun_decl) = get_fun_c_name fd in
   Buffer.add_string buf
     "__attribute__((unused)) static sgm_val_t _sgm_iface_call(sgm_obj_t *self, const char *mname, int argc, sgm_val_t *args) {\n";
   Buffer.add_string buf "  sgm_val_t cargs[32]; (void)cargs;\n";
