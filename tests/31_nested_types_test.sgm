@@ -1,0 +1,127 @@
+# Suíte 31: Estruturas Aninhadas (Nested Types — class, struct, record, interface)
+
+public class A {
+    private secret_val : int = 77;
+
+    public static class Builder {
+        public name : string = "default";
+        public val : int = 10;
+
+        public static fun create(n : string) : Builder {
+            return new Builder { name = n, val = 25 };
+        }
+
+        public fun build() : A {
+            return new A { secret_val = this.val };
+        }
+
+        public fun read_outer_secret(a : A) : int {
+            return a.secret_val;
+        }
+    }
+
+    public struct Vec2(x : int, y : int) {
+        public x : int = x;
+        public y : int = y;
+    }
+
+    public record Config(host : string, port : int);
+
+    public interface IChecker {
+        fun check(n : int) : bool;
+    }
+
+    public class EvenChecker : IChecker {
+        public fun check(n : int) : bool {
+            return n % 2 == 0;
+        }
+    }
+
+    private class Secret {
+        public code : int = 1;
+    }
+
+    public fun make_builder() : Builder {
+        return new Builder { name = "inner", val = 99 };
+    }
+
+    public fun use_secret() : int {
+        var s : Secret = new Secret { code = 42 };
+        return s.code;
+    }
+}
+
+public class Outer {
+    public class Middle {
+        public record Leaf(tag : string, weight : int);
+        public static fun make_leaf() : Leaf {
+            return new Leaf("ok", 5);
+        }
+    }
+}
+
+public class Container {
+    public static class Box<T>(v : T) {
+        public value : T = v;
+        public fun get() : T {
+            return this.value;
+        }
+    }
+}
+
+# 1. Uso externo qualificado de class aninhada e método estático
+var b1 : A.Builder = new A.Builder { name = "app", val = 55 };
+assert(b1.name, "app");
+assert(b1.val, 55);
+
+var b2 := A.Builder.create("factory");
+assert(b2.name, "factory");
+assert(b2.val, 25);
+
+var a1 : A = b1.build();
+assert(b1.read_outer_secret(a1), 55);
+
+# 2. Uso interno por nome curto e acesso a nested private
+var a2 : A = new A {};
+var b3 : A.Builder = a2.make_builder();
+assert(b3.name, "inner");
+assert(b3.val, 99);
+assert(a2.use_secret(), 42);
+
+# 3. Nested struct e record (semântica de valor e igualdade estrutural)
+var v1 : A.Vec2 = new A.Vec2(3, 4);
+var v2 : A.Vec2 = new A.Vec2(3, 4);
+var v3 := v1;
+v3.x = 10;
+assert(v1.x, 3);
+assert(v1 == v2, true);
+assert(v1 != v3, true);
+
+var c1 : A.Config = new A.Config("localhost", 8080);
+var c2 : A.Config = new A.Config("localhost", 8080);
+assert(c1.host, "localhost");
+assert(c1.port, 8080);
+assert(c1 == c2, true);
+
+# 4. Nested interface e implementação aninhada
+var chk : A.IChecker = new A.EvenChecker {};
+assert(chk.check(10), true);
+assert(chk.check(7), false);
+
+# 5. Aninhamento multinível
+var leaf : Outer.Middle.Leaf = Outer.Middle.make_leaf();
+assert(leaf.tag, "ok");
+assert(leaf.weight, 5);
+var leaf2 := new Outer.Middle.Leaf("ok", 5);
+assert(leaf == leaf2, true);
+
+# 6. Nested type genérico
+var bi : Container.Box<int> = new Container.Box<int>(42);
+var bs : Container.Box<string> = new Container.Box<string>("sigma");
+assert(bi.get(), 42);
+assert(bs.get(), "sigma");
+
+# 7. Diagnósticos esperados
+assert_error("E0124", "class X { private class Secret {} } var s : X.Secret = new X.Secret {};", "private nested type must fail");
+assert_error("E0103", "class X { public x : int; public class x {} }", "duplicate member/nested name must fail");
+assert_error("E0101", "class X {} var z : X.Missing = new X.Missing {};", "unknown nested type must fail");
