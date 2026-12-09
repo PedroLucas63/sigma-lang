@@ -21,8 +21,9 @@ let rec expr_uses_ident (target : string) (e : Ast.expr) : bool =
     expr_uses_ident target a || expr_uses_ident target b || expr_uses_ident target c
   | Ast.ExprAssign (lv, _, rhs) -> lval_uses_ident target lv || expr_uses_ident target rhs
   | Ast.ExprIncDec (_, lv) -> lval_uses_ident target lv
+  | Ast.ExprIs { is_expr = s; _ } | Ast.ExprCast { cast_expr = s; _ } -> expr_uses_ident target s
   | Ast.ExprLambda _ | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
-  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis -> false
+  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprSuper -> false
 
 and lval_uses_ident target = function
   | Ast.LValIdent (id, _) -> id = target
@@ -115,7 +116,7 @@ let build_prop_methods (td : Ast.type_decl) : Ast.method_decl list =
                 { fd_name = mname; fd_name_span = a.acc_span; fd_type_params = [];
                   fd_params = params; fd_ret = Some f.field_type; fd_where = []; fd_body = body }
               in
-              acc_methods := { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_fun = fd; md_span = a.acc_span } :: !acc_methods
+              acc_methods := { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_mod = Ast.MModNone; md_fun = fd; md_span = a.acc_span } :: !acc_methods
             | Ast.AccBlock ss ->
               let mname, params, body =
                 match a.acc_kind with
@@ -131,7 +132,7 @@ let build_prop_methods (td : Ast.type_decl) : Ast.method_decl list =
                 { fd_name = mname; fd_name_span = a.acc_span; fd_type_params = [];
                   fd_params = params; fd_ret = Some f.field_type; fd_where = []; fd_body = body }
               in
-              acc_methods := { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_fun = fd; md_span = a.acc_span } :: !acc_methods)
+              acc_methods := { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_mod = Ast.MModNone; md_fun = fd; md_span = a.acc_span } :: !acc_methods)
           accs)
     td.td_fields;
   List.rev !acc_methods

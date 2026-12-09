@@ -28,7 +28,14 @@ type kind =
   | KW_PRIVATE
   | KW_INTERNAL
   | KW_STATIC
+  | KW_ABSTRACT
+  | KW_SEALED
+  | KW_VIRTUAL
+  | KW_OVERRIDE
   | KW_THIS
+  | KW_SUPER
+  | KW_IS
+  | KW_EXTENDS
   | KW_IMPORT
   | KW_FROM
   | KW_AS

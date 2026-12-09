@@ -23,6 +23,7 @@ let rec assigned_in_expr (e : Typed_ast.expr) (acc : SSet.t) : SSet.t =
         assigned_in_expr arg.tca_expr s')
       (assigned_in_expr tic_recv acc) tic_args
   | Typed_ast.TExprIfaceGetProp { tig_recv; _ } -> assigned_in_expr tig_recv acc
+  | Typed_ast.TExprIs { tis_expr; _ } | Typed_ast.TExprCast { tcast_expr = tis_expr; _ } -> assigned_in_expr tis_expr acc
   | Typed_ast.TExprCall { args; _ } ->
     List.fold_left
       (fun s (arg : Typed_ast.typed_call_arg) ->

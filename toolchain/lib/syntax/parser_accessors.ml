@@ -195,34 +195,34 @@ let parse_ctor_decl hooks st ~vis_opt name_tok cd_name : (Ast.ctor_decl, Diagnos
     let chain_res =
       if (cur st).kind = Token.COLON then begin
         bump st;
-        let this_tok = cur st in
-        if this_tok.kind <> Token.KW_THIS then
-          err_at this_tok ~hint:"delegate to another constructor using ': this(...)'"
-            (Printf.sprintf "expected 'this' after ':' in constructor '%s'" cd_name)
+        let chain_tok = cur st in
+        if chain_tok.kind <> Token.KW_THIS && chain_tok.kind <> Token.KW_SUPER then
+          err_at chain_tok ~hint:"delegate using ': this(...)' or ': super(...)'"
+            (Printf.sprintf "expected 'this' or 'super' after ':' in constructor '%s'" cd_name)
         else begin
+          let is_super = chain_tok.kind = Token.KW_SUPER in
           bump st;
           if (cur st).kind <> Token.LPAREN then
-            err_at (cur st) (Printf.sprintf "expected '(' after ': this' in constructor '%s'" cd_name)
+            err_at (cur st) (Printf.sprintf "expected '(' after ': %s' in constructor '%s'" (if is_super then "super" else "this") cd_name)
           else
-            match parse_call_arg_list hooks st ~close_kind:Token.RPAREN ~close_str:")" ~ctx_label:"this(...)" with
+            match parse_call_arg_list hooks st ~close_kind:Token.RPAREN ~close_str:")" ~ctx_label:(if is_super then "super(...)" else "this(...)") with
             | Error e -> Error e
-            | Ok (cargs, _) -> Ok (Some cargs)
+            | Ok (cargs, _) -> Ok (Some cargs, is_super)
         end
-      end else Ok None
+      end else Ok (None, false)
     in
     (match chain_res with
      | Error e -> Error e
-     | Ok cd_chain ->
+     | Ok (cd_chain, cd_chain_is_super) ->
        let ob = cur st in
-       if ob.kind <> Token.LBRACE then
-         err_at ob (Printf.sprintf "expected '{' to start body of constructor '%s'" cd_name)
+       if ob.kind <> Token.LBRACE then err_at ob (Printf.sprintf "expected '{' to start body of constructor '%s'" cd_name)
        else begin
          bump st;
          match hooks.parse_block_stmt st ob with
          | Error e -> Error e
          | Ok { Ast.desc = Ast.StmtBlock cd_body; span } ->
            Ok { Ast.cd_vis = Option.map fst vis_opt; cd_name; cd_name_span = name_tok.Token.span;
-                cd_params; cd_chain; cd_body; cd_span = Span.merge sp0 span }
+                cd_params; cd_chain; cd_chain_is_super; cd_body; cd_span = Span.merge sp0 span }
          | Ok _ -> err_at ob "internal error: constructor body must be a block"
        end)
 

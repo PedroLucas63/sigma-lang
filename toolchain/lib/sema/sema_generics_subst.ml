@@ -15,6 +15,8 @@ let rec subst_type_expr (ctx : subst_ctx) (te : Ast.type_expr) : Ast.type_expr =
   | Ast.TypeGeneric (name, args, sp) ->
     Ast.TypeGeneric (name, List.map (subst_type_expr ctx) args, sp)
   | Ast.TypeWildcard sp -> Ast.TypeWildcard sp
+  | Ast.TypeWildcardExtends (sub, sp) -> Ast.TypeWildcardExtends (subst_type_expr ctx sub, sp)
+  | Ast.TypeWildcardSuper (sub, sp) -> Ast.TypeWildcardSuper (subst_type_expr ctx sub, sp)
   | Ast.TypeTuple (tys, sp) ->
     Ast.TypeTuple (List.map (subst_type_expr ctx) tys, sp)
   | Ast.TypeArray (elem, sz, sp) ->
@@ -53,7 +55,11 @@ let rec subst_expr (ctx : subst_ctx) (e : Ast.expr) : Ast.expr =
   let desc =
     match e.desc with
     | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
-    | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis -> e.desc
+    | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprSuper -> e.desc
+    | Ast.ExprIs { is_expr; is_type; is_bind } ->
+      Ast.ExprIs { is_expr = subst_expr ctx is_expr; is_type = subst_type_expr ctx is_type; is_bind }
+    | Ast.ExprCast { cast_type; cast_expr } ->
+      Ast.ExprCast { cast_type = subst_type_expr ctx cast_type; cast_expr = subst_expr ctx cast_expr }
     | Ast.ExprIdent id ->
       (match List.assoc_opt id ctx.var_aliases with
        | Some alias -> Ast.ExprIdent alias

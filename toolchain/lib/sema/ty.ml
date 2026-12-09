@@ -59,15 +59,19 @@ let rec equal a b =
   | (Int | Float | Double | Decimal | Bool | Char | String | Tuple _ | Array _ | DynArray _ | User _ | WildcardUser _ | Fun _ | Void), _ -> false
 
 let iface_implements_hook : (string -> string -> bool) ref = ref (fun _ _ -> false)
+let class_subtype_hook : (string -> string -> bool) ref = ref (fun _ _ -> false)
+let wildcard_compat_hook : (string -> string -> bool) ref = ref (fun _ _ -> false)
 
 let rec is_compatible ~expected ~actual =
   match expected, actual with
   | User (KindInterface, iname), User (_, cname) ->
     iname = cname || !iface_implements_hook cname iname
+  | User (KindClass, bname), User (KindClass, cname) ->
+    bname = cname || !class_subtype_hook cname bname
   | WildcardUser (KindInterface, iname), User (_, cname) ->
     cname = iname || String.starts_with ~prefix:(iname ^ "__") cname || !iface_implements_hook cname iname
   | WildcardUser (ke, ne), User (ka, na) ->
-    ke = ka && (na = ne || String.starts_with ~prefix:(ne ^ "__") na)
+    ke = ka && (na = ne || String.starts_with ~prefix:(ne ^ "__") na || !wildcard_compat_hook ne na)
   | WildcardUser (ke, ne), WildcardUser (ka, na) ->
     ke = ka && ne = na
   | Tuple xs, Tuple ys ->

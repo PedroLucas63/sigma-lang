@@ -69,7 +69,8 @@ let rec expr_mutates_this (e : Typed_ast.expr) : bool =
   | Typed_ast.TExprIncDec (_, lv) -> lval_mutates_this lv
   | Typed_ast.TExprCall { callee; args; _ } ->
     expr_mutates_this callee || List.exists (fun (a : Typed_ast.typed_call_arg) -> expr_mutates_this a.tca_expr) args
-  | Typed_ast.TExprUnary (_, s) | Typed_ast.TExprField (s, _, _) -> expr_mutates_this s
+  | Typed_ast.TExprUnary (_, s) | Typed_ast.TExprField (s, _, _)
+  | Typed_ast.TExprIs { tis_expr = s; _ } | Typed_ast.TExprCast { tcast_expr = s; _ } -> expr_mutates_this s
   | Typed_ast.TExprBinary (_, a, b) | Typed_ast.TExprIndex (a, b) -> expr_mutates_this a || expr_mutates_this b
   | Typed_ast.TExprChainCmp (a, _, b, _, c)
   | Typed_ast.TExprTernary (a, b, c) ->

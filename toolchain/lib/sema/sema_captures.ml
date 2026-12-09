@@ -33,6 +33,8 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
     List.iter (fun (arg : Typed_ast.typed_call_arg) -> collect_used_expr used arg.tca_expr) tic_args
   | Typed_ast.TExprIfaceGetProp { tig_recv; _ } ->
     collect_used_expr used tig_recv
+  | Typed_ast.TExprIs { tis_expr; _ } | Typed_ast.TExprCast { tcast_expr = tis_expr; _ } ->
+    collect_used_expr used tis_expr
   | Typed_ast.TExprCall { callee; args; _ } ->
     collect_used_expr used callee;
     List.iter (fun (arg : Typed_ast.typed_call_arg) -> collect_used_expr used arg.tca_expr) args

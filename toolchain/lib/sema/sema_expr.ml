@@ -114,6 +114,12 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
        Error (Diagnostic.error ~code:"E0128" ~span:e.span "'this' cannot be used inside a 'static' method")
      | Some (tname, kind, false) ->
        Ok { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (kind, tname); span = e.span })
+  | Ast.ExprSuper ->
+    Error (Diagnostic.error ~code:"E0152" ~span:e.span "'super' can only be used with a member access like 'super.method(...)'")
+  | Ast.ExprIs { is_expr; is_type; is_bind } ->
+    Sema_inheritance.check_is_expr hooks env ~span:e.span is_expr is_type is_bind
+  | Ast.ExprCast { cast_type; cast_expr } ->
+    Sema_inheritance.check_cast_expr hooks env ~span:e.span cast_type cast_expr
   | Ast.ExprTypeApp (callee, _, sp) ->
     Error (Diagnostic.error ~code:"E0002" ~span:sp
              (Printf.sprintf "explicit type arguments on '%s' must be followed by '(...)'"

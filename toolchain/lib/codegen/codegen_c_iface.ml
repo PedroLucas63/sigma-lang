@@ -35,6 +35,15 @@ let emit_iface_dispatchers (buf : Buffer.t) (prog : Typed_ast.program) : unit =
             else find_sub 0)
           tud.tud_methods
       in
+      let vtable_methods =
+        List.map (fun (mname, mangled) -> (mname, get_fun_c_name_by_mangled mangled)) tud.tud_vtable
+      in
+      let methods =
+        let seen = Hashtbl.create 8 in
+        List.iter (fun (mn, cf) -> Hashtbl.replace seen mn cf) vtable_methods;
+        List.iter (fun (mn, cf) -> if not (Hashtbl.mem seen mn) then Hashtbl.replace seen mn cf) methods;
+        Hashtbl.fold (fun mn cf acc -> (mn, cf) :: acc) seen []
+      in
       if methods <> [] then begin
         Buffer.add_string buf (Printf.sprintf "  if (self->type_name && strcmp(self->type_name, %s) == 0) {\n" (escape_c_string tud.tud_name));
         List.iter
@@ -126,4 +135,15 @@ let emit_iface_dispatchers (buf : Buffer.t) (prog : Typed_ast.program) : unit =
         Buffer.add_string buf "  }\n"
       end)
     type_decls;
-  Buffer.add_string buf "  fprintf(stderr, \"Runtime error: interface property '%s' not found\\n\", pname);\n  exit(1);\n}\n\n"
+  Buffer.add_string buf "  fprintf(stderr, \"Runtime error: interface property '%s' not found\\n\", pname);\n  exit(1);\n}\n\n";
+  Buffer.add_string buf "__attribute__((unused)) static bool _sgm_is_subtype(const char *actual, const char *target) {\n  if (!actual || !target) return false;\n  if (strcmp(actual, target) == 0) return true;\n";
+  List.iter
+    (fun (tud : Typed_ast.user_type_decl) ->
+      let supers = (match tud.tud_parent with Some p -> [ p ] | None -> []) @ tud.tud_implements in
+      if supers <> [] then begin
+        let checks = String.concat " || " (List.map (fun s -> Printf.sprintf "_sgm_is_subtype(%s, target)" (escape_c_string s)) supers) in
+        Buffer.add_string buf (Printf.sprintf "  if (strcmp(actual, %s) == 0) return %s;\n" (escape_c_string tud.tud_name) checks)
+      end)
+    type_decls;
+  Buffer.add_string buf "  return false;\n}\n\n";
+  Buffer.add_string buf "__attribute__((unused)) static sgm_obj_t *_sgm_cast_obj(sgm_obj_t *obj, const char *target) {\n  if (obj && obj->type_name && _sgm_is_subtype(obj->type_name, target)) return obj;\n  fprintf(stderr, \"Runtime error: cannot cast '%s' to '%s'\\n\", (obj && obj->type_name) ? obj->type_name : \"<null>\", target);\n  exit(1);\n}\n\n"

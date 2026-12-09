@@ -276,3 +276,14 @@ let lower_expr hooks b (e : Typed_ast.expr) =
               captures = List.map fst fd.tf_captures;
             })
          e.span)
+  | Typed_ast.TExprIs { tis_expr; tis_target; tis_bind } ->
+    hooks.lower_expr b tis_expr;
+    (match tis_bind with
+     | Some vname ->
+       ignore (emit b (Ir.OP_DEF_GLOBAL_OBJ vname) e.span);
+       ignore (emit b (Ir.OP_GET_GLOBAL_OBJ vname) e.span)
+     | None -> ());
+    ignore (emit b (Ir.OP_IS_TYPE tis_target) e.span)
+  | Typed_ast.TExprCast { tcast_expr; tcast_target } ->
+    hooks.lower_expr b tcast_expr;
+    ignore (emit b (Ir.OP_CAST_TYPE tcast_target) e.span)

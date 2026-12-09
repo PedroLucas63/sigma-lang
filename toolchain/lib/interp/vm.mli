@@ -67,6 +67,7 @@ type state = {
   mutable stack : value list;
   globals : (string, value ref) Hashtbl.t;
   type_vtables : (string, type_vtable) Hashtbl.t;
+  type_parents : (string, string list) Hashtbl.t;
   mutable halted : bool;
   mutable collect_assertions : bool;
   mutable assertions_rev : assertion_result list;

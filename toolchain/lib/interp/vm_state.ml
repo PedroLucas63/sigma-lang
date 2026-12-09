@@ -63,6 +63,7 @@ type state = {
   mutable stack : value list;
   globals : (string, value ref) Hashtbl.t;
   type_vtables : (string, type_vtable) Hashtbl.t;
+  type_parents : (string, string list) Hashtbl.t;
   mutable halted : bool;
   mutable collect_assertions : bool;
   mutable assertions_rev : assertion_result list;
@@ -81,6 +82,7 @@ let create_state ?(collect_assertions = false) ?stdin_lines ?(stream_stdout = fa
     stack = [];
     globals = Hashtbl.create 16;
     type_vtables = Hashtbl.create 8;
+    type_parents = Hashtbl.create 8;
     halted = false;
     collect_assertions;
     assertions_rev = [];

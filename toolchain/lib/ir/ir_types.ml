@@ -176,6 +176,9 @@ type opcode =
   | OP_CALL_IFACE of string * int
   | OP_GET_IFACE_PROP of string
   | OP_SET_IFACE_PROP of string
+  | OP_REG_SUBTYPE of string * string
+  | OP_IS_TYPE of string
+  | OP_CAST_TYPE of string
   | OP_RETURN
   | OP_RETURN_VOID
   | OP_PRINT_I64

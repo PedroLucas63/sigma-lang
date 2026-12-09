@@ -36,7 +36,7 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
                ~hint:"supported types: 'int', 'float', 'double', 'decimal', 'bool', 'char', 'string', user types, tuples '(T1, T2)', or arrays 'T[N]'"
                ~code:"E0101" ~span:ty_span
                (Printf.sprintf "unknown or unsupported type '%s'" ty_name))))
-  | Ast.TypeWildcard sp ->
+  | Ast.TypeWildcard sp | Ast.TypeWildcardExtends (_, sp) | Ast.TypeWildcardSuper (_, sp) ->
     Error (Diagnostic.error ~code:"E0143" ~span:sp "wildcard '?' can only be used inside generic type arguments, e.g. 'Caixa<?>'")
   | Ast.TypeGeneric (ty_name, arg_tes, ty_span) ->
     (match Sema_nested_types.lookup_generic_type ty_name with
@@ -44,9 +44,25 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
        Error (Diagnostic.error ~code:"E0101" ~span:ty_span (Printf.sprintf "unknown generic type '%s'" ty_name))
      | Some td ->
        let effective_name = td.Ast.td_name in
-       if List.exists (function Ast.TypeWildcard _ -> true | _ -> false) arg_tes then
-         let kind = match td.td_kind with Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface in
-         Ok (Ty.WildcardUser (kind, effective_name))
+       let kind = match td.td_kind with Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface in
+       let has_wc = List.exists (function Ast.TypeWildcard _ | Ast.TypeWildcardExtends _ | Ast.TypeWildcardSuper _ -> true | _ -> false) arg_tes in
+       if has_wc then
+         match arg_tes with
+         | [ Ast.TypeWildcardExtends (bte, _) ] ->
+           (match resolve_type_expr bte None with
+            | Error e -> Error e
+            | Ok (Ty.User (_, bname)) ->
+              let key = effective_name ^ "?ext?" ^ bname in
+              Ok (Ty.WildcardUser (kind, key))
+            | Ok _ -> Ok (Ty.WildcardUser (kind, effective_name)))
+         | [ Ast.TypeWildcardSuper (ste, _) ] ->
+           (match resolve_type_expr ste None with
+            | Error e -> Error e
+            | Ok (Ty.User (_, sname)) ->
+              let key = effective_name ^ "?sup?" ^ sname in
+              Ok (Ty.WildcardUser (kind, key))
+            | Ok _ -> Ok (Ty.WildcardUser (kind, effective_name)))
+         | _ -> Ok (Ty.WildcardUser (kind, effective_name))
        else
          let rec res_args acc = function
            | [] -> Ok (List.rev acc)

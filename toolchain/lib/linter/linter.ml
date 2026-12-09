@@ -48,7 +48,8 @@ let rec mark_expr_usage tbl (e : Typed_ast.expr) =
     List.iter (mark_expr_usage tbl) tsi_args
   | Typed_ast.TExprNewWithInits { nwi_ctor; nwi_inits } ->
     mark_expr_usage tbl nwi_ctor; List.iter (fun (_, e) -> mark_expr_usage tbl e) nwi_inits
-  | Typed_ast.TExprField (base, _, _) | Typed_ast.TExprIfaceGetProp { tig_recv = base; _ } ->
+  | Typed_ast.TExprField (base, _, _) | Typed_ast.TExprIfaceGetProp { tig_recv = base; _ }
+  | Typed_ast.TExprIs { tis_expr = base; _ } | Typed_ast.TExprCast { tcast_expr = base; _ } ->
     mark_expr_usage tbl base
   | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
     mark_expr_usage tbl tic_recv;

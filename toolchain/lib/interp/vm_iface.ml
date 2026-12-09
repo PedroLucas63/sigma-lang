@@ -63,3 +63,32 @@ let exec_set_iface_prop (st : state) exec_call (pname : string) : (unit, string)
           st.stack <- v :: rest;
           Ok ()))
   | _ -> Error "VM stack underflow or type error on OP_SET_IFACE_PROP"
+
+let reg_subtype (st : state) (sub : string) (parent : string) : unit =
+  let cur = match Hashtbl.find_opt st.type_parents sub with Some ps -> ps | None -> [] in
+  if not (List.mem parent cur) then Hashtbl.replace st.type_parents sub (parent :: cur)
+
+let rec is_subtype_visited (st : state) visited actual target =
+  if actual = target then true
+  else if List.mem actual visited then false
+  else
+    match Hashtbl.find_opt st.type_parents actual with
+    | None -> false
+    | Some ps -> List.exists (fun p -> is_subtype_visited st (actual :: visited) p target) ps
+
+let exec_is_type (st : state) (target : string) : (unit, string) result =
+  match st.stack with
+  | VUser u :: rest ->
+    st.stack <- VBool (is_subtype_visited st [] u.uv_type target) :: rest;
+    Ok ()
+  | _ :: rest ->
+    st.stack <- VBool false :: rest;
+    Ok ()
+  | [] -> Error "VM stack underflow on OP_IS_TYPE"
+
+let exec_cast_type (st : state) (target : string) : (unit, string) result =
+  match st.stack with
+  | VUser u :: _ ->
+    if is_subtype_visited st [] u.uv_type target then Ok ()
+    else Error (Printf.sprintf "Runtime error: cannot cast '%s' to '%s'" u.uv_type target)
+  | _ -> Error "VM stack underflow or type error on OP_CAST_TYPE"

@@ -31,7 +31,14 @@
 | Palavra-chave | `KW_PRIVATE` | `private` |
 | Palavra-chave | `KW_INTERNAL` | `internal` |
 | Palavra-chave | `KW_STATIC` | `static` |
+| Palavra-chave | `KW_ABSTRACT` | `abstract` |
+| Palavra-chave | `KW_SEALED` | `sealed` |
+| Palavra-chave | `KW_VIRTUAL` | `virtual` |
+| Palavra-chave | `KW_OVERRIDE` | `override` |
 | Palavra-chave | `KW_THIS` | `this` |
+| Palavra-chave | `KW_SUPER` | `super` |
+| Palavra-chave | `KW_IS` | `is` |
+| Palavra-chave | `KW_EXTENDS` | `extends` |
 | Palavra-chave | `KW_IMPORT` | `import` |
 | Palavra-chave | `KW_FROM` | `from` |
 | Palavra-chave | `KW_AS` | `as` |
@@ -123,7 +130,7 @@ type_param    ::= IDENT "..."? ;
 where_clause  ::= "where" IDENT "is" type_constr ( "," IDENT "is" type_constr )* ;
 type_constr   ::= "numeric" | "class" | "struct" | "record" | type_expr | "(" type_expr ( "|" type_expr )* ")" ;
 type_args     ::= "<" type_arg ( "," type_arg )* ">" ;
-type_arg      ::= "?" | type_expr ;
+type_arg      ::= "?" ( ( "extends" | "super" ) type_expr )? | type_expr ;
 extern_decl   ::= [ visibility ] "extern" STRING [ "from" STRING ] ( "{" { extern_item } "}" | extern_item ) ;
 
 visibility    ::= "public" | "protected" | "private" | "internal" ;
@@ -131,7 +138,7 @@ visibility    ::= "public" | "protected" | "private" | "internal" ;
 ctor_param    ::= IDENT ":" type_expr ( "=" expr )? ;
 ctor_params   ::= "(" ( ctor_param ( "," ctor_param )* ","? )? ")" ;
 
-type_decl     ::= visibility? ( "class" | "struct" ) IDENT type_params? ctor_params? ( ":" type_list )? where_clause* "{" member_decl* "}"
+type_decl     ::= visibility? ( "abstract" | "sealed" )? ( "class" | "struct" ) IDENT type_params? ctor_params? ( ":" type_list )? where_clause* "{" member_decl* "}"
                 | visibility? "record" IDENT type_params? "(" record_params? ")" ( ":" type_list )? where_clause* ( "{" member_decl* "}" | ";" )
                 | visibility? "interface" IDENT type_params? ( ":" type_list )? where_clause* "{" iface_member* "}" ;
 type_list     ::= type_expr ( "," type_expr )* ;
@@ -141,9 +148,10 @@ iface_member  ::= ( "fun" IDENT type_params? "(" params? ")" ":" type_expr where
 member_decl      ::= field_decl | ctor_decl | method_decl | nested_type_decl ;
 nested_type_decl ::= visibility? "static"? type_decl ;
 field_decl    ::= visibility? IDENT ":" type_expr ( accessor_blk ( "=" expr )? ";"? | ( "=" expr )? ";" ) ;
-ctor_decl     ::= visibility? IDENT "(" params? ")" ( ":" "this" "(" call_args? ")" )? block_stmt ;
-method_decl   ::= visibility? "static"? ( "fun" IDENT "(" params? ")" ":" type_expr block_stmt
-                                        | "act" IDENT "(" params? ")" block_stmt ) ;
+ctor_decl     ::= visibility? IDENT "(" params? ")" ( ":" ( "this" | "super" ) "(" call_args? ")" )? block_stmt ;
+method_decl   ::= visibility? ( "static" | "abstract" | "virtual" | "sealed"? "override" )?
+                  ( "fun" IDENT "(" params? ")" ":" type_expr ( ";" | block_stmt )
+                  | "act" IDENT "(" params? ")" ( ";" | block_stmt ) ) ;
 accessor_blk  ::= "{" accessor+ "}" ;
 accessor_body ::= ";" | "=>" expr ";" | block ;
 accessor      ::= visibility? ( "get" | "set" | "init" ) accessor_body ;
@@ -215,12 +223,13 @@ logical_xor   ::= logical_and ( "xor" logical_and )* ;
 logical_and   ::= logical_not ( "and" logical_not )* ;
 logical_not   ::= "not" logical_not
                 | relational ;
-relational    ::= shift ( REL_OP shift ( REL_OP shift )? )? ;
+relational    ::= shift ( REL_OP shift ( REL_OP shift )? | "is" type_expr ( "var" IDENT )? )? ;
 REL_OP        ::= "==" | "!=" | "<" | ">" | "<=" | ">=" ;
 shift         ::= additive ( ( "<<" | ">>" ) additive )* ;
 additive      ::= mult ( ( "+" | "-" ) mult )* ;
 mult          ::= unary ( ( "*" | "/" | "//" | "%" ) unary )* ;
 unary         ::= ( "+" | "-" | "++" | "--" ) unary
+                | "(" type_expr ")" unary
                 | power ;
 power         ::= postfix ( "^" unary )? ;
 postfix       ::= primary ( "[" expr "]" | "." IDENT | "++" | "--" | "(" call_args? ")" )* ;

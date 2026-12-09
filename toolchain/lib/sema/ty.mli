@@ -35,6 +35,8 @@ and t =
   | Void  (** Retorno de [act]; só aparece como retorno de [Fun] ou como tipo de chamada de [act]. *)
 
 val iface_implements_hook : (string -> string -> bool) ref
+val class_subtype_hook : (string -> string -> bool) ref
+val wildcard_compat_hook : (string -> string -> bool) ref
 val equal : t -> t -> bool
 val is_compatible : expected:t -> actual:t -> bool
 val to_string : t -> string

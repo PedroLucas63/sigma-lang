@@ -49,6 +49,12 @@ let rec rename_expr prefix top_vals top_types locals deps (e : Typed_ast.expr) :
     | Typed_ast.TExprIfaceGetProp ig ->
       if Hashtbl.mem top_types ig.tig_iface then add_dep deps ig.tig_iface;
       Typed_ast.TExprIfaceGetProp { ig with tig_recv = re ig.tig_recv }
+    | Typed_ast.TExprIs ie ->
+      if Hashtbl.mem top_types ie.tis_target then add_dep deps ie.tis_target;
+      Typed_ast.TExprIs { ie with tis_expr = re ie.tis_expr }
+    | Typed_ast.TExprCast ce ->
+      if Hashtbl.mem top_types ce.tcast_target then add_dep deps ce.tcast_target;
+      Typed_ast.TExprCast { ce with tcast_expr = re ce.tcast_expr }
     | Typed_ast.TExprStructInit si ->
       if Hashtbl.mem top_types si.tsi_name then add_dep deps si.tsi_name;
       Typed_ast.TExprStructInit { si with tsi_args = List.map re si.tsi_args }
