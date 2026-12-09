@@ -25,5 +25,5 @@ jobs:
           fi
           for id in $IDS; do
             echo "Adicionando label 'in-review' na issue #$id..."
-            gh issue edit "$id" --add-label "in-review" || true
+            gh issue edit "$id" -R "${{ github.repository }}" --add-label "in-review"
           done
