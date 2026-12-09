@@ -153,6 +153,7 @@ and stmt_desc =
     }
   | StmtFunDecl of fun_decl
   | StmtTypeDecl of type_decl
+  | StmtEnumDecl of enum_decl
   | StmtMultiAssign of {
       ma_targets : multi_target list;
       ma_rhs : expr;
@@ -174,7 +175,7 @@ and stmt = {
   span : Span.t;
 }
 
-and user_type_kind = KindClass | KindStruct | KindRecord | KindInterface
+and user_type_kind = KindClass | KindStruct | KindRecord | KindInterface | KindEnum
 and type_modifier = ModNone | ModAbstract | ModSealed
 and method_modifier = MModNone | MModStatic | MModAbstract | MModVirtual | MModOverride | MModSealedOverride
 and visibility = VisPublic | VisProtected | VisPrivate | VisInternal
@@ -206,6 +207,23 @@ and type_decl = {
   td_type_params : type_param list; td_implements : type_expr list; td_where : where_clause list;
   td_ctor_params : ctor_param list option; td_fields : field_decl list;
   td_ctors : ctor_decl list; td_methods : method_decl list; td_nested : type_decl list;
+  td_enums : enum_decl list;
+}
+
+and enum_variant = {
+  ev_name : string;
+  ev_span : Span.t;
+  ev_value : expr option;
+  ev_args : call_arg list;
+}
+
+and enum_decl = {
+  ed_vis : visibility option;
+  ed_name : string;
+  ed_name_span : Span.t;
+  ed_underlying : type_expr option;
+  ed_meta : field_decl list;
+  ed_variants : enum_variant list;
 }
 
 and fun_decl = {

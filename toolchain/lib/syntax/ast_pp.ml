@@ -226,6 +226,7 @@ and pp_stmt fmt (s : stmt) =
       | KindStruct -> "struct"
       | KindRecord -> "record"
       | KindInterface -> "interface"
+      | KindEnum -> "enum"
     in
     let pp_vis fmt = function
       | None -> () | Some VisPublic -> Format.fprintf fmt "public "
@@ -254,10 +255,12 @@ and pp_stmt fmt (s : stmt) =
        Format.fprintf fmt "%a%s %s(%a) {}" pp_vis td.td_vis kw td.td_name
          (Format.pp_print_list ~pp_sep:(fun fmt () -> Format.fprintf fmt ", ") pp_field)
          td.td_fields
-     | KindClass | KindStruct | KindInterface ->
+     | KindClass | KindStruct | KindInterface | KindEnum ->
        Format.fprintf fmt "%a%s %s { %a }" pp_vis td.td_vis kw td.td_name
          (Format.pp_print_list ~pp_sep:(fun fmt () -> Format.fprintf fmt "; ") pp_field)
          td.td_fields)
+  | StmtEnumDecl ed ->
+    Format.fprintf fmt "enum %s { %d variants }" ed.ed_name (List.length ed.ed_variants)
   | StmtMultiAssign { ma_targets; ma_rhs } ->
     let pp_t fmt = function
       | TargetDiscard _ -> Format.fprintf fmt "_"

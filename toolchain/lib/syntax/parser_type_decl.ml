@@ -7,6 +7,7 @@ let kind_kw = function
   | Ast.KindStruct -> "struct"
   | Ast.KindRecord -> "record"
   | Ast.KindInterface -> "interface"
+  | Ast.KindEnum -> "enum"
 
 let parse_field_spec hooks st ~vis_opt ~stop_kind ~require_semi ~ctx_name : (Ast.field_decl, Diagnostic.t) result =
   let vis_opt = match vis_opt with Some v -> Some v | None -> Parser_accessors.parse_opt_visibility st in
@@ -86,7 +87,7 @@ let parse_field_spec hooks st ~vis_opt ~stop_kind ~require_semi ~ctx_name : (Ast
       (Printf.sprintf "expected field name in %s, found %s" ctx_name (Token.kind_to_string name_tok.kind))
 
 let rec parse_member hooks st ~ctx_name
-    : ([`Field of Ast.field_decl | `Ctor of Ast.ctor_decl | `Method of Ast.method_decl | `Nested of Ast.type_decl], Diagnostic.t) result =
+    : ([`Field of Ast.field_decl | `Ctor of Ast.ctor_decl | `Method of Ast.method_decl | `Nested of Ast.type_decl | `NestedEnum of Ast.enum_decl], Diagnostic.t) result =
   let vis_opt = Parser_accessors.parse_opt_visibility st in
   let md_vis = Option.map fst vis_opt in
   match Parser_member_mods.parse_member_mods st with
@@ -94,6 +95,16 @@ let rec parse_member hooks st ~ctx_name
   | Ok (is_static, md_mod, mod_sp) ->
   let kw_tok = cur st in
   match kw_tok.kind with
+  | Token.KW_ENUM ->
+    if md_mod <> Ast.MModNone && md_mod <> Ast.MModStatic then err_at kw_tok "'abstract', 'virtual', 'sealed', and 'override' cannot be used on 'enum'"
+    else begin
+      bump st;
+      let sp0 = match vis_opt, mod_sp with Some (_, sp), _ -> sp | None, Some sp -> sp | None, None -> kw_tok.span in
+      match Parser_enum.parse_enum_decl hooks st ~ed_vis:md_vis ~start_span:sp0 kw_tok with
+      | Error e -> Error e
+      | Ok { Ast.desc = Ast.StmtEnumDecl ed; _ } -> Ok (`NestedEnum ed)
+      | Ok _ -> err_at kw_tok "internal error: expected enum declaration"
+    end
   | Token.KW_CLASS | Token.KW_STRUCT | Token.KW_RECORD | Token.KW_INTERFACE ->
     let nested_kind =
       match kw_tok.kind with
@@ -177,7 +188,7 @@ and parse_class_or_struct hooks st ~td_vis ~td_mod ~start_span ~kind ~td_type_pa
               (Printf.sprintf "expected '{' after '%s %s', found %s" kw name (Token.kind_to_string open_tok.kind))
           else begin
             bump st;
-            let rec loop fields ctors methods nested =
+            let rec loop fields ctors methods nested enums =
               let tok = cur st in
               if tok.kind = Token.RBRACE then begin
                 bump st;
@@ -185,19 +196,20 @@ and parse_class_or_struct hooks st ~td_vis ~td_mod ~start_span ~kind ~td_type_pa
                   { td_vis; td_mod; td_kind = kind; td_name = name; td_name_span = name_tok.Token.span;
                     td_type_params; td_implements; td_where; td_ctor_params;
                     td_fields = List.rev fields; td_ctors = List.rev ctors;
-                    td_methods = List.rev methods; td_nested = List.rev nested }
+                    td_methods = List.rev methods; td_nested = List.rev nested; td_enums = List.rev enums }
                 in
                 Ok { Ast.desc = Ast.StmtTypeDecl td; span = Span.merge start_span tok.span }
               end else if is_eof st then err_at open_tok (Printf.sprintf "unclosed '{' in %s '%s'" kw name)
               else
                 match parse_member hooks st ~ctx_name:kw with
                 | Error e -> Error e
-                | Ok (`Field f) -> loop (f :: fields) ctors methods nested
-                | Ok (`Ctor c) -> loop fields (c :: ctors) methods nested
-                | Ok (`Method m) -> loop fields ctors (m :: methods) nested
-                | Ok (`Nested n) -> loop fields ctors methods (n :: nested)
+                | Ok (`Field f) -> loop (f :: fields) ctors methods nested enums
+                | Ok (`Ctor c) -> loop fields (c :: ctors) methods nested enums
+                | Ok (`Method m) -> loop fields ctors (m :: methods) nested enums
+                | Ok (`Nested n) -> loop fields ctors methods (n :: nested) enums
+                | Ok (`NestedEnum e) -> loop fields ctors methods nested (e :: enums)
             in
-            loop [] [] [] []
+            loop [] [] [] [] []
           end))
 
 and parse_record hooks st ~td_vis ~start_span ~td_type_params name name_tok : (Ast.stmt, Diagnostic.t) result =
@@ -236,33 +248,34 @@ and parse_record hooks st ~td_vis ~start_span ~td_type_params name name_tok : (A
          let next_tok = cur st in
          let finish_res =
            match next_tok.kind with
-           | Token.SEMI -> bump st; Ok ([], [], [], next_tok.span)
+           | Token.SEMI -> bump st; Ok ([], [], [], [], next_tok.span)
            | Token.LBRACE ->
              bump st;
-             let rec body_loop fields methods nested =
+             let rec body_loop fields methods nested enums =
                let tok = cur st in
-               if tok.kind = Token.RBRACE then (bump st; Ok (List.rev fields, List.rev methods, List.rev nested, tok.span))
+               if tok.kind = Token.RBRACE then (bump st; Ok (List.rev fields, List.rev methods, List.rev nested, List.rev enums, tok.span))
                else if is_eof st then err_at next_tok (Printf.sprintf "unclosed '{' in record '%s'" name)
                else
                  match parse_member hooks st ~ctx_name:"record" with
                  | Error e -> Error e
-                 | Ok (`Field f) -> body_loop (f :: fields) methods nested
+                 | Ok (`Field f) -> body_loop (f :: fields) methods nested enums
                  | Ok (`Ctor c) -> Error (Diagnostic.error ~code:"E0002" ~span:c.cd_name_span "records do not support custom constructors in body")
-                 | Ok (`Method m) -> body_loop fields (m :: methods) nested
-                 | Ok (`Nested n) -> body_loop fields methods (n :: nested)
+                 | Ok (`Method m) -> body_loop fields (m :: methods) nested enums
+                 | Ok (`Nested n) -> body_loop fields methods (n :: nested) enums
+                 | Ok (`NestedEnum e) -> body_loop fields methods nested (e :: enums)
              in
-             body_loop [] [] []
+             body_loop [] [] [] []
            | _ ->
              err_at next_tok ~hint:(Printf.sprintf "end record with '{}' or ';', e.g. 'record %s(...) {}'" name)
                (Printf.sprintf "expected '{}' or ';' after record '%s(...)', found %s" name (Token.kind_to_string next_tok.kind))
          in
          (match finish_res with
           | Error e -> Error e
-          | Ok (body_fields, body_methods, body_nested, end_sp) ->
+          | Ok (body_fields, body_methods, body_nested, body_enums, end_sp) ->
             let td : Ast.type_decl =
               { td_vis; td_mod = Ast.ModNone; td_kind = Ast.KindRecord; td_name = name; td_name_span = name_tok.Token.span;
                 td_type_params; td_implements; td_where; td_ctor_params = None; td_fields = param_fields @ body_fields;
-                td_ctors = []; td_methods = body_methods; td_nested = body_nested }
+                td_ctors = []; td_methods = body_methods; td_nested = body_nested; td_enums = body_enums }
             in
             Ok { Ast.desc = Ast.StmtTypeDecl td; span = Span.merge start_span end_sp })))
   end
@@ -281,8 +294,5 @@ and parse_type_decl hooks st ?(td_vis = None) ?(td_mod = Ast.ModNone) ?start_spa
        (match kind with
         | Ast.KindRecord -> parse_record hooks st ~td_vis ~start_span ~td_type_params name name_tok
         | Ast.KindInterface -> Parser_interface.parse_interface_decl st ~td_vis ~start_span ~td_type_params name name_tok
-        | Ast.KindClass | Ast.KindStruct ->
-          parse_class_or_struct hooks st ~td_vis ~td_mod ~start_span ~kind ~td_type_params name name_tok))
-  | _ ->
-    err_at name_tok
-      (Printf.sprintf "expected type name after '%s', found %s" kw (Token.kind_to_string name_tok.kind))
+        | Ast.KindClass | Ast.KindStruct | Ast.KindEnum -> parse_class_or_struct hooks st ~td_vis ~td_mod ~start_span ~kind ~td_type_params name name_tok))
+  | _ -> err_at name_tok (Printf.sprintf "expected type name after '%s', found %s" kw (Token.kind_to_string name_tok.kind))

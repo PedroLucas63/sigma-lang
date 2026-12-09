@@ -23,6 +23,7 @@ let keyword_or_ident st word =
   | "struct" -> Token.KW_STRUCT
   | "record" -> Token.KW_RECORD
   | "interface" -> Token.KW_INTERFACE
+  | "enum" -> Token.KW_ENUM
   | "new" -> Token.KW_NEW
   | "public" -> Token.KW_PUBLIC
   | "protected" -> Token.KW_PROTECTED

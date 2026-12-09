@@ -22,6 +22,7 @@ type kind =
   | KW_STRUCT
   | KW_RECORD
   | KW_INTERFACE
+  | KW_ENUM
   | KW_NEW
   | KW_PUBLIC
   | KW_PROTECTED
