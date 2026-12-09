@@ -117,7 +117,7 @@ assert_error("E0145", "interface I { fun f(): int; } class C : I {}", "Falta mé
 assert_error("E0145", "interface I { x: int { get; set; } } class C : I { public x: int { get; } = 1; }", "Falta setter na propriedade (E0145)");
 assert_error("E0145", "interface I { fun f(): int; } class C : I { private fun f(): int { return 1; } }", "Método da interface deve ser public (E0145)");
 assert_error("E0147", "interface A : A {}", "Ciclo de herança em interfaces (E0147)");
-assert_error("E0147", "class Base {} class Sub : Base {}", "Herança de class não suportada em interface list (E0147)");
+assert_error("E0150", "class Base {} interface I : Base {}", "Interface não pode herdar de class (E0150)");
 assert_error("E0142", "interface I {} act g<T>(x: T) where T is I {} g<int>(1);", "Restrição where T is I não satisfeita (E0142)");
 assert_error("E0125", "interface I { x: int { get; } } act g(i: I) { i.x = 2; }", "Propriedade somente leitura na interface (E0125)");
 assert_error("E0002", "interface I { fun f(): int { return 1; } }", "Método com corpo em interface é inválido (E0002)");
