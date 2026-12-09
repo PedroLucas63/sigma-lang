@@ -21,19 +21,22 @@ let check_field_access hooks (env : env) ~span (base : Ast.expr) (field : string
   | Some res -> res
   | None ->
     let static_opt =
-      match base.desc with
-      | Ast.ExprIdent tname when not (Hashtbl.mem env tname) ->
-        (match Hashtbl.find_opt user_types tname with
+      match Sema_nested_types.type_path_of_expr env base with
+      | Some tname ->
+        (match Sema_nested_types.lookup_user_type tname with
          | Some info ->
            (match Hashtbl.find_opt lazy_imports tname with
             | Some (m, orig_sym, ExpType _) -> Sema_modules.mark_used m orig_sym
             | _ -> ());
            Some info
          | None -> None)
-      | _ -> None
+      | None -> None
     in
   match static_opt with
-  | Some info -> Sema_methods.check_static_method_value ~span info field
+  | Some info ->
+    (match Sema_nested_types.check_type_access ~span info with
+     | Error e -> Error e
+     | Ok () -> Sema_methods.check_static_method_value ~span info field)
   | None ->
     (match hooks.check_expr env base with
      | Error e -> Error e

@@ -141,7 +141,7 @@ let load_module hooks ~span ~(is_path : bool) (target : string)
                   let mod_id = !next_mod_id in
                   incr next_mod_id;
                   let mod_prefix = Printf.sprintf "__m%d_" mod_id in
-                  let rev_stmts = List.rev !tstmts in
+                  let rev_stmts = Sema_nested_types.flatten_top_type_blocks (List.rev !tstmts) in
                   let top_vals = Hashtbl.create 16 and top_types = Hashtbl.create 16 in
                   List.iter
                     (fun s ->
