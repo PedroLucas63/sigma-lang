@@ -76,7 +76,18 @@ let parse_type_args ~parse_type_expr st : (Ast.type_expr list * Span.t, Diagnost
       let item_res =
         if t.kind = Token.QUESTION then begin
           bump st;
-          Ok (Ast.TypeWildcard t.span)
+          match (cur st).kind with
+          | Token.KW_EXTENDS ->
+            bump st;
+            (match parse_type_expr st with
+             | Error e -> Error e
+             | Ok te -> Ok (Ast.TypeWildcardExtends (te, Span.merge t.span (Ast.type_expr_span te))))
+          | Token.KW_SUPER ->
+            bump st;
+            (match parse_type_expr st with
+             | Error e -> Error e
+             | Ok te -> Ok (Ast.TypeWildcardSuper (te, Span.merge t.span (Ast.type_expr_span te))))
+          | _ -> Ok (Ast.TypeWildcard t.span)
         end else
           parse_type_expr st
       in
@@ -147,7 +158,7 @@ let parse_opt_where_clauses ~parse_type_expr st : (Ast.where_clause list, Diagno
       | Token.IDENT pname ->
         bump st;
         (match (cur st).kind with
-         | Token.IDENT "is" ->
+         | Token.KW_IS ->
            bump st;
            (match parse_constraint ~parse_type_expr st with
             | Error e -> Error e

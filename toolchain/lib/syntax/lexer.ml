@@ -29,7 +29,14 @@ let keyword_or_ident st word =
   | "private" -> Token.KW_PRIVATE
   | "internal" -> Token.KW_INTERNAL
   | "static" -> Token.KW_STATIC
+  | "abstract" -> Token.KW_ABSTRACT
+  | "sealed" -> Token.KW_SEALED
+  | "virtual" -> Token.KW_VIRTUAL
+  | "override" -> Token.KW_OVERRIDE
   | "this" -> Token.KW_THIS
+  | "super" -> Token.KW_SUPER
+  | "is" -> Token.KW_IS
+  | "extends" -> Token.KW_EXTENDS
   | "import" -> Token.KW_IMPORT
   | "from" -> Token.KW_FROM
   | "as" -> Token.KW_AS

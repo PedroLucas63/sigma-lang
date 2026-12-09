@@ -232,35 +232,50 @@ let parse_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
     in
     bump st;
     let nt = cur st in
+    let td_mod, mod_tok_opt =
+      match nt.kind with
+      | Token.KW_ABSTRACT -> bump st; (Ast.ModAbstract, Some nt)
+      | Token.KW_SEALED -> bump st; (Ast.ModSealed, Some nt)
+      | _ -> (Ast.ModNone, None)
+    in
+    let nt2 = cur st in
     let wrap_res res =
       match res with
       | Error e -> Error e
       | Ok s -> Ok { Ast.desc = Ast.StmtVis (vis, s); span = Span.merge tok.span s.span }
     in
-    (match nt.kind with
+    (match nt2.kind with
      | Token.KW_CLASS ->
        bump st;
-       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt ~kind:Ast.KindClass
-     | Token.KW_STRUCT ->
+       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~td_mod ~start_span:tok.span nt2 ~kind:Ast.KindClass
+     | Token.KW_STRUCT when td_mod = Ast.ModNone ->
        bump st;
-       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt ~kind:Ast.KindStruct
-     | Token.KW_RECORD ->
+       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt2 ~kind:Ast.KindStruct
+     | Token.KW_RECORD when td_mod = Ast.ModNone ->
        bump st;
-       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt ~kind:Ast.KindRecord
-     | Token.KW_INTERFACE ->
+       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt2 ~kind:Ast.KindRecord
+     | Token.KW_INTERFACE when td_mod = Ast.ModNone ->
        bump st;
-       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt ~kind:Ast.KindInterface
-     | Token.KW_VAR -> bump st; wrap_res (hooks.parse_decl st nt ~is_const:false)
-     | Token.KW_CONST -> bump st; wrap_res (hooks.parse_decl st nt ~is_const:true)
-     | Token.KW_FUN when (peek_next st).kind <> Token.LPAREN ->
-       bump st; wrap_res (Parser_decl.parse_fun_decl hooks st nt ~is_act:false)
-     | Token.KW_ACT when (peek_next st).kind <> Token.LPAREN ->
-       bump st; wrap_res (Parser_decl.parse_fun_decl hooks st nt ~is_act:true)
-     | Token.KW_EXTERN ->
-       bump st; wrap_res (Parser_extern.parse_extern_stmt st nt)
+       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt2 ~kind:Ast.KindInterface
+     | Token.KW_VAR when td_mod = Ast.ModNone -> bump st; wrap_res (hooks.parse_decl st nt2 ~is_const:false)
+     | Token.KW_CONST when td_mod = Ast.ModNone -> bump st; wrap_res (hooks.parse_decl st nt2 ~is_const:true)
+     | Token.KW_FUN when td_mod = Ast.ModNone && (peek_next st).kind <> Token.LPAREN ->
+       bump st; wrap_res (Parser_decl.parse_fun_decl hooks st nt2 ~is_act:false)
+     | Token.KW_ACT when td_mod = Ast.ModNone && (peek_next st).kind <> Token.LPAREN ->
+       bump st; wrap_res (Parser_decl.parse_fun_decl hooks st nt2 ~is_act:true)
+     | Token.KW_EXTERN when td_mod = Ast.ModNone ->
+       bump st; wrap_res (Parser_extern.parse_extern_stmt st nt2)
      | _ ->
-       err_at nt ~hint:"visibility modifiers at top level apply to 'class', 'struct', 'record', 'fun', 'act', 'var', or 'const'"
-         (Printf.sprintf "unexpected %s after %s" (Token.kind_to_string nt.kind) (Token.kind_to_string tok.kind)))
+       let _ = mod_tok_opt in
+       err_at nt2 ~hint:"'abstract' and 'sealed' at top level only apply to 'class'"
+         (Printf.sprintf "unexpected %s after %s" (Token.kind_to_string nt2.kind) (Token.kind_to_string tok.kind)))
+  | Token.KW_ABSTRACT | Token.KW_SEALED ->
+    let td_mod = if tok.kind = Token.KW_ABSTRACT then Ast.ModAbstract else Ast.ModSealed in
+    bump st;
+    let nt = cur st in
+    if nt.kind = Token.KW_CLASS then (bump st; Parser_type_decl.parse_type_decl hooks st ~td_mod ~start_span:tok.span nt ~kind:Ast.KindClass)
+    else err_at nt ~hint:"'abstract' and 'sealed' at top level only apply to 'class'"
+           (Printf.sprintf "expected 'class' after %s, found %s" (Token.kind_to_string tok.kind) (Token.kind_to_string nt.kind))
   | Token.KW_CLASS ->
     bump st;
     Parser_type_decl.parse_type_decl hooks st tok ~kind:Ast.KindClass

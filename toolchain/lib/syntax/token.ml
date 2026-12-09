@@ -26,7 +26,14 @@ type kind =
   | KW_PRIVATE
   | KW_INTERNAL
   | KW_STATIC
+  | KW_ABSTRACT
+  | KW_SEALED
+  | KW_VIRTUAL
+  | KW_OVERRIDE
   | KW_THIS
+  | KW_SUPER
+  | KW_IS
+  | KW_EXTENDS
   | KW_IMPORT
   | KW_FROM
   | KW_AS
@@ -129,7 +136,14 @@ let kind_to_string = function
   | KW_PRIVATE -> "'private'"
   | KW_INTERNAL -> "'internal'"
   | KW_STATIC -> "'static'"
+  | KW_ABSTRACT -> "'abstract'"
+  | KW_SEALED -> "'sealed'"
+  | KW_VIRTUAL -> "'virtual'"
+  | KW_OVERRIDE -> "'override'"
   | KW_THIS -> "'this'"
+  | KW_SUPER -> "'super'"
+  | KW_IS -> "'is'"
+  | KW_EXTENDS -> "'extends'"
   | KW_IMPORT -> "'import'"
   | KW_FROM -> "'from'"
   | KW_AS -> "'as'"

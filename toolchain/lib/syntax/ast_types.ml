@@ -32,6 +32,9 @@ and expr_desc =
   | ExprInterp of interp_part list
   | ExprIdent of string
   | ExprThis
+  | ExprSuper
+  | ExprIs of { is_expr : expr; is_type : type_expr; is_bind : (string * Span.t) option }
+  | ExprCast of { cast_type : type_expr; cast_expr : expr }
   | ExprTuple of collection_item list
   | ExprArray of collection_item list
   | ExprIndex of expr * expr
@@ -172,6 +175,8 @@ and stmt = {
 }
 
 and user_type_kind = KindClass | KindStruct | KindRecord | KindInterface
+and type_modifier = ModNone | ModAbstract | ModSealed
+and method_modifier = MModNone | MModStatic | MModAbstract | MModVirtual | MModOverride | MModSealedOverride
 and visibility = VisPublic | VisProtected | VisPrivate | VisInternal
 and accessor_kind = AccGet | AccSet | AccInit
 and accessor_body = AccAuto | AccExpr of expr | AccBlock of stmt list
@@ -188,11 +193,16 @@ and field_decl = {
 and ctor_param = { cp_name : string; cp_span : Span.t; cp_type : type_expr; cp_default : expr option }
 and ctor_decl = {
   cd_vis : visibility option; cd_name : string; cd_name_span : Span.t;
-  cd_params : ctor_param list; cd_chain : call_arg list option; cd_body : stmt list; cd_span : Span.t;
+  cd_params : ctor_param list; cd_chain : call_arg list option; cd_chain_is_super : bool;
+  cd_body : stmt list; cd_span : Span.t;
 }
-and method_decl = { md_vis : visibility option; md_is_static : bool; md_fun : fun_decl; md_span : Span.t }
+and method_decl = {
+  md_vis : visibility option; md_is_static : bool; md_mod : method_modifier;
+  md_fun : fun_decl; md_span : Span.t;
+}
 and type_decl = {
-  td_vis : visibility option; td_kind : user_type_kind; td_name : string; td_name_span : Span.t;
+  td_vis : visibility option; td_mod : type_modifier; td_kind : user_type_kind;
+  td_name : string; td_name_span : Span.t;
   td_type_params : type_param list; td_implements : type_expr list; td_where : where_clause list;
   td_ctor_params : ctor_param list option; td_fields : field_decl list;
   td_ctors : ctor_decl list; td_methods : method_decl list; td_nested : type_decl list;

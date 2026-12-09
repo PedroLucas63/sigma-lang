@@ -93,7 +93,7 @@ let parse_iface_method st kw_tok ~is_act : (Ast.method_decl, Diagnostic.t) resul
                       { fd_name; fd_name_span = name_tok.Token.span; fd_type_params;
                         fd_params; fd_ret; fd_where; fd_body = [] }
                     in
-                    Ok { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_fun = fd; md_span = full_span })
+                    Ok { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_mod = Ast.MModNone; md_fun = fd; md_span = full_span })
        end)
   | _ ->
     err_at name_tok (Printf.sprintf "expected method name after '%s'" kw)
@@ -142,7 +142,7 @@ let parse_interface_decl st ~td_vis ~start_span ~td_type_params name name_tok : 
            if tok.kind = Token.RBRACE then begin
              bump st;
              let td : Ast.type_decl =
-               { td_vis; td_kind = Ast.KindInterface; td_name = name; td_name_span = name_tok.Token.span;
+               { td_vis; td_mod = Ast.ModNone; td_kind = Ast.KindInterface; td_name = name; td_name_span = name_tok.Token.span;
                  td_type_params; td_implements; td_where; td_ctor_params = None;
                  td_fields = List.rev fields; td_ctors = []; td_methods = List.rev methods; td_nested = [] }
              in

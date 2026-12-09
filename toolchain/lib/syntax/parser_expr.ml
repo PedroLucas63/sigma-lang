@@ -144,15 +144,15 @@ and parse_logical_not hooks st : (Ast.expr, Diagnostic.t) result =
   match tok.kind with
   | Token.KW_NOT ->
     bump st;
-    (match parse_logical_not hooks st with
-     | Error e -> Error e
-     | Ok sub -> Ok { Ast.desc = Ast.ExprUnary (Ast.UnNot, sub); span = Span.merge tok.span sub.span })
+    Result.map (fun sub -> ({ Ast.desc = Ast.ExprUnary (Ast.UnNot, sub); span = Span.merge tok.span sub.span } : Ast.expr)) (parse_logical_not hooks st)
   | _ -> parse_relational hooks st
 
 and parse_relational hooks st : (Ast.expr, Diagnostic.t) result =
   match parse_shift hooks st with
   | Error e -> Error e
   | Ok e1 ->
+    if (cur st).kind = Token.KW_IS then Parser_expr_primary.parse_is_expr st e1
+    else
     (match match_rel_op (cur st).kind with
      | None -> Ok e1
      | Some op1 ->
@@ -169,12 +169,8 @@ and parse_relational hooks st : (Ast.expr, Diagnostic.t) result =
               | Ok e3 ->
                 let tok3 = cur st in
                 (match match_rel_op tok3.kind with
-                 | Some _ ->
-                   err_at tok3
-                     ~hint:"chained relational expressions support at most 3 operands (e.g. 'a < b <= c'); combine further conditions with 'and'"
-                     "relational chain exceeds maximum of 3 operands"
-                 | None ->
-                   Ok { Ast.desc = Ast.ExprChainCmp (e1, op1, e2, op2, e3); span = Span.merge e1.span e3.span })))))
+                 | Some _ -> err_at tok3 ~hint:"relational chain max 3 operands" "relational chain exceeds maximum of 3 operands"
+                 | None -> Ok { Ast.desc = Ast.ExprChainCmp (e1, op1, e2, op2, e3); span = Span.merge e1.span e3.span })))))
 
 and parse_shift hooks st =
   parse_left_assoc st
@@ -222,6 +218,10 @@ and parse_unary hooks st : (Ast.expr, Diagnostic.t) result =
                ~code:"E0002"
                ~span:sub.span
                (Printf.sprintf "operand of prefix '%s' must be a variable or indexed expression" op_str))))
+  | Token.LPAREN ->
+    (match Parser_expr_primary.try_parse_cast ~parse_unary hooks st tok with
+     | Some res -> res
+     | None -> parse_power hooks st)
   | _ -> parse_power hooks st
 
 and parse_power hooks st : (Ast.expr, Diagnostic.t) result =

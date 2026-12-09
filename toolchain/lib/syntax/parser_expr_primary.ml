@@ -90,6 +90,7 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
     else
       Ok { Ast.desc = Ast.ExprIdent name; span = tok.span }
   | Token.KW_THIS -> bump st; Ok { Ast.desc = Ast.ExprThis; span = tok.span }
+  | Token.KW_SUPER -> bump st; Ok { Ast.desc = Ast.ExprSuper; span = tok.span }
   | Token.KW_FUN ->
     bump st;
     hooks.parse_lambda_expr st tok ~is_act:false
@@ -175,3 +176,51 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
       (Printf.sprintf "'%s' is a verification statement and cannot be used inside an expression" fn_name)
   | _ ->
     err_at tok (Printf.sprintf "expected expression, found %s" (Token.kind_to_string tok.kind))
+
+let parse_is_expr st (lhs : Ast.expr) : (Ast.expr, Diagnostic.t) result =
+  bump st;
+  match Parser_types.parse_type_expr st with
+  | Error e -> Error e
+  | Ok is_type ->
+    let end_sp = ref (Ast.type_expr_span is_type) in
+    let bind_res =
+      if (cur st).kind = Token.KW_VAR then begin
+        bump st;
+        let vt = cur st in
+        match vt.kind with
+        | Token.IDENT vname ->
+          bump st;
+          end_sp := vt.span;
+          Ok (Some (vname, vt.span))
+        | _ -> err_at vt (Printf.sprintf "expected variable name after 'var' in 'is' pattern, found %s" (Token.kind_to_string vt.kind))
+      end else Ok None
+    in
+    match bind_res with
+    | Error e -> Error e
+    | Ok is_bind ->
+      Ok { Ast.desc = Ast.ExprIs { is_expr = lhs; is_type; is_bind }; span = Span.merge lhs.span !end_sp }
+
+let is_cast_follower_tok = function
+  | Token.IDENT _ | Token.INT _ | Token.FLOAT _ | Token.DOUBLE _ | Token.DECIMAL _
+  | Token.BOOL _ | Token.CHAR _ | Token.STRING _ | Token.INTERP_STRING _
+  | Token.KW_THIS | Token.KW_SUPER | Token.KW_NEW | Token.LPAREN | Token.LBRACKET
+  | Token.KW_NOT | Token.PLUS_PLUS | Token.MINUS_MINUS -> true
+  | _ -> false
+
+let try_parse_cast ~parse_unary hooks st open_tok : (Ast.expr, Diagnostic.t) result option =
+  let saved_idx = st.idx in
+  let saved_gt = st.pending_gt in
+  bump st;
+  match Parser_types.parse_type_expr st with
+  | Ok cast_type when (cur st).kind = Token.RPAREN ->
+    bump st;
+    if is_cast_follower_tok (cur st).kind then
+      Some (match parse_unary hooks st with
+        | Error e -> Error e
+        | Ok cast_expr ->
+          Ok { Ast.desc = Ast.ExprCast { cast_type; cast_expr }; span = Span.merge open_tok.Token.span cast_expr.span })
+    else (st.idx <- saved_idx; st.pending_gt <- saved_gt; None)
+  | _ ->
+    st.idx <- saved_idx;
+    st.pending_gt <- saved_gt;
+    None

@@ -41,6 +41,12 @@ and pp_expr fmt (e : expr) =
     Format.fprintf fmt "\""
   | ExprIdent id -> Format.fprintf fmt "%s" id
   | ExprThis -> Format.fprintf fmt "this"
+  | ExprSuper -> Format.fprintf fmt "super"
+  | ExprIs { is_expr; is_type; is_bind } ->
+    Format.fprintf fmt "(%a is %s%s)" pp_expr is_expr (type_expr_to_string is_type)
+      (match is_bind with Some (n, _) -> " var " ^ n | None -> "")
+  | ExprCast { cast_type; cast_expr } ->
+    Format.fprintf fmt "((%s) %a)" (type_expr_to_string cast_type) pp_expr cast_expr
   | ExprTuple items ->
     Format.fprintf fmt "(%a)"
       (Format.pp_print_list ~pp_sep:(fun fmt () -> Format.fprintf fmt ", ") pp_collection_item)

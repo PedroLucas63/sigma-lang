@@ -73,6 +73,8 @@ type type_expr =
   | TypeNamed of string * Span.t
   | TypeGeneric of string * type_expr list * Span.t
   | TypeWildcard of Span.t
+  | TypeWildcardExtends of type_expr * Span.t
+  | TypeWildcardSuper of type_expr * Span.t
   | TypeTuple of type_expr list * Span.t
   | TypeArray of type_expr * int option * Span.t
   | TypeFun of type_expr * (param_mode * type_expr) list * Span.t

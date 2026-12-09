@@ -89,11 +89,9 @@ let rec parse_member hooks st ~ctx_name
     : ([`Field of Ast.field_decl | `Ctor of Ast.ctor_decl | `Method of Ast.method_decl | `Nested of Ast.type_decl], Diagnostic.t) result =
   let vis_opt = Parser_accessors.parse_opt_visibility st in
   let md_vis = Option.map fst vis_opt in
-  let is_static, static_sp =
-    if (cur st).kind = Token.KW_STATIC then
-      let t = cur st in (bump st; (true, Some t.span))
-    else (false, None)
-  in
+  match Parser_member_mods.parse_member_mods st with
+  | Error e -> Error e
+  | Ok (is_static, md_mod, mod_sp) ->
   let kw_tok = cur st in
   match kw_tok.kind with
   | Token.KW_CLASS | Token.KW_STRUCT | Token.KW_RECORD | Token.KW_INTERFACE ->
@@ -102,42 +100,60 @@ let rec parse_member hooks st ~ctx_name
       | Token.KW_CLASS -> Ast.KindClass | Token.KW_STRUCT -> Ast.KindStruct
       | Token.KW_RECORD -> Ast.KindRecord | _ -> Ast.KindInterface
     in
-    bump st;
-    let sp0 =
-      match vis_opt, static_sp with
-      | Some (_, sp), _ -> sp | None, Some sp -> sp | None, None -> kw_tok.span
+    let td_mod =
+      match md_mod with
+      | Ast.MModAbstract -> Ast.ModAbstract
+      | Ast.MModSealedOverride -> Ast.ModSealed
+      | _ -> Ast.ModNone
     in
-    (match parse_type_decl hooks st ~td_vis:md_vis ~start_span:sp0 kw_tok ~kind:nested_kind with
-     | Error e -> Error e
-     | Ok { Ast.desc = Ast.StmtTypeDecl td; _ } -> Ok (`Nested td)
-     | Ok _ -> err_at kw_tok "internal error: expected nested type declaration")
+    if td_mod <> Ast.ModNone && nested_kind <> Ast.KindClass then
+      err_at kw_tok "'abstract' and 'sealed' only apply to 'class'"
+    else if md_mod = Ast.MModVirtual || md_mod = Ast.MModOverride then
+      err_at kw_tok "'virtual' and 'override' cannot be used on type declarations"
+    else begin
+      bump st;
+      let sp0 = match vis_opt, mod_sp with Some (_, sp), _ -> sp | None, Some sp -> sp | None, None -> kw_tok.span in
+      (match parse_type_decl hooks st ~td_vis:md_vis ~td_mod ~start_span:sp0 kw_tok ~kind:nested_kind with
+       | Error e -> Error e
+       | Ok { Ast.desc = Ast.StmtTypeDecl td; _ } -> Ok (`Nested td)
+       | Ok _ -> err_at kw_tok "internal error: expected nested type declaration")
+    end
   | Token.KW_FUN | Token.KW_ACT ->
     let is_act = kw_tok.kind = Token.KW_ACT in
-    bump st;
-    (match Parser_decl.parse_fun_decl hooks st kw_tok ~is_act with
-     | Error e -> Error e
-     | Ok { Ast.desc = Ast.StmtFunDecl md_fun; span } ->
-       let sp0 =
-         match vis_opt, static_sp with
-         | Some (_, sp), _ -> sp | None, Some sp -> sp | None, None -> span
-       in
-       Ok (`Method { Ast.md_vis; md_is_static = is_static; md_fun; md_span = Span.merge sp0 span })
-     | Ok _ -> err_at kw_tok "internal error: expected method declaration")
-  | Token.IDENT ctor_name when (not is_static) && (peek_next st).kind = Token.LPAREN ->
+    if is_static && md_mod <> Ast.MModStatic && md_mod <> Ast.MModNone then
+      err_at kw_tok "'static' cannot be combined with 'abstract', 'virtual', or 'override'"
+    else begin
+      bump st;
+      let fun_res =
+        if md_mod = Ast.MModAbstract then
+          Parser_member_mods.parse_abstract_method st kw_tok ~is_act
+        else
+          match Parser_decl.parse_fun_decl hooks st kw_tok ~is_act with
+          | Error e -> Error e
+          | Ok { Ast.desc = Ast.StmtFunDecl md_fun; span } -> Ok (md_fun, span)
+          | Ok _ -> err_at kw_tok "internal error: expected method declaration"
+      in
+      match fun_res with
+      | Error e -> Error e
+      | Ok (md_fun, span) ->
+        let sp0 = match vis_opt, mod_sp with Some (_, sp), _ -> sp | None, Some sp -> sp | None, None -> span in
+        Ok (`Method { Ast.md_vis; md_is_static = is_static; md_mod; md_fun; md_span = Span.merge sp0 span })
+    end
+  | Token.IDENT ctor_name when (not is_static) && md_mod = Ast.MModNone && (peek_next st).kind = Token.LPAREN ->
     bump st;
     (match Parser_accessors.parse_ctor_decl hooks st ~vis_opt kw_tok ctor_name with
      | Error e -> Error e
      | Ok c -> Ok (`Ctor c))
   | _ ->
-    if is_static then
-      err_at kw_tok ~hint:"'static' can only precede 'fun', 'act', or a nested type"
-        (Printf.sprintf "expected 'fun', 'act', or nested type after 'static', found %s" (Token.kind_to_string kw_tok.kind))
+    if is_static || md_mod <> Ast.MModNone then
+      err_at kw_tok ~hint:"modifiers can only precede 'fun', 'act', or a nested 'class'"
+        (Printf.sprintf "unexpected %s after member modifier" (Token.kind_to_string kw_tok.kind))
     else
       (match parse_field_spec hooks st ~vis_opt ~stop_kind:Token.RBRACE ~require_semi:true ~ctx_name with
        | Error e -> Error e
        | Ok f -> Ok (`Field f))
 
-and parse_class_or_struct hooks st ~td_vis ~start_span ~kind ~td_type_params name name_tok : (Ast.stmt, Diagnostic.t) result =
+and parse_class_or_struct hooks st ~td_vis ~td_mod ~start_span ~kind ~td_type_params name name_tok : (Ast.stmt, Diagnostic.t) result =
   let kw = kind_kw kind in
   let ctor_params_res =
     if (cur st).kind = Token.LPAREN then
@@ -166,7 +182,7 @@ and parse_class_or_struct hooks st ~td_vis ~start_span ~kind ~td_type_params nam
               if tok.kind = Token.RBRACE then begin
                 bump st;
                 let td : Ast.type_decl =
-                  { td_vis; td_kind = kind; td_name = name; td_name_span = name_tok.Token.span;
+                  { td_vis; td_mod; td_kind = kind; td_name = name; td_name_span = name_tok.Token.span;
                     td_type_params; td_implements; td_where; td_ctor_params;
                     td_fields = List.rev fields; td_ctors = List.rev ctors;
                     td_methods = List.rev methods; td_nested = List.rev nested }
@@ -244,14 +260,14 @@ and parse_record hooks st ~td_vis ~start_span ~td_type_params name name_tok : (A
           | Error e -> Error e
           | Ok (body_fields, body_methods, body_nested, end_sp) ->
             let td : Ast.type_decl =
-              { td_vis; td_kind = Ast.KindRecord; td_name = name; td_name_span = name_tok.Token.span;
+              { td_vis; td_mod = Ast.ModNone; td_kind = Ast.KindRecord; td_name = name; td_name_span = name_tok.Token.span;
                 td_type_params; td_implements; td_where; td_ctor_params = None; td_fields = param_fields @ body_fields;
                 td_ctors = []; td_methods = body_methods; td_nested = body_nested }
             in
             Ok { Ast.desc = Ast.StmtTypeDecl td; span = Span.merge start_span end_sp })))
   end
 
-and parse_type_decl hooks st ?(td_vis = None) ?start_span kw_tok ~(kind : Ast.user_type_kind)
+and parse_type_decl hooks st ?(td_vis = None) ?(td_mod = Ast.ModNone) ?start_span kw_tok ~(kind : Ast.user_type_kind)
     : (Ast.stmt, Diagnostic.t) result =
   let kw = kind_kw kind in
   let start_span = match start_span with Some sp -> sp | None -> kw_tok.Token.span in
@@ -266,7 +282,7 @@ and parse_type_decl hooks st ?(td_vis = None) ?start_span kw_tok ~(kind : Ast.us
         | Ast.KindRecord -> parse_record hooks st ~td_vis ~start_span ~td_type_params name name_tok
         | Ast.KindInterface -> Parser_interface.parse_interface_decl st ~td_vis ~start_span ~td_type_params name name_tok
         | Ast.KindClass | Ast.KindStruct ->
-          parse_class_or_struct hooks st ~td_vis ~start_span ~kind ~td_type_params name name_tok))
+          parse_class_or_struct hooks st ~td_vis ~td_mod ~start_span ~kind ~td_type_params name name_tok))
   | _ ->
     err_at name_tok
       (Printf.sprintf "expected type name after '%s', found %s" kw (Token.kind_to_string name_tok.kind))
