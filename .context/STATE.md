@@ -5,7 +5,7 @@
 ## Fase Atual
 - **Linguagem:** **Sigma** (`.sgm`) — Propósito geral + Computação Científica & Estatística (performance compilada nível C/C++).
 - **Milestone:** `v0.4.0 — Fase C (stdlib io, biblioteca de primitivos, nested types, interface, herança, enum, anotações)`
-- **Git Flow:** Branch ativa `feature/ternary-operator` (Issue `#46`).
+- **Git Flow:** Branch `develop` (Issue `#5` concluída).
 - **Ambiente:** OCaml `5.5.1`, Dune `3.24.2`, Opam `2.6.1`, GCC & Clang operacionais.
 
 ## Funcionalidades Prontas na CLI Unificada (`sigma`)
@@ -51,7 +51,8 @@
 - **16 (Concluído — Issue #35):** Variádicos com `ref`/`out` (`ref Ts...`, `out Ts...` com inferência `out var` e alias em `foreach`) e intrínsecos de conversão (`__PARSE_*`, `__TRY_PARSE_*`, `tests/24_variadic_ref_out_parse_test.sgm`).
 - **17 (Concluído — Issue #4):** Biblioteca padrão `io` ([`stdlib/io.sgm`](file:///var/home/pedrolcs/Dev/ocaml/stdlib/io.sgm)) com auto-import *lazy* (`from io import *`), `print`/`println` para primitivos e compostos, `read_line`/`read_block` e `input`/`prompt` sobrecarregados (`out Ts...`, máscaras `{}` e `{0}`, `tests/25_stdlib_io_test.sgm`, **662 asserções em 27 suítes**).
 - **18 (Concluído — Issue #6):** Contratos polimórficos com `interface` implementáveis por `class`, `struct` e `record`, herança múltipla de interfaces, propriedades `{ get; set; init; }`, `where T is MinhaInterface`, despacho polimórfico em VM e C99 (`E0145`..`E0147`, `tests/26_interfaces_test.sgm`, **686 asserções em 28 suítes**).
-- **19–24 (Fase C — `v0.4.0`):** estruturas aninhadas (`#5`), herança (`#7`), `enum` (`#8`), anotações `@` (`#9`), sobrecarga de métodos (`#24`) e sobrecarga de operadores (`#26`).
+- **19 (Concluído — Issue #5):** Estruturas aninhadas (*Nested Types*: `class`, `struct`, `record`, `interface` dentro de estruturas, visibilidade `private` padrão/`E0124`, multinível `Outer.Middle.Inner`, genéricos, nome curto interno e sanitização C99, `tests/31_nested_types_test.sgm`, **741 asserções**).
+- **20–24 (Fase C — `v0.4.0`):** herança (`#7`), `enum` (`#8`), anotações `@` (`#9`), sobrecarga de métodos (`#24`) e sobrecarga de operadores (`#26`).
 - **24–30 (Fase D1 — `v0.5.0`):** `math` (`#12`), Runtime/ARC estilo `shared_ptr` (`#13`), `object` (`#25`), `null` safety (`#27`), `switch` pattern matching (`#28`), exceções (`#29`) e biblioteca de primitivos (`#36`).
 - **31–32 (Fase D2 — `v0.6.0`):** base `Collection`/`Enumeration` (`#10`) e coleções dinâmicas (`list`, `stack`, `queue`, `set`, `dict`, `#11`).
 - **33 (Fase E1 — `v0.7.0`):** Biblioteca de Ciência de Dados & CSV (`#14`).
