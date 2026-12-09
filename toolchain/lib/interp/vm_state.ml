@@ -108,6 +108,7 @@ let rec value_to_string = function
     let body = String.concat ", " (List.map value_to_string (Array.to_list u.uv_fields)) in
     (match u.uv_kind with
      | Sigma_sema.Ty.KindRecord -> Printf.sprintf "%s(%s)" u.uv_type body
+     | Sigma_sema.Ty.KindEnum -> (match u.uv_fields.(2) with VString s -> s | _ -> u.uv_type)
      | Sigma_sema.Ty.KindClass | Sigma_sema.Ty.KindStruct | Sigma_sema.Ty.KindInterface -> Printf.sprintf "%s { %s }" u.uv_type body)
   | VFun _ -> "<function>"
   | VRef r -> Printf.sprintf "&(%s)" (value_to_string !r)
@@ -130,7 +131,7 @@ let rec value_equal (a : value) (b : value) : bool =
     a.uv_type = b.uv_type
     && a.uv_kind = b.uv_kind
     && (match a.uv_kind with
-        | Sigma_sema.Ty.KindClass | Sigma_sema.Ty.KindInterface -> a == b
+        | Sigma_sema.Ty.KindClass | Sigma_sema.Ty.KindInterface | Sigma_sema.Ty.KindEnum -> a == b
         | Sigma_sema.Ty.KindStruct | Sigma_sema.Ty.KindRecord ->
           Array.length a.uv_fields = Array.length b.uv_fields
           && Array.for_all2 value_equal a.uv_fields b.uv_fields)

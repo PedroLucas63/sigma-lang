@@ -7,6 +7,7 @@ let kind_code = function
   | Ty.KindStruct -> 3
   | Ty.KindRecord -> 4
   | Ty.KindInterface -> 2
+  | Ty.KindEnum -> 5
 
 let emit_struct_init hooks (tsi_name : string) (tsi_kind : Ty.user_type_kind) (tsi_args : Typed_ast.expr list) : string =
   incr chain_counter;
