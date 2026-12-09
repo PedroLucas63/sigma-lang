@@ -1,0 +1,84 @@
+# Suíte 33: Enumerações (enum com metadados como método, values() e tipos aninhados)
+
+public enum Status {
+    PENDENTE,
+    ATIVO,
+    CANCELADO
+}
+
+public enum HttpCode : int {
+    OK = 200,
+    NOT_FOUND = 404,
+    SERVER_ERROR = 500
+}
+
+public enum Planeta(massa : double, raio : double) {
+    MERCURIO(3.303e23d, 2.4397e6d),
+    TERRA(5.976e24d, 6.37814e6d),
+    MARTE(6.421e23d, 3.3972e6d)
+}
+
+public enum Role : int (label : string, nivel : int) {
+    GUEST = 0 ("Convidado", 1),
+    ADMIN = 99 ("Administrador", 10)
+}
+
+public class Http {
+    public enum Method {
+        GET,
+        POST,
+        DELETE
+    }
+}
+
+# 1. Enum simples, ordinal(), value(), name(), igualdade e interpolação
+var s := Status.ATIVO;
+assert(s == Status.ATIVO, true);
+assert(s != Status.PENDENTE, true);
+assert(s.name(), "ATIVO");
+assert(s.ordinal(), 1);
+assert(s.value(), 1);
+assert("${s}", "ATIVO");
+
+# 2. Enum com valor subjacente explícito
+assert(HttpCode.OK.value(), 200);
+assert(HttpCode.NOT_FOUND.value(), 404);
+assert(HttpCode.SERVER_ERROR.ordinal(), 2);
+
+# 3. Enum com metadados acessados como método (sem reflection)
+var p := Planeta.TERRA;
+assert(p.name(), "TERRA");
+assert(p.ordinal(), 1);
+assert(p.massa(), 5.976e24d);
+assert(p.raio(), 6.37814e6d);
+
+assert(Role.ADMIN.value(), 99);
+assert(Role.ADMIN.label(), "Administrador");
+assert(Role.ADMIN.nivel(), 10);
+
+# 4. Percorrer todas as variantes com .values()
+var count : int = 0;
+var nomes : string = "";
+foreach (var pl in Planeta.values()) {
+    count++;
+    nomes = nomes + pl.name() + ",";
+}
+assert(count, 3);
+assert(nomes, "MERCURIO,TERRA,MARTE,");
+
+# 5. Enum aninhado
+var m : Http.Method = Http.Method.POST;
+assert(m.name(), "POST");
+assert(m.ordinal(), 1);
+var m_list := Http.Method.values();
+assert(m_list[0] == Http.Method.GET, true);
+assert(m_list[2] == Http.Method.DELETE, true);
+
+# 6. Diagnósticos esperados
+assert_error("E0153", "enum Cor { A; fun f() : int { return 1; } }", "methods not allowed in enum");
+assert_error("E0153", "enum Cor { A; static fun f() : int { return 1; } }", "static not allowed in enum");
+assert_error("E0153", "enum Cor { A } var c := new Cor {};", "new not allowed on enum");
+assert_error("E0153", "enum P(x : int) { A(1) } var v := P.A.x;", "metadata must be called as method");
+assert_error("E0154", "enum P(x : int) { A }", "missing metadata argument");
+assert_error("E0154", "enum C : int { A = 1, B = 1 }", "duplicate underlying value");
+assert_error("E0104", "enum A { X } enum B { Y } var ok := A.X == B.Y;", "distinct enums cannot be compared");

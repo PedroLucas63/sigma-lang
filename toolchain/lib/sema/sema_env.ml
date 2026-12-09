@@ -132,6 +132,7 @@ let is_vis_accessible_in_type (target_type : string) (vis : Ast.visibility) : bo
      | _ -> false)
 
 let user_types : (string, user_type_info) Hashtbl.t = Hashtbl.create 16
+let enum_variants : (string, (string * string) list) Hashtbl.t = Hashtbl.create 16
 
 type fun_ret_ctx =
   | RetNone

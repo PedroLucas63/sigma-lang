@@ -14,7 +14,7 @@ let resolve_field_accessors ~(kind : Ty.user_type_kind) ~(field_name : string) ~
   match accs_opt with
   | None ->
     (match kind with
-     | Ty.KindRecord -> Ok (Some member_vis, None, Some member_vis)
+     | Ty.KindRecord | Ty.KindEnum -> Ok (Some member_vis, None, Some member_vis)
      | Ty.KindClass | Ty.KindStruct | Ty.KindInterface -> Ok (Some member_vis, Some member_vis, None))
   | Some accs ->
     let g = ref None in

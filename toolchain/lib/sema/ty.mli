@@ -12,6 +12,7 @@ type user_type_kind =
   | KindStruct
   | KindRecord
   | KindInterface
+  | KindEnum
 
 type fun_param = {
   pty : t;

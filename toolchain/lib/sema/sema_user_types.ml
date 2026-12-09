@@ -3,7 +3,7 @@ open Sigma_diagnostics
 open Sigma_syntax
 open Sema_env
 
-let ty_kind_of_ast = function Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface
+let ty_kind_of_ast = function Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface | Ast.KindEnum -> Ty.KindEnum
 
 let rec check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td : Ast.type_decl)
     : (Typed_ast.stmt, Diagnostic.t list) result =
@@ -121,7 +121,7 @@ let rec check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t)
                ut_parent; ut_implements; ut_fields = rev_ufields; ut_ctors = all_ctors; ut_methods = merged_umethods }
            in
            Hashtbl.replace user_types td.td_name info_mid;
-           (match Sema_nested_types.check_registered_nested ~check_type_decl hooks env ~outer_td:td ~outer_kind:kind nested_qdecls with
+           (match Sema_nested_types.check_registered_nested ~check_type_decl ~check_enum_decl:Sema_enums.check_enum_decl hooks env ~outer_td:td ~outer_kind:kind nested_qdecls with
             | Error nes -> Hashtbl.remove user_types td.td_name; Error nes
             | Ok nested_stmts ->
            if kind = Ty.KindInterface then begin
@@ -274,10 +274,9 @@ let check_new_expr hooks (env : env) ~span ~(is_ctor : bool) (type_name : string
     (match Sema_nested_types.check_type_access ~span info with
      | Error e -> Error e
      | Ok () ->
-    if info.ut_kind = Ty.KindInterface then
-      Error (Diagnostic.error ~code:"E0146" ~span (Printf.sprintf "cannot instantiate interface '%s' directly with 'new'" type_name))
-    else if info.ut_mod = Ast.ModAbstract then
-      Error (Diagnostic.error ~code:"E0149" ~span (Printf.sprintf "cannot instantiate abstract class '%s' directly with 'new'" type_name))
+    if info.ut_kind = Ty.KindInterface then Error (Diagnostic.error ~code:"E0146" ~span (Printf.sprintf "cannot instantiate interface '%s' directly with 'new'" type_name))
+    else if info.ut_kind = Ty.KindEnum then Error (Diagnostic.error ~code:"E0153" ~span (Printf.sprintf "cannot instantiate enum '%s' directly with 'new'" type_name))
+    else if info.ut_mod = Ast.ModAbstract then Error (Diagnostic.error ~code:"E0149" ~span (Printf.sprintf "cannot instantiate abstract class '%s' directly with 'new'" type_name))
     else if info.ut_ctors <> [] then begin
       if not is_ctor then
         Error (Diagnostic.error ~hint:(Printf.sprintf "use 'new %s(...)' to invoke a constructor" type_name)

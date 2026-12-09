@@ -80,14 +80,14 @@ type entry_point =
   | EntryFunIntNoArgs
   | EntryFunIntArgs
 
-let is_toplevel_decl_only (s : Typed_ast.stmt) : bool =
+let rec is_toplevel_decl_only (s : Typed_ast.stmt) : bool =
   match s.desc with
   | Typed_ast.TStmtTypeDecl _
   | Typed_ast.TStmtFunDecl _
   | Typed_ast.TStmtExtern _
   | Typed_ast.TStmtVarDecl _
-  | Typed_ast.TStmtDestruct _
-  | Typed_ast.TStmtBlock [] -> true
+  | Typed_ast.TStmtDestruct _ -> true
+  | Typed_ast.TStmtBlock ss -> List.for_all is_toplevel_decl_only ss
   | _ -> false
 
 let detect_entry_point ?entry_name (prog : Typed_ast.program)

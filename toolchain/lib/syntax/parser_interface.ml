@@ -144,7 +144,7 @@ let parse_interface_decl st ~td_vis ~start_span ~td_type_params name name_tok : 
              let td : Ast.type_decl =
                { td_vis; td_mod = Ast.ModNone; td_kind = Ast.KindInterface; td_name = name; td_name_span = name_tok.Token.span;
                  td_type_params; td_implements; td_where; td_ctor_params = None;
-                 td_fields = List.rev fields; td_ctors = []; td_methods = List.rev methods; td_nested = [] }
+                 td_fields = List.rev fields; td_ctors = []; td_methods = List.rev methods; td_nested = []; td_enums = [] }
              in
              Ok { Ast.desc = Ast.StmtTypeDecl td; span = Span.merge start_span tok.span }
            end else if is_eof st then

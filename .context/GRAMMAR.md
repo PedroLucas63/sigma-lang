@@ -25,6 +25,7 @@
 | Palavra-chave | `KW_STRUCT` | `struct` |
 | Palavra-chave | `KW_RECORD` | `record` |
 | Palavra-chave | `KW_INTERFACE` | `interface` |
+| Palavra-chave | `KW_ENUM` | `enum` |
 | Palavra-chave | `KW_NEW` | `new` |
 | Palavra-chave | `KW_PUBLIC` | `public` |
 | Palavra-chave | `KW_PROTECTED` | `protected` |
@@ -140,7 +141,11 @@ ctor_params   ::= "(" ( ctor_param ( "," ctor_param )* ","? )? ")" ;
 
 type_decl     ::= visibility? ( "abstract" | "sealed" )? ( "class" | "struct" ) IDENT type_params? ctor_params? ( ":" type_list )? where_clause* "{" member_decl* "}"
                 | visibility? "record" IDENT type_params? "(" record_params? ")" ( ":" type_list )? where_clause* ( "{" member_decl* "}" | ";" )
-                | visibility? "interface" IDENT type_params? ( ":" type_list )? where_clause* "{" iface_member* "}" ;
+                | visibility? "interface" IDENT type_params? ( ":" type_list )? where_clause* "{" iface_member* "}"
+                | enum_decl ;
+enum_decl     ::= visibility? "enum" IDENT ( ":" type_expr )? ( "(" record_params? ")" )?
+                  "{" enum_member ( "," enum_member )* ","? ";"? "}" ;
+enum_member   ::= IDENT ( "=" expr )? ( "(" call_args? ")" )? ;
 type_list     ::= type_expr ( "," type_expr )* ;
 iface_member  ::= ( "fun" IDENT type_params? "(" params? ")" ":" type_expr where_clause*
                   | "act" IDENT type_params? "(" params? ")" where_clause* ) ";"

@@ -36,7 +36,12 @@ let check_field_access hooks (env : env) ~span (base : Ast.expr) (field : string
   | Some info ->
     (match Sema_nested_types.check_type_access ~span info with
      | Error e -> Error e
-     | Ok () -> Sema_methods.check_static_method_value ~span info field)
+     | Ok () ->
+       if info.ut_kind = Ty.KindEnum then
+         match Sema_enums.lookup_variant info.ut_name field with
+         | Some mv -> Ok { Typed_ast.desc = Typed_ast.TExprIdent mv; ty = Ty.User (Ty.KindEnum, info.ut_name); span }
+         | None -> Sema_methods.check_static_method_value ~span info field
+       else Sema_methods.check_static_method_value ~span info field)
   | None ->
     (match hooks.check_expr env base with
      | Error e -> Error e
@@ -60,6 +65,9 @@ let check_field_access hooks (env : env) ~span (base : Ast.expr) (field : string
              (match List.find_opt (fun f -> f.uf_name = field) info.ut_fields with
               | Some f ->
                 (match f.uf_get with
+                 | None when info.ut_kind = Ty.KindEnum ->
+                   Error (Diagnostic.error ~code:"E0153" ~span
+                            (Printf.sprintf "enum metadata '%s' must be called as a method: '%s()'" field field))
                  | None ->
                    Error
                      (Diagnostic.error ~code:"E0124" ~span

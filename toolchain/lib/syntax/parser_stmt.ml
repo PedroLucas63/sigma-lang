@@ -257,6 +257,9 @@ let parse_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
      | Token.KW_INTERFACE when td_mod = Ast.ModNone ->
        bump st;
        Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt2 ~kind:Ast.KindInterface
+     | Token.KW_ENUM when td_mod = Ast.ModNone ->
+       bump st;
+       Parser_enum.parse_enum_decl hooks st ~ed_vis:(Some vis) ~start_span:tok.span nt2
      | Token.KW_VAR when td_mod = Ast.ModNone -> bump st; wrap_res (hooks.parse_decl st nt2 ~is_const:false)
      | Token.KW_CONST when td_mod = Ast.ModNone -> bump st; wrap_res (hooks.parse_decl st nt2 ~is_const:true)
      | Token.KW_FUN when td_mod = Ast.ModNone && (peek_next st).kind <> Token.LPAREN ->
@@ -288,4 +291,7 @@ let parse_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
   | Token.KW_INTERFACE ->
     bump st;
     Parser_type_decl.parse_type_decl hooks st tok ~kind:Ast.KindInterface
+  | Token.KW_ENUM ->
+    bump st;
+    Parser_enum.parse_enum_decl hooks st tok
   | _ -> parse_non_decl_stmt hooks st
