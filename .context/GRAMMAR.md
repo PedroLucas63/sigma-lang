@@ -198,7 +198,7 @@ block_stmt    ::= "{" stmt* "}" ;
 fun_decl      ::= "fun" IDENT "(" params? ")" ":" type_expr block_stmt ;
 act_decl      ::= "act" IDENT "(" params? ")" block_stmt ;
 params        ::= param ( "," param )* ","? ;
-param         ::= ( "ref" | "out" )? IDENT ":" type_expr ;
+param         ::= ( "ref" | "out" )? IDENT ":" type_expr ( "=" expr )? ;
 
 var_decl      ::= "var" IDENT ( ":" type_expr ( "=" expr )? | ":=" expr ) ;
 const_decl    ::= "const" IDENT ( ":" type_expr "=" expr | ":=" expr ) ;

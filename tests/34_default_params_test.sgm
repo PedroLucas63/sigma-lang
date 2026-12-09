@@ -1,0 +1,92 @@
+# Suíte 34: Valores padrão (default) em parâmetros de funções, procedimentos, métodos e lambdas
+
+fun calc(a : int, b : int = 10, c : int = 20) : int {
+    return a + b + c;
+}
+
+var last_log : string = "";
+act log_msg(prefix : string, msg : string = "ok", code : int = 0) {
+    last_log = prefix + ":" + msg;
+    if (code != 0) {
+        last_log = last_log + ":err";
+    }
+}
+
+fun scale(x : double = 5.0d, factor : double = 2.0d) : double {
+    return x * factor;
+}
+
+fun fact_acc(n : int, acc : int = 1) : int {
+    if (n <= 1) {
+        return acc;
+    }
+    return fact_acc(n - 1, acc * n);
+}
+
+class Counter {
+    public value : int;
+
+    public Counter(v : int = 0) {
+        this.value = v;
+    }
+
+    public fun add(delta : int = 1, mult : int = 1) : int {
+        return this.value + delta * mult;
+    }
+
+    public static fun combine(a : int, b : int = 100) : int {
+        return a + b;
+    }
+}
+
+# 1. Funções top-level
+assert(calc(1), 31);
+assert(calc(1, 2), 23);
+assert(calc(1, 2, 3), 6);
+assert(calc(1, c = 100), 111);
+assert(calc(b = 5, a = 2), 27);
+
+# 2. Procedimentos (act)
+log_msg("SYS");
+assert(last_log, "SYS:ok");
+log_msg("ERR", code = 42);
+assert(last_log, "ERR:ok:err");
+
+# 3. Currying quando parâmetro obrigatório é omitido
+const c1 := calc();
+assert(c1(7), 37);
+const c2 := calc(c = 50);
+assert(c2(3), 63);
+
+# 4. Alias de função
+const alias_calc := calc;
+assert(alias_calc(5), 35);
+
+# 5. Promoção int -> double
+assert(scale(), 10.0d);
+assert(scale(3.0d), 6.0d);
+
+# 6. Recursão com default
+assert(fact_acc(5), 120);
+
+# 7. Métodos de instância, estáticos e construtor
+const cnt0 := new Counter();
+assert(cnt0.value, 0);
+const cnt := new Counter(10);
+assert(cnt.add(), 11);
+assert(cnt.add(5), 15);
+assert(cnt.add(mult = 3), 13);
+assert(Counter.combine(25), 125);
+
+# 8. Lambdas com valores padrão
+const lam := fun(x : int, y : int = 10) : int => x + y;
+assert(lam(5), 15);
+assert(lam(5, 20), 25);
+
+# 9. Diagnósticos esperados
+assert_error("E0002", "fun f(a : int = 1, b : int) : int { return a + b; }", "required parameter after default");
+assert_error("E0002", "fun f(ref a : int = 1) : int { return a; }", "ref parameter cannot have default");
+assert_error("E0002", "fun f(out a : int = 1) { a = 1; }", "out parameter cannot have default");
+assert_error("E0002", "fun f(...args : int = 1) : int { return 0; }", "variadic parameter cannot have default");
+assert_error("E0104", "fun f(a : int = \"abc\") : int { return a; }", "type mismatch in default value");
+assert_error("E0104", "fun f(x : double = 5) : double { return x; }", "no implicit int to double in default");
