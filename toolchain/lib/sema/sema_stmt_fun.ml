@@ -88,7 +88,10 @@ let check_fun_decl hooks (env : env) (scope_vars : string list ref) (next_loop_i
   | Error es -> Error (conflict_errs @ es)
   | Ok (params, ret) ->
     if conflict_errs <> [] then Error conflict_errs
-    else begin
+    else
+      match check_param_defaults hooks env fd.fd_params params with
+      | Error es -> Error es
+      | Ok defaults -> begin
       let fty =
         Ty.Fun
           (List.map (fun (tp : Typed_ast.typed_param) -> { Ty.pty = tp.tp_ty; pmode = tp.tp_mode }) params,
@@ -104,8 +107,8 @@ let check_fun_decl hooks (env : env) (scope_vars : string list ref) (next_loop_i
           const_int = None;
         };
       scope_vars := fd.fd_name :: !scope_vars;
-      Hashtbl.replace fun_param_names fd.fd_name_span
-        (List.map (fun (tp : Typed_ast.typed_param) -> tp.tp_name) params);
+      register_fun_call_meta fd.fd_name_span
+        (List.map (fun (tp : Typed_ast.typed_param) -> tp.tp_name) params) defaults;
       let body_env : env = Hashtbl.copy env in
       let outer : (string, unit) Hashtbl.t = Hashtbl.create 16 in
       Hashtbl.iter (fun k _ -> Hashtbl.replace outer k ()) env;

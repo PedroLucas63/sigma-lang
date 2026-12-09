@@ -108,11 +108,3 @@ type arg_mode =
       var_span : Span.t;
       var_type : type_expr option;
     }
-
-type fun_param = {
-  param_name : string;
-  param_span : Span.t;
-  param_mode : param_mode;
-  param_type : type_expr;
-  param_variadic : bool;
-}

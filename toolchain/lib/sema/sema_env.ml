@@ -41,6 +41,7 @@ type user_method = {
   um_mod : Ast.method_modifier;
   um_params : Ty.fun_param list;
   um_param_names : string list;
+  um_defaults : (int * Typed_ast.expr) list;
   um_ret : Ty.t;
   um_mutates_this : bool;
 }
@@ -184,6 +185,39 @@ let next_lambda_id : int ref = ref 0
 let fun_param_names : (Span.t, string list) Hashtbl.t = Hashtbl.create 16
 let var_param_names : (string, string list) Hashtbl.t = Hashtbl.create 16
 let expr_param_names : (Span.t, string list) Hashtbl.t = Hashtbl.create 16
+let fun_param_defaults : (Span.t, (int * Typed_ast.expr) list) Hashtbl.t = Hashtbl.create 16
+let var_param_defaults : (string, (int * Typed_ast.expr) list) Hashtbl.t = Hashtbl.create 16
+let expr_param_defaults : (Span.t, (int * Typed_ast.expr) list) Hashtbl.t = Hashtbl.create 16
+
+let register_expr_call_meta (span : Span.t) (pnames : string list)
+    (defaults : (int * Typed_ast.expr) list) : unit =
+  Hashtbl.replace expr_param_names span pnames;
+  if defaults <> [] then Hashtbl.replace expr_param_defaults span defaults
+
+let register_fun_call_meta (span : Span.t) (pnames : string list)
+    (defaults : (int * Typed_ast.expr) list) : unit =
+  Hashtbl.replace fun_param_names span pnames;
+  if defaults <> [] then Hashtbl.replace fun_param_defaults span defaults
+
+let copy_var_call_meta (env : env) ~(from_expr : Ast.expr) ~(to_name : string) : unit =
+  let set_opt tbl key = function Some v -> Hashtbl.replace tbl key v | None -> Hashtbl.remove tbl key in
+  match from_expr.desc with
+  | Ast.ExprIdent orig_name ->
+    (match Hashtbl.find_opt var_param_names orig_name with
+     | Some pnames ->
+       Hashtbl.replace var_param_names to_name pnames;
+       set_opt var_param_defaults to_name (Hashtbl.find_opt var_param_defaults orig_name)
+     | None ->
+       (match Hashtbl.find_opt env orig_name with
+        | Some info ->
+          set_opt var_param_names to_name (Hashtbl.find_opt fun_param_names info.decl_span);
+          set_opt var_param_defaults to_name (Hashtbl.find_opt fun_param_defaults info.decl_span)
+        | None ->
+          Hashtbl.remove var_param_names to_name;
+          Hashtbl.remove var_param_defaults to_name))
+  | _ ->
+    set_opt var_param_names to_name (Hashtbl.find_opt expr_param_names from_expr.span);
+    set_opt var_param_defaults to_name (Hashtbl.find_opt expr_param_defaults from_expr.span)
 
 let is_intrinsic_fn : (string -> bool) ref = ref (fun _ -> false)
 

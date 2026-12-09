@@ -2,7 +2,7 @@ open Sigma_common
 open Sigma_diagnostics
 open Parser_state
 
-let parse_abstract_method st kw_tok ~is_act : (Ast.fun_decl * Span.t, Diagnostic.t) result =
+let parse_abstract_method hooks st kw_tok ~is_act : (Ast.fun_decl * Span.t, Diagnostic.t) result =
   let name_tok = cur st in
   match name_tok.kind with
   | Token.IDENT fd_name ->
@@ -15,7 +15,7 @@ let parse_abstract_method st kw_tok ~is_act : (Ast.fun_decl * Span.t, Diagnostic
        else
        let open_sp = (cur st).span in
        bump st;
-       (match Parser_decl.parse_fun_params st with
+       (match Parser_decl.parse_fun_params ~hooks st with
         | Error e -> Error e
         | Ok fd_params ->
           let ret_res =

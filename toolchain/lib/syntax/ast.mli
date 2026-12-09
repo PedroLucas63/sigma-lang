@@ -228,6 +228,15 @@ and enum_decl = {
   ed_variants : enum_variant list;
 }
 
+and fun_param = {
+  param_name : string;
+  param_span : Span.t;
+  param_mode : param_mode;
+  param_type : type_expr;
+  param_variadic : bool;
+  param_default : expr option;
+}
+
 and fun_decl = {
   fd_name : string;
   fd_name_span : Span.t;

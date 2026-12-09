@@ -105,7 +105,7 @@ let build_prop_methods (td : Ast.type_decl) : Ast.method_decl list =
                    [ { Ast.desc = Ast.StmtReturn (Some e); span = a.acc_span } ])
                 | Ast.AccSet | Ast.AccInit ->
                   let mn = if a.acc_kind = Ast.AccSet then prop_set_method_name f.field_name else prop_init_method_name f.field_name in
-                  let vp = { Ast.param_name = "value"; param_span = a.acc_span; param_mode = Ast.ParamVal; param_type = f.field_type; param_variadic = false } in
+                  let vp = { Ast.param_name = "value"; param_span = a.acc_span; param_mode = Ast.ParamVal; param_type = f.field_type; param_variadic = false; param_default = None } in
                   let stmts =
                     [ { Ast.desc = Ast.StmtExpr e; span = a.acc_span };
                       { Ast.desc = Ast.StmtReturn (Some { Ast.desc = Ast.ExprIdent "value"; span = a.acc_span }); span = a.acc_span } ]
@@ -123,7 +123,7 @@ let build_prop_methods (td : Ast.type_decl) : Ast.method_decl list =
                 | Ast.AccGet -> (prop_get_method_name f.field_name, [], ss)
                 | Ast.AccSet | Ast.AccInit ->
                   let mn = if a.acc_kind = Ast.AccSet then prop_set_method_name f.field_name else prop_init_method_name f.field_name in
-                  let vp = { Ast.param_name = "value"; param_span = a.acc_span; param_mode = Ast.ParamVal; param_type = f.field_type; param_variadic = false } in
+                  let vp = { Ast.param_name = "value"; param_span = a.acc_span; param_mode = Ast.ParamVal; param_type = f.field_type; param_variadic = false; param_default = None } in
                   let ss' = List.map (rewrite_setter_returns a.acc_span) ss in
                   let ret_val = { Ast.desc = Ast.StmtReturn (Some { Ast.desc = Ast.ExprIdent "value"; span = a.acc_span }); span = a.acc_span } in
                   (mn, [ vp ], ss' @ [ ret_val ])

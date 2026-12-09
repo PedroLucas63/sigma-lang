@@ -11,6 +11,10 @@ let check_lambda_expr hooks (env : env) (e_span : Span.t) (lam : Ast.lambda_expr
   | Error (err :: _) -> Error err
   | Error [] -> Error (Diagnostic.error ~code:"E0103" ~span:e_span "invalid lambda parameters")
   | Ok params ->
+    (match check_param_defaults hooks env lam.lam_params params with
+     | Error (err :: _) -> Error err
+     | Error [] -> Error (Diagnostic.error ~code:"E0104" ~span:e_span "invalid lambda default")
+     | Ok defaults ->
     let ret_ctx_res =
       if lam.lam_is_act then
         match lam.lam_ret with
@@ -102,8 +106,8 @@ let check_lambda_expr hooks (env : env) (e_span : Span.t) (lam : Ast.lambda_expr
                 | Error (err :: _) -> Error err
                 | Error [] -> Error (Diagnostic.error ~code:"E0118" ~span:e_span "invalid closure capture")
                 | Ok captures ->
-                  Hashtbl.replace expr_param_names e_span
-                    (List.map (fun (tp : Typed_ast.typed_param) -> tp.tp_name) params);
+                  register_expr_call_meta e_span
+                    (List.map (fun (tp : Typed_ast.typed_param) -> tp.tp_name) params) defaults;
                   let fty =
                     Ty.Fun
                       (List.map (fun (tp : Typed_ast.typed_param) -> { Ty.pty = tp.tp_ty; pmode = tp.tp_mode }) params,
@@ -123,4 +127,4 @@ let check_lambda_expr hooks (env : env) (e_span : Span.t) (lam : Ast.lambda_expr
                           };
                       ty = fty;
                       span = e_span;
-                    }))
+                    })))
