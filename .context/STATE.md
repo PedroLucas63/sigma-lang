@@ -55,7 +55,8 @@
 - **20 (Concluído — Issue #7):** Herança única de classes (`abstract`, `sealed`, `virtual`, `override`, `super`, `protected`, upcast, `is`/`is Tipo var` smart cast, downcast `(Tipo) expr`, variância `<? extends/super>`, integrado a tipos aninhados, `E0148`..`E0152`, `tests/32_inheritance_test.sgm`, **768 asserções**).
 - **21 (Concluído — Issue #8):** Enumerações (`enum` com valor subjacente `int`/`string`/`char`, metadados no cabeçalho acessados como método `p.massa()`, `.name()`, `.ordinal()`, `.value()`, `.values()`, sem métodos/construtores/`static`, suporte aninhado, `E0153`..`E0154`, `tests/33_enums_test.sgm`, **797 asserções**).
 - **22 (Concluído — Issue #56):** Valores padrão (*default parameters*) em `fun`, `act`, métodos de instância/`static`, construtores e lambdas (`param : T = expr`), preenchimento automático em chamadas parciais/nomeadas com precedência sobre *currying*, validação de ordem/modificadores (`E0002`) e tipo (`E0104`), `tests/34_default_params_test.sgm`, **823 asserções**).
-- **23–24 (Fase C — `v0.4.0`):** sobrecarga de métodos (`#24`) e sobrecarga de operadores (`#26`).
+- **23 (Concluído — Issue #24):** Sobrecarga de métodos e funções (`fun`, `act`, métodos de instância/`static`, `virtual`/`override`, `super`, `interface`, diferenciação `val` vs `ref`/`out`, conflitos com defaults `E0155` e assinatura duplicada `E0103`, `tests/35_overloading_test.sgm`, **854 asserções**).
+- **24 (Fase C — `v0.4.0`):** sobrecarga de operadores (`#26`).
 - **24–30 (Fase D1 — `v0.5.0`):** `math` (`#12`), Runtime/ARC estilo `shared_ptr` (`#13`), `object` (`#25`), `null` safety (`#27`), `switch` pattern matching (`#28`), exceções (`#29`) e biblioteca de primitivos (`#36`).
 - **31–32 (Fase D2 — `v0.6.0`):** base `Collection`/`Enumeration` (`#10`) e coleções dinâmicas (`list`, `stack`, `queue`, `set`, `dict`, `#11`).
 - **33 (Fase E1 — `v0.7.0`):** Biblioteca de Ciência de Dados & CSV (`#14`).
