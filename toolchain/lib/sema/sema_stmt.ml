@@ -20,6 +20,13 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
       | None -> false
     in
     Sema_user_types.check_type_decl hooks env ~is_top_level s.span td
+  | Ast.StmtEnumDecl ed ->
+    let is_top_level =
+      match !root_scope_ref with
+      | Some r -> r == scope_vars
+      | None -> false
+    in
+    Sema_enums.check_enum_decl hooks env ~is_top_level s.span ed
   | Ast.StmtMultiAssign { ma_targets; ma_rhs } ->
     Sema_multi_assign.check_multi_assign hooks env s.span ma_targets ma_rhs
   | Ast.StmtBlock stmts ->

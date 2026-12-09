@@ -246,7 +246,7 @@ let try_check_method_call hooks (env : env) ~span ~call_expr ~(callee : Ast.expr
          (match Hashtbl.find_opt user_types tname with
           | None -> None
           | Some info ->
-            if List.exists (fun f -> f.uf_name = mname) info.ut_fields then None
+            if info.ut_kind <> Ty.KindEnum && List.exists (fun f -> f.uf_name = mname) info.ut_fields then None
             else
               match List.find_opt (fun m -> m.um_name = mname) info.ut_methods with
               | None ->

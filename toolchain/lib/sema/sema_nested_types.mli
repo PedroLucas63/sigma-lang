@@ -23,6 +23,7 @@ val preregister_nested :
 (** Check pre-registered nested type declarations under [outer_td]'s context. *)
 val check_registered_nested :
   check_type_decl:(Sema_env.hooks -> Sema_env.env -> is_top_level:bool -> Span.t -> Ast.type_decl -> (Typed_ast.stmt, Diagnostic.t list) result) ->
+  check_enum_decl:(Sema_env.hooks -> Sema_env.env -> is_top_level:bool -> Span.t -> Ast.enum_decl -> (Typed_ast.stmt, Diagnostic.t list) result) ->
   Sema_env.hooks ->
   Sema_env.env ->
   outer_td:Ast.type_decl ->

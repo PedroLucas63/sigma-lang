@@ -44,7 +44,7 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
        Error (Diagnostic.error ~code:"E0101" ~span:ty_span (Printf.sprintf "unknown generic type '%s'" ty_name))
      | Some td ->
        let effective_name = td.Ast.td_name in
-       let kind = match td.td_kind with Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface in
+       let kind = match td.td_kind with Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface | Ast.KindEnum -> Ty.KindEnum in
        let has_wc = List.exists (function Ast.TypeWildcard _ | Ast.TypeWildcardExtends _ | Ast.TypeWildcardSuper _ -> true | _ -> false) arg_tes in
        if has_wc then
          match arg_tes with

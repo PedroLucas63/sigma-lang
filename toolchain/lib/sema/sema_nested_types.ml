@@ -14,6 +14,7 @@ let ty_kind_of_ast = function
   | Ast.KindStruct -> Ty.KindStruct
   | Ast.KindRecord -> Ty.KindRecord
   | Ast.KindInterface -> Ty.KindInterface
+  | Ast.KindEnum -> Ty.KindEnum
 
 let enclosing_prefixes (cur : string) : string list =
   let rec loop acc s =
@@ -120,6 +121,13 @@ let preregister_nested ~(outer_td : Ast.type_decl) ~(seen_members : (string, uni
           q_decls := qtd :: !q_decls
       end)
     outer_td.td_nested;
+  List.iter
+    (fun (ed : Ast.enum_decl) ->
+      if Hashtbl.mem seen_members ed.ed_name then
+        errs := Diagnostic.error ~code:"E0103" ~span:ed.ed_name_span
+                  (Printf.sprintf "duplicate member or nested enum '%s' in '%s'" ed.ed_name outer_td.td_name) :: !errs
+      else Hashtbl.replace seen_members ed.ed_name ())
+    outer_td.td_enums;
   match List.rev !errs with
   | _ :: _ as es -> Error es
   | [] -> Ok (List.rev !q_decls)
@@ -128,6 +136,7 @@ let flatten_top_type_blocks (stmts : Typed_ast.stmt list) : Typed_ast.stmt list 
   let rec is_only_type_decls s =
     match s.Typed_ast.desc with
     | Typed_ast.TStmtTypeDecl _ -> true
+    | Typed_ast.TStmtVarDecl v when String.starts_with ~prefix:"__sgm_ev_" v.name -> true
     | Typed_ast.TStmtBlock ss -> List.for_all is_only_type_decls ss
     | _ -> false
   in
@@ -139,7 +148,7 @@ let flatten_top_type_blocks (stmts : Typed_ast.stmt list) : Typed_ast.stmt list 
   in
   List.concat_map flatten stmts
 
-let check_registered_nested ~check_type_decl hooks (env : env)
+let check_registered_nested ~check_type_decl ~check_enum_decl hooks (env : env)
     ~(outer_td : Ast.type_decl) ~(outer_kind : Ty.user_type_kind)
     (q_decls : Ast.type_decl list) : (Typed_ast.stmt list, Diagnostic.t list) result =
   let saved_ctx = !current_type_ctx in
@@ -153,6 +162,13 @@ let check_registered_nested ~check_type_decl hooks (env : env)
       | Error es -> check_errs := List.rev_append es !check_errs
       | Ok ts -> results := ts :: !results)
     q_decls;
+  List.iter
+    (fun (ed : Ast.enum_decl) ->
+      let qed = { ed with ed_name = outer_td.td_name ^ "." ^ ed.ed_name; ed_vis = Some (Option.value ~default:Ast.VisPrivate ed.ed_vis) } in
+      match check_enum_decl hooks env ~is_top_level:true qed.ed_name_span qed with
+      | Error es -> check_errs := List.rev_append es !check_errs
+      | Ok ts -> results := ts :: !results)
+    outer_td.td_enums;
   current_type_ctx := saved_ctx;
   match List.rev !check_errs with
   | _ :: _ as es -> Error es

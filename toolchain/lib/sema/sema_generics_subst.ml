@@ -200,6 +200,7 @@ and subst_stmt (ctx : subst_ctx) (s : Ast.stmt) : Ast.stmt =
     | Ast.StmtReturn eopt -> Ast.StmtReturn (Option.map (subst_expr ctx) eopt)
     | Ast.StmtExpr ex -> Ast.StmtExpr (subst_expr ctx ex)
     | Ast.StmtVis (v, sub) -> Ast.StmtVis (v, subst_stmt ctx sub)
+    | Ast.StmtEnumDecl _ -> s.desc
   in
   { s with desc }
 
