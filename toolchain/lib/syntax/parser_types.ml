@@ -105,13 +105,29 @@ and parse_base_type st : (Ast.type_expr, Diagnostic.t) result =
   match tok.kind with
   | Token.IDENT ty_name ->
     bump st;
-    if (cur st).kind = Token.LT then
-      (match Parser_generics.parse_type_args ~parse_type_expr st with
-       | Error e -> Error e
-       | Ok (args, close_sp) ->
-         Ok (Ast.TypeGeneric (ty_name, args, Span.merge tok.span close_sp)))
-    else
-      Ok (Ast.TypeNamed (ty_name, tok.span))
+    let rec parse_qual_type acc end_sp =
+      if (cur st).kind = Token.DOT then begin
+        bump st;
+        match (cur st).kind with
+        | Token.IDENT part ->
+          let sp' = (cur st).span in
+          bump st;
+          parse_qual_type (acc ^ "." ^ part) sp'
+        | k ->
+          err_at (cur st)
+            (Printf.sprintf "expected type name after '.', found %s" (Token.kind_to_string k))
+      end else Ok (acc, end_sp)
+    in
+    (match parse_qual_type ty_name tok.span with
+     | Error e -> Error e
+     | Ok (full_name, end_sp) ->
+       if (cur st).kind = Token.LT then
+         (match Parser_generics.parse_type_args ~parse_type_expr st with
+          | Error e -> Error e
+          | Ok (args, close_sp) ->
+            Ok (Ast.TypeGeneric (full_name, args, Span.merge tok.span close_sp)))
+       else
+         Ok (Ast.TypeNamed (full_name, Span.merge tok.span end_sp)))
   | Token.QUESTION ->
     bump st;
     Ok (Ast.TypeWildcard tok.span)
