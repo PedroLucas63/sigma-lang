@@ -189,6 +189,18 @@ let fun_param_defaults : (Span.t, (int * Typed_ast.expr) list) Hashtbl.t = Hasht
 let var_param_defaults : (string, (int * Typed_ast.expr) list) Hashtbl.t = Hashtbl.create 16
 let expr_param_defaults : (Span.t, (int * Typed_ast.expr) list) Hashtbl.t = Hashtbl.create 16
 
+type fun_overload = {
+  fo_name : string;
+  fo_mangled : string;
+  fo_decl_span : Span.t;
+  fo_params : Ty.fun_param list;
+  fo_param_names : string list;
+  fo_defaults : (int * Typed_ast.expr) list;
+  fo_ret : Ty.t;
+}
+
+let fun_overloads : (string, fun_overload list) Hashtbl.t = Hashtbl.create 16
+
 let register_expr_call_meta (span : Span.t) (pnames : string list)
     (defaults : (int * Typed_ast.expr) list) : unit =
   Hashtbl.replace expr_param_names span pnames;

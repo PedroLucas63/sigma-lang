@@ -66,7 +66,7 @@ let collect_iface_requirements (implements : string list) : user_field list * us
           info.ut_fields;
         List.iter
           (fun (m : user_method) ->
-            if not (List.exists (fun (e : user_method) -> e.um_name = m.um_name) !methods) then
+            if not (List.exists (fun (e : user_method) -> e.um_name = m.um_name && Sema_overload.params_sig_equal e.um_params m.um_params) !methods) then
               methods := m :: !methods)
           info.ut_methods
       | Some _ -> ()
@@ -87,22 +87,25 @@ let verify_implements ~span (type_name : string) (implements : string list) (inf
     let errs = ref [] in
     List.iter
       (fun (rm : user_method) ->
-        match List.find_opt (fun (cm : user_method) -> cm.um_name = rm.um_name && not cm.um_is_static) info.ut_methods with
+        match List.find_opt (fun (cm : user_method) -> cm.um_name = rm.um_name && not cm.um_is_static && params_equal cm.um_params rm.um_params) info.ut_methods with
         | None ->
-          errs :=
-            Diagnostic.error ~code:"E0145" ~span
-              (Printf.sprintf "type '%s' does not implement interface method '%s'" type_name rm.um_name)
-            :: !errs
+          let msg =
+            if List.exists (fun (cm : user_method) -> cm.um_name = rm.um_name && not cm.um_is_static) info.ut_methods then
+              Printf.sprintf "method '%s.%s' has an incompatible signature for the implemented interface" type_name rm.um_name
+            else
+              Printf.sprintf "type '%s' does not implement interface method '%s'" type_name rm.um_name
+          in
+          errs := Diagnostic.error ~code:"E0145" ~span msg :: !errs
         | Some cm ->
           if cm.um_vis <> Ast.VisPublic then
             errs :=
               Diagnostic.error ~code:"E0145" ~span
                 (Printf.sprintf "interface method '%s.%s' must be 'public'" type_name rm.um_name)
               :: !errs
-          else if not (Ty.equal cm.um_ret rm.um_ret && params_equal cm.um_params rm.um_params) then
+          else if not (Ty.equal cm.um_ret rm.um_ret) then
             errs :=
               Diagnostic.error ~code:"E0145" ~span
-                (Printf.sprintf "method '%s.%s' has an incompatible signature for the implemented interface" type_name rm.um_name)
+                (Printf.sprintf "method '%s.%s' has an incompatible return type for the implemented interface" type_name rm.um_name)
               :: !errs)
       req_methods;
     List.iter
@@ -142,9 +145,12 @@ let verify_implements ~span (type_name : string) (implements : string list) (inf
     | [] -> Ok ()
     | es -> Error es
 
-let find_iface_method (iface_name : string) (mname : string) : user_method option =
+let find_iface_methods (iface_name : string) (mname : string) : user_method list =
   let _, methods = collect_iface_requirements [ iface_name ] in
-  List.find_opt (fun (m : user_method) -> m.um_name = mname) methods
+  List.filter (fun (m : user_method) -> m.um_name = mname) methods
+
+let find_iface_method (iface_name : string) (mname : string) : user_method option =
+  match find_iface_methods iface_name mname with m :: _ -> Some m | [] -> None
 
 let find_iface_field (iface_name : string) (fname : string) : user_field option =
   let fields, _ = collect_iface_requirements [ iface_name ] in
@@ -153,25 +159,29 @@ let find_iface_field (iface_name : string) (fname : string) : user_field option 
 let check_iface_method_call hooks (env : env) ~span ~call_expr ~(callee : Ast.expr) (tbase : Typed_ast.expr)
     (iface_name : string) (mname : string) (args : Ast.call_arg list)
     : (Typed_ast.expr, Diagnostic.t) result option =
-  match find_iface_method iface_name mname with
-  | None ->
+  match find_iface_methods iface_name mname with
+  | [] ->
     Some
       (Error
          (Diagnostic.error ~code:"E0119" ~span
             (Printf.sprintf "interface '%s' has no method named '%s'" iface_name mname)))
-  | Some m ->
-    let synth_callee =
-      { Typed_ast.desc = Typed_ast.TExprIdent m.um_mangled;
-        ty = Ty.Fun (m.um_params, m.um_ret); span = callee.Ast.span }
-    in
-    Hashtbl.replace expr_param_names callee.span m.um_param_names;
+  | ms ->
     Some
-      (match hooks.check_call env call_expr synth_callee m.um_params m.um_ret callee args with
+      (match Sema_overload.resolve_method hooks env ~span ~mname ms args with
        | Error e -> Error e
-       | Ok ({ Typed_ast.desc = Typed_ast.TExprCall { args = targs; _ }; ty; span = csp } : Typed_ast.expr) ->
-         Ok
-           { Typed_ast.desc =
-               Typed_ast.TExprIfaceCall
-                 { tic_recv = tbase; tic_iface = iface_name; tic_method = mname; tic_args = targs };
-             ty; span = csp }
-       | Ok other -> Ok other)
+       | Ok m ->
+         let synth_callee =
+           { Typed_ast.desc = Typed_ast.TExprIdent m.um_mangled;
+             ty = Ty.Fun (m.um_params, m.um_ret); span = callee.Ast.span }
+         in
+         register_expr_call_meta callee.span m.um_param_names m.um_defaults;
+         match hooks.check_call env call_expr synth_callee m.um_params m.um_ret callee args with
+         | Error e -> Error e
+         | Ok ({ Typed_ast.desc = Typed_ast.TExprCall { args = targs; _ }; ty; span = csp } : Typed_ast.expr) ->
+           let dkey = Sema_overload.method_dispatch_key mname m.um_params in
+           Ok
+             { Typed_ast.desc =
+                 Typed_ast.TExprIfaceCall
+                   { tic_recv = tbase; tic_iface = iface_name; tic_method = dkey; tic_args = targs };
+               ty; span = csp }
+         | Ok other -> Ok other)
