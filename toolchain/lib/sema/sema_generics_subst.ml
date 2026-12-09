@@ -39,7 +39,8 @@ let subst_fun_params (ctx : subst_ctx) (ps : Ast.fun_param list) : Ast.fun_param
                 param_span = p.param_span;
                 param_mode = p.param_mode;
                 param_type = vty;
-                param_variadic = false })
+                param_variadic = false;
+                param_default = None })
             vtys
         | _ -> [ { p with param_type = subst_type_expr ctx p.param_type; param_variadic = false } ]
       else

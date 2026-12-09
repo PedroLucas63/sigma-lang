@@ -157,22 +157,7 @@ let check_assign_expr hooks (env : env) (e_span : Span.t) lval op rhs
         | None ->
           if Ty.equal lval_ty trhs.ty then begin
             (match tlval with
-             | Typed_ast.TLValIdent target_name ->
-               (match rhs.desc with
-                | Ast.ExprIdent orig_name ->
-                  (match Hashtbl.find_opt var_param_names orig_name with
-                   | Some pnames -> Hashtbl.replace var_param_names target_name pnames
-                   | None ->
-                     (match Hashtbl.find_opt env orig_name with
-                      | Some info ->
-                        (match Hashtbl.find_opt fun_param_names info.decl_span with
-                         | Some pnames -> Hashtbl.replace var_param_names target_name pnames
-                         | None -> Hashtbl.remove var_param_names target_name)
-                      | None -> Hashtbl.remove var_param_names target_name))
-                | _ ->
-                  (match Hashtbl.find_opt expr_param_names rhs.span with
-                   | Some pnames -> Hashtbl.replace var_param_names target_name pnames
-                   | None -> Hashtbl.remove var_param_names target_name))
+             | Typed_ast.TLValIdent target_name -> copy_var_call_meta env ~from_expr:rhs ~to_name:target_name
              | _ -> ());
             Ok
               (match tlval with

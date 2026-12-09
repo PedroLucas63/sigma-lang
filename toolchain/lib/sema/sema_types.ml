@@ -246,3 +246,46 @@ let resolve_fun_signature (fd : Ast.fun_decl)
   match List.rev !errs, ret with
   | [], Some r -> Ok (params, r)
   | es, _ -> Error es
+
+let check_param_defaults hooks (env : Sema_env.env)
+    (ast_params : Ast.fun_param list) (typed_params : Typed_ast.typed_param list)
+    : ((int * Typed_ast.expr) list, Diagnostic.t list) result =
+  let errs = ref [] in
+  let defs = ref [] in
+  List.iteri
+    (fun i ((ap : Ast.fun_param), (tp : Typed_ast.typed_param)) ->
+      match ap.param_default with
+      | None -> ()
+      | Some def_e ->
+        (match hooks.Sema_env.check_expr env def_e with
+         | Error err -> errs := err :: !errs
+         | Ok tdef ->
+           if not (Ty.is_compatible ~expected:tp.tp_ty ~actual:tdef.ty) then
+             errs :=
+               Diagnostic.error ~code:"E0104" ~span:tdef.span
+                 (Printf.sprintf "type mismatch in default value for parameter '%s': expected '%s', found '%s'"
+                    tp.tp_name (Ty.to_string tp.tp_ty) (Ty.to_string tdef.ty))
+               :: !errs
+           else defs := (i, tdef) :: !defs))
+    (List.combine ast_params typed_params);
+  match List.rev !errs with [] -> Ok (List.rev !defs) | es -> Error es
+
+let resolve_method_defaults hooks (env : Sema_env.env) (type_name : string)
+    (methods : Ast.method_decl list) (umethods : Sema_env.user_method list)
+    : Sema_env.user_method list * Diagnostic.t list =
+  let errs = ref [] in
+  let updated =
+    List.map2
+      (fun (m : Ast.method_decl) (um : Sema_env.user_method) ->
+        match resolve_fun_params m.md_fun.fd_params with
+        | Error es -> errs := List.rev_append es !errs; um
+        | Ok params ->
+          (match check_param_defaults hooks env m.md_fun.fd_params params with
+           | Error es -> errs := List.rev_append es !errs; um
+           | Ok defs -> { um with Sema_env.um_defaults = defs }))
+      methods umethods
+  in
+  (match Hashtbl.find_opt Sema_env.user_types type_name with
+   | Some info -> Hashtbl.replace Sema_env.user_types type_name { info with ut_methods = updated }
+   | None -> ());
+  (updated, List.rev !errs)

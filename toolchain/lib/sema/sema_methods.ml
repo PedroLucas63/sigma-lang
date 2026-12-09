@@ -30,10 +30,8 @@ let check_method_sigs ~(type_name : string) ~(seen_members : (string, unit) Hash
             um_mangled = Printf.sprintf "__sgm_m_%s_%s" type_name fname;
             um_vis = vis;
             um_is_static = m.md_is_static; um_mod = m.md_mod;
-            um_params;
-            um_param_names;
-            um_ret = ret;
-            um_mutates_this = false;
+            um_params; um_param_names; um_defaults = [];
+            um_ret = ret; um_mutates_this = false;
           }
         in
         umethods := um :: !umethods)
@@ -45,7 +43,8 @@ let check_method_sigs ~(type_name : string) ~(seen_members : (string, unit) Hash
 let check_method_bodies hooks (env : env) (next_loop_id : int ref) ~(type_name : string)
     ~(kind : Ty.user_type_kind) (methods : Ast.method_decl list) (umethods : user_method list)
     : (user_method list * Typed_ast.fun_decl list, Diagnostic.t list) result =
-  let errs = ref [] in
+  let umethods, def_errs = resolve_method_defaults hooks env type_name methods umethods in
+  let errs = ref (List.rev def_errs) in
   let typed_funs = ref [] in
   let updated_ums = ref [] in
   List.iter2
@@ -158,7 +157,7 @@ let check_static_method_value ~span (info : user_type_info) (member : string)
       (Diagnostic.error ~code:"E0124" ~span
          (Printf.sprintf "cannot access %s static method '%s' of '%s'" (vis_to_string m.um_vis) member info.ut_name))
   | Some m ->
-    Hashtbl.replace expr_param_names span m.um_param_names;
+    register_expr_call_meta span m.um_param_names m.um_defaults;
     Ok { Typed_ast.desc = Typed_ast.TExprIdent m.um_mangled; ty = Ty.Fun (m.um_params, m.um_ret); span }
 
 let check_instance_method_value ~span (tbase : Typed_ast.expr) (info : user_type_info) (m : user_method)
@@ -214,7 +213,7 @@ let check_instance_method_value ~span (tbase : Typed_ast.expr) (info : user_type
            { tf_name = Printf.sprintf "__bound_%d_%s" lam_id m.um_name; tf_name_span = span;
              tf_params = params; tf_ret = m.um_ret; tf_captures = [ (vname, tbase.ty) ]; tf_body = [ body_stmt ] }
          in
-         Hashtbl.replace expr_param_names span pnames;
+         register_expr_call_meta span pnames m.um_defaults;
          Ok { Typed_ast.desc = Typed_ast.TExprLambda fd; ty = Ty.Fun (m.um_params, m.um_ret); span }
        | _ ->
          Error
@@ -283,7 +282,7 @@ let try_check_method_call hooks (env : env) ~span ~call_expr ~(callee : Ast.expr
                      { Typed_ast.desc = Typed_ast.TExprIdent m.um_mangled;
                        ty = Ty.Fun (m.um_params, m.um_ret); span = callee.span }
                    in
-                   Hashtbl.replace expr_param_names callee.span m.um_param_names;
+                   register_expr_call_meta callee.span m.um_param_names m.um_defaults;
                    Some
                      (match hooks.check_call env call_expr synth_callee m.um_params m.um_ret callee args with
                       | Error e -> Error e

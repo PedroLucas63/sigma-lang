@@ -13,7 +13,7 @@ let mk_getter_method ~enum_name ~enum_ty ~span ~mname ~slot_idx ~ret_ty =
   let um : user_method =
     { um_name = mname; um_mangled = mangled; um_vis = Ast.VisPublic;
       um_is_static = false; um_mod = Ast.MModNone; um_params = []; um_param_names = [];
-      um_ret = ret_ty; um_mutates_this = false }
+      um_defaults = []; um_ret = ret_ty; um_mutates_this = false }
   in
   let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = enum_ty; span } in
   let field_e = { Typed_ast.desc = Typed_ast.TExprField (this_e, mname, slot_idx); ty = ret_ty; span } in
@@ -209,7 +209,7 @@ let check_enum_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (ed
           let values_um =
             { um_name = "values"; um_mangled = values_mangled; um_vis = Ast.VisPublic;
               um_is_static = true; um_mod = Ast.MModNone; um_params = []; um_param_names = [];
-              um_ret = arr_ty; um_mutates_this = false }
+              um_defaults = []; um_ret = arr_ty; um_mutates_this = false }
           in
           let values_fd : Typed_ast.fun_decl =
             { tf_name = values_mangled; tf_name_span = span; tf_params = []; tf_ret = arr_ty; tf_captures = [];
