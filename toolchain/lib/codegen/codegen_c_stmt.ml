@@ -37,6 +37,13 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
     List.iter (hooks.emit_stmt buf (indent ^ "  ")) stmts;
     Buffer.add_string buf (indent ^ "}\n")
   | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
+    let rec collect_is_binds (e : Typed_ast.expr) =
+      match e.desc with
+      | Typed_ast.TExprIs { tis_bind = Some vn; _ } -> [ vn ]
+      | Typed_ast.TExprBinary (Ast.BinAnd, l, r) -> collect_is_binds l @ collect_is_binds r
+      | _ -> []
+    in
+    List.iter (fun vn -> Buffer.add_string buf (Printf.sprintf "%ssgm_obj_t *%s = NULL;\n" indent (mangle_ident vn))) (collect_is_binds cond);
     Buffer.add_string buf (Printf.sprintf "%sif (%s) {\n" indent (hooks.emit_expr cond));
     hooks.emit_stmt buf (indent ^ "  ") then_branch;
     (match else_branch with

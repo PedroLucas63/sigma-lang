@@ -23,7 +23,9 @@ let rec collect_inner_captures_expr (e : Typed_ast.expr) : string list =
   | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
     collect_inner_captures_expr tic_recv
     @ List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_inner_captures_expr a.tca_expr) tic_args
-  | Typed_ast.TExprIfaceGetProp { tig_recv; _ } -> collect_inner_captures_expr tig_recv
+  | Typed_ast.TExprIfaceGetProp { tig_recv; _ }
+  | Typed_ast.TExprIs { tis_expr = tig_recv; _ }
+  | Typed_ast.TExprCast { tcast_expr = tig_recv; _ } -> collect_inner_captures_expr tig_recv
   | Typed_ast.TExprCall { callee; args; _ } ->
     collect_inner_captures_expr callee
     @ List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_inner_captures_expr a.tca_expr) args
@@ -97,7 +99,8 @@ let rec collect_out_vars_expr (e : Typed_ast.expr) : (string * Ty.t) list =
   | Typed_ast.TExprTuple items | Typed_ast.TExprArray items ->
     List.concat_map (function Typed_ast.TItemExpr sub | Typed_ast.TItemSpread sub -> collect_out_vars_expr sub) items
   | Typed_ast.TExprIndex (b, i) -> collect_out_vars_expr b @ collect_out_vars_expr i
-  | Typed_ast.TExprField (o, _, _) | Typed_ast.TExprIfaceGetProp { tig_recv = o; _ } -> collect_out_vars_expr o
+  | Typed_ast.TExprField (o, _, _) | Typed_ast.TExprIfaceGetProp { tig_recv = o; _ }
+  | Typed_ast.TExprIs { tis_expr = o; _ } | Typed_ast.TExprCast { tcast_expr = o; _ } -> collect_out_vars_expr o
   | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
     collect_out_vars_expr tic_recv
     @ List.concat_map
@@ -209,7 +212,9 @@ let rec collect_all_funs_expr (e : Typed_ast.expr) : Typed_ast.fun_decl list =
      | Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _) -> collect_all_funs_expr o)
   | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
     collect_all_funs_expr tic_recv @ List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_all_funs_expr a.tca_expr) tic_args
-  | Typed_ast.TExprIfaceGetProp { tig_recv; _ } -> collect_all_funs_expr tig_recv
+  | Typed_ast.TExprIfaceGetProp { tig_recv; _ }
+  | Typed_ast.TExprIs { tis_expr = tig_recv; _ }
+  | Typed_ast.TExprCast { tcast_expr = tig_recv; _ } -> collect_all_funs_expr tig_recv
   | Typed_ast.TExprCall { callee; args; _ } ->
     collect_all_funs_expr callee @ List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_all_funs_expr a.tca_expr) args
   | Typed_ast.TExprTuple items | Typed_ast.TExprArray items ->

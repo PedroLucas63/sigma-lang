@@ -226,4 +226,14 @@ let emit_type_meta b span (tud : Typed_ast.user_type_decl) : unit =
         else find_sub 0)
       tud.tud_methods
   in
-  ignore (emit b (Ir.OP_REG_TYPE_META { rtm_type = tud.tud_name; rtm_fields = slot_fields @ extra_computed; rtm_methods }) span)
+  let all_methods =
+    let seen = Hashtbl.create 8 in
+    List.iter (fun (mn, fn) -> Hashtbl.replace seen mn fn) tud.tud_vtable;
+    List.iter (fun (mn, fn) -> if not (Hashtbl.mem seen mn) then Hashtbl.replace seen mn fn) rtm_methods;
+    Hashtbl.fold (fun mn fn acc -> (mn, fn) :: acc) seen []
+  in
+  (match tud.tud_parent with
+   | Some p -> ignore (emit b (Ir.OP_REG_SUBTYPE (tud.tud_name, p)) span)
+   | None -> ());
+  List.iter (fun iface -> ignore (emit b (Ir.OP_REG_SUBTYPE (tud.tud_name, iface)) span)) tud.tud_implements;
+  ignore (emit b (Ir.OP_REG_TYPE_META { rtm_type = tud.tud_name; rtm_fields = slot_fields @ extra_computed; rtm_methods = all_methods }) span)

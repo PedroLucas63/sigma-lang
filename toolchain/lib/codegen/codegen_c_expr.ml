@@ -227,6 +227,15 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
     in
     Printf.sprintf "__extension__ ({ sgm_obj_t *%s = (%s); (void)%s; %s %s; })"
       obj_v (hooks.emit_expr nwi_ctor) obj_v sets obj_v
+  | Typed_ast.TExprIs { tis_expr; tis_target; tis_bind } ->
+    incr chain_counter;
+    let tmp = Printf.sprintf "_sgm_is_%d" !chain_counter in
+    let ok_v = Printf.sprintf "_sgm_isok_%d" !chain_counter in
+    let bind_s = match tis_bind with Some vn -> Printf.sprintf "if (%s) %s = %s; " ok_v (mangle_ident vn) tmp | None -> "" in
+    Printf.sprintf "__extension__ ({ sgm_obj_t *%s = (%s); bool %s = (%s && %s->type_name && _sgm_is_subtype(%s->type_name, %s)); %s%s; })"
+      tmp (hooks.emit_expr tis_expr) ok_v tmp tmp tmp (escape_c_string tis_target) bind_s ok_v
+  | Typed_ast.TExprCast { tcast_expr; tcast_target } ->
+    Printf.sprintf "_sgm_cast_obj((%s), %s)" (hooks.emit_expr tcast_expr) (escape_c_string tcast_target)
   | Typed_ast.TExprUnary (unop, sub) -> Codegen_c_expr_ops.emit_unary hooks e unop sub
   | Typed_ast.TExprBinary (binop, lhs, rhs) -> Codegen_c_expr_ops.emit_binary hooks binop lhs rhs
   | Typed_ast.TExprChainCmp (e1, op1, e2, op2, e3) -> Codegen_c_expr_ops.emit_chain_cmp hooks e1 op1 e2 op2 e3

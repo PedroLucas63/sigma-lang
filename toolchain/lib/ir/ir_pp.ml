@@ -157,6 +157,9 @@ let pp_opcode fmt = function
   | OP_CALL_IFACE (m, n) -> Format.fprintf fmt "OP_CALL_IFACE %s/%d" m n
   | OP_GET_IFACE_PROP p -> Format.fprintf fmt "OP_GET_IFACE_PROP %s" p
   | OP_SET_IFACE_PROP p -> Format.fprintf fmt "OP_SET_IFACE_PROP %s" p
+  | OP_REG_SUBTYPE (s, p) -> Format.fprintf fmt "OP_REG_SUBTYPE %s -> %s" s p
+  | OP_IS_TYPE t -> Format.fprintf fmt "OP_IS_TYPE %s" t
+  | OP_CAST_TYPE t -> Format.fprintf fmt "OP_CAST_TYPE %s" t
   | OP_RETURN -> Format.fprintf fmt "OP_RETURN"
   | OP_RETURN_VOID -> Format.fprintf fmt "OP_RETURN_VOID"
   | OP_PRINT_I64 -> Format.fprintf fmt "OP_PRINT_I64"
