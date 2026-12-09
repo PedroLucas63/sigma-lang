@@ -170,8 +170,8 @@ let parse_decl hooks st kw_tok ~is_const : (Ast.stmt, Diagnostic.t) result =
       (Printf.sprintf "expected %s name after '%s', found %s"
          entity_name kw_name (Token.kind_to_string name_tok.kind))
 
-let parse_fun_params st : (Ast.fun_param list, Diagnostic.t) result =
-  let rec params acc =
+let parse_fun_params ?hooks st : (Ast.fun_param list, Diagnostic.t) result =
+  let rec params seen_def acc =
     let t = cur st in
     if t.kind = Token.RPAREN then begin
       bump st;
@@ -194,25 +194,34 @@ let parse_fun_params st : (Ast.fun_param list, Diagnostic.t) result =
           match Parser_types.parse_type_expr st with
           | Error e -> Error e
           | Ok te ->
-            let param_variadic =
-              if (cur st).kind = Token.ELLIPSIS then (bump st; true) else false
+            let param_variadic = if (cur st).kind = Token.ELLIPSIS then (bump st; true) else false in
+            let def_res =
+              if (cur st).kind = Token.EQUAL then begin
+                let eq_tok = cur st in
+                if pmode <> Ast.ParamVal then err_at eq_tok "parameters with 'ref' or 'out' cannot have a default value"
+                else if param_variadic then err_at eq_tok "variadic parameters cannot have a default value"
+                else match hooks with
+                  | Some h -> bump st; Result.map Option.some (h.parse_expr st)
+                  | None -> err_at eq_tok "default parameter values are not supported in 'extern' declarations"
+              end else Ok None
             in
-            let acc =
-              { Ast.param_name = pname; param_span = t.span; param_mode = pmode;
-                param_type = te; param_variadic }
-              :: acc
-            in
-            let nt = cur st in
-            if nt.kind = Token.COMMA then (bump st; params acc)
-            else if nt.kind = Token.RPAREN then (bump st; Ok (List.rev acc))
-            else
-              err_at nt
-                (Printf.sprintf "expected ')' or ',' in parameter list, found %s"
-                   (Token.kind_to_string nt.kind))
+            (match def_res with
+             | Error e -> Error e
+             | Ok param_default ->
+               if seen_def && Option.is_none param_default && not param_variadic then
+                 err_at t ~hint:"move parameters with default values after required parameters"
+                   (Printf.sprintf "required parameter '%s' cannot follow a parameter with a default value" pname)
+               else
+                 let seen_def' = seen_def || Option.is_some param_default in
+                 let acc = { Ast.param_name = pname; param_span = t.span; param_mode = pmode; param_type = te; param_variadic; param_default } :: acc in
+                 let nt = cur st in
+                 if nt.kind = Token.COMMA then (bump st; params seen_def' acc)
+                 else if nt.kind = Token.RPAREN then (bump st; Ok (List.rev acc))
+                 else err_at nt (Printf.sprintf "expected ')' or ',' in parameter list, found %s" (Token.kind_to_string nt.kind)))
         end
       | _ -> err_at t (Printf.sprintf "expected parameter name, found %s" (Token.kind_to_string t.kind))
   in
-  params []
+  params false []
 
 let parse_fun_decl hooks st kw_tok ~is_act : (Ast.stmt, Diagnostic.t) result =
   let kw_name = if is_act then "act" else "fun" in
@@ -230,7 +239,7 @@ let parse_fun_decl hooks st kw_tok ~is_act : (Ast.stmt, Diagnostic.t) result =
               (Token.kind_to_string lp.kind))
        else begin
          bump st;
-         match parse_fun_params st with
+         match parse_fun_params ~hooks st with
          | Error e -> Error e
          | Ok ps ->
            let ret_res =

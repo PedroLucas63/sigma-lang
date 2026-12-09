@@ -78,7 +78,7 @@ let parse_lambda_expr hooks st kw_tok ~is_act : (Ast.expr, Diagnostic.t) result 
          (Token.kind_to_string lp.kind))
   else begin
     bump st;
-    match Parser_decl.parse_fun_params st with
+    match Parser_decl.parse_fun_params ~hooks st with
     | Error e -> Error e
     | Ok ps ->
       let ret_res =

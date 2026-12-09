@@ -137,7 +137,7 @@ let rec parse_member hooks st ~ctx_name
       bump st;
       let fun_res =
         if md_mod = Ast.MModAbstract then
-          Parser_member_mods.parse_abstract_method st kw_tok ~is_act
+          Parser_member_mods.parse_abstract_method hooks st kw_tok ~is_act
         else
           match Parser_decl.parse_fun_decl hooks st kw_tok ~is_act with
           | Error e -> Error e
