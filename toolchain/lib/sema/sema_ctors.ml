@@ -242,22 +242,22 @@ let check_general_ctor_bodies hooks (env : env) (next_loop_id : int ref) ~(info 
               const_kind = ShallowConst; is_ref_param = false; const_int = None })
         uc.uc_params;
       let init_res =
-        match cd.cd_chain with
-        | Some cargs -> resolve_ctor_call hooks body_env ~span:cd.cd_name_span info cargs
-        | None ->
-          let fargs =
-            List.map (fun f -> match f.uf_default with Some d -> d | None -> default_expr_for_type f.uf_ty cd.cd_span)
-              info.ut_fields
-          in
-          Ok { Typed_ast.desc = Typed_ast.TExprStructInit
-                   { tsi_name = info.ut_name; tsi_kind = info.ut_kind; tsi_args = fargs };
-               ty = self_ty; span = cd.cd_span }
+        match cd.cd_chain, cd.cd_chain_is_super with
+        | Some cargs, true ->
+          Sema_inheritance.build_super_ctor_init ~resolve_ctor_call hooks body_env ~span:cd.cd_name_span ~info (Some cargs)
+        | Some cargs, false ->
+          Result.map (fun e -> ([], e)) (resolve_ctor_call hooks body_env ~span:cd.cd_name_span info cargs)
+        | None, _ when Option.is_some info.ut_parent ->
+          Sema_inheritance.build_super_ctor_init ~resolve_ctor_call hooks body_env ~span:cd.cd_name_span ~info None
+        | None, _ ->
+          let fargs = List.map (fun f -> match f.uf_default with Some d -> d | None -> default_expr_for_type f.uf_ty cd.cd_span) info.ut_fields in
+          Ok ([], { Typed_ast.desc = Typed_ast.TExprStructInit { tsi_name = info.ut_name; tsi_kind = info.ut_kind; tsi_args = fargs }; ty = self_ty; span = cd.cd_span })
       in
       (match init_res with
        | Error e ->
          current_fun := saved_fun; fn_outer := saved_outer; current_type_ctx := saved_type; in_ctor := saved_ctor;
          errs := e :: !errs
-       | Ok this_init ->
+       | Ok (pre_stmts, this_init) ->
          Hashtbl.remove outer "this";
          Hashtbl.replace body_env "this"
            { ty = self_ty; decl_span = cd.cd_span; is_const = true;
@@ -281,7 +281,7 @@ let check_general_ctor_bodies hooks (env : env) (next_loop_id : int ref) ~(info 
            in
            let tparams = List.map (fun p -> { Typed_ast.tp_name = p.ucp_name; tp_ty = p.ucp_ty; tp_mode = Ty.ParamVal }) uc.uc_params in
            funs := { Typed_ast.tf_name = uc.uc_mangled; tf_name_span = cd.cd_name_span; tf_params = tparams;
-                     tf_ret = self_ty; tf_captures = []; tf_body = (this_decl :: List.rev !tstmts) @ [ ret_this ] } :: !funs))
+                     tf_ret = self_ty; tf_captures = []; tf_body = pre_stmts @ (this_decl :: List.rev !tstmts) @ [ ret_this ] } :: !funs))
     ctors ucs;
   match List.rev !errs with [] -> Ok (List.rev !funs) | es -> Error es
 

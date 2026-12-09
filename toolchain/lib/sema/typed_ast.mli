@@ -103,6 +103,15 @@ and expr_desc =
       tic_method : string;
       tic_args : typed_call_arg list;
     }
+  | TExprIs of {
+      tis_expr : expr;
+      tis_target : string;
+      tis_bind : string option;
+    }
+  | TExprCast of {
+      tcast_expr : expr;
+      tcast_target : string;
+    }
   | TExprIfaceGetProp of {
       tig_recv : expr;
       tig_iface : string;
@@ -240,9 +249,11 @@ and user_type_decl = {
   tud_kind : Ty.user_type_kind;
   tud_name : string;
   tud_span : Span.t;
+  tud_parent : string option;
   tud_implements : string list;
   tud_fields : user_field_decl list;
   tud_methods : fun_decl list;
+  tud_vtable : (string * string) list;
 }
 
 and stmt = {

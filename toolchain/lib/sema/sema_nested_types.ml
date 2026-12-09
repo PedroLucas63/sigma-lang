@@ -111,9 +111,9 @@ let preregister_nested ~(outer_td : Ast.type_decl) ~(seen_members : (string, uni
           else begin
             let nvis = Option.value ~default:Ast.VisPrivate qtd.td_vis in
             Hashtbl.replace user_types qtd.td_name
-              { ut_kind = ty_kind_of_ast qtd.td_kind; ut_vis = nvis;
+              { ut_kind = ty_kind_of_ast qtd.td_kind; ut_mod = qtd.td_mod; ut_vis = nvis;
                 ut_name = qtd.td_name; ut_span = qtd.td_name_span;
-                ut_implements = []; ut_fields = []; ut_ctors = []; ut_methods = [] };
+                ut_parent = None; ut_implements = []; ut_fields = []; ut_ctors = []; ut_methods = [] };
             q_decls := qtd :: !q_decls
           end
         end else

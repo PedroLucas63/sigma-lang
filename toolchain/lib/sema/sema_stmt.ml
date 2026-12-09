@@ -53,8 +53,19 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
           None
         end else Some tc
     in
+    let then_env =
+      match tcond_opt with
+      | Some tc ->
+        let scs = Sema_inheritance.extract_smart_casts tc in
+        if scs = [] then env
+        else
+          let e = Hashtbl.copy env in
+          List.iter (fun (n, ty) -> Hashtbl.replace e n { ty; decl_span = tc.span; is_const = true; const_kind = ShallowConst; is_ref_param = false; const_int = None }) scs;
+          e
+      | None -> env
+    in
     let tthen_opt =
-      match hooks.check_stmt env scope_vars loop_stack next_loop_id then_branch with
+      match hooks.check_stmt then_env scope_vars loop_stack next_loop_id then_branch with
       | Ok ts -> Some ts
       | Error sub_errs -> errs := List.rev_append sub_errs !errs; None
     in

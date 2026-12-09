@@ -38,6 +38,7 @@ type user_method = {
   um_mangled : string;
   um_vis : Ast.visibility;
   um_is_static : bool;
+  um_mod : Ast.method_modifier;
   um_params : Ty.fun_param list;
   um_param_names : string list;
   um_ret : Ty.t;
@@ -59,9 +60,11 @@ type user_ctor = {
 
 type user_type_info = {
   ut_kind : Ty.user_type_kind;
+  ut_mod : Ast.type_modifier;
   ut_vis : Ast.visibility;
   ut_name : string;
   ut_span : Span.t;
+  ut_parent : string option;
   ut_implements : string list;
   ut_fields : user_field list;
   ut_ctors : user_ctor list;
@@ -115,7 +118,14 @@ let is_vis_accessible = function
 let is_vis_accessible_in_type (target_type : string) (vis : Ast.visibility) : bool =
   match vis with
   | Ast.VisPublic | Ast.VisInternal -> true
-  | Ast.VisProtected | Ast.VisPrivate ->
+  | Ast.VisProtected ->
+    (match !current_type_ctx with
+     | Some (cur_t, _, _)
+       when cur_t = target_type
+         || String.starts_with ~prefix:(target_type ^ ".") cur_t
+         || !Ty.class_subtype_hook cur_t target_type -> true
+     | _ -> false)
+  | Ast.VisPrivate ->
     (match !current_type_ctx with
      | Some (cur_t, _, _)
        when cur_t = target_type || String.starts_with ~prefix:(target_type ^ ".") cur_t -> true

@@ -29,7 +29,7 @@ let check_method_sigs ~(type_name : string) ~(seen_members : (string, unit) Hash
             um_name = fname;
             um_mangled = Printf.sprintf "__sgm_m_%s_%s" type_name fname;
             um_vis = vis;
-            um_is_static = m.md_is_static;
+            um_is_static = m.md_is_static; um_mod = m.md_mod;
             um_params;
             um_param_names;
             um_ret = ret;
@@ -50,6 +50,9 @@ let check_method_bodies hooks (env : env) (next_loop_id : int ref) ~(type_name :
   let updated_ums = ref [] in
   List.iter2
     (fun (m : Ast.method_decl) (um : user_method) ->
+      if m.md_mod = Ast.MModAbstract then
+        updated_ums := um :: !updated_ums
+      else begin
       match resolve_fun_signature m.md_fun with
       | Error es -> errs := List.rev_append es !errs
       | Ok (params, ret) ->
@@ -133,7 +136,7 @@ let check_method_bodies hooks (env : env) (next_loop_id : int ref) ~(type_name :
               tf_body = tbody;
             }
             :: !typed_funs
-        end)
+        end end)
     methods umethods;
   match List.rev !errs with
   | [] -> Ok (List.rev !updated_ums, List.rev !typed_funs)
@@ -227,6 +230,9 @@ let rec root_var_const_kind (env : env) (e : Typed_ast.expr) : const_kind option
 let try_check_method_call hooks (env : env) ~span ~call_expr ~(callee : Ast.expr)
     (base : Ast.expr) (mname : string) (args : Ast.call_arg list)
     : (Typed_ast.expr, Diagnostic.t) result option =
+  if base.desc = Ast.ExprSuper then
+    Some (Sema_inheritance.check_super_method_call hooks env ~span ~call_expr ~mname args)
+  else
   let is_static_type = Option.is_some (Sema_nested_types.type_path_of_expr env base) in
   if is_static_type then None
   else
@@ -283,12 +289,11 @@ let try_check_method_call hooks (env : env) ~span ~call_expr ~(callee : Ast.expr
                       | Error e -> Error e
                       | Ok ({ Typed_ast.desc = Typed_ast.TExprCall { callee = c; args = targs; full };
                               ty; span = csp } : Typed_ast.expr) ->
-                        let this_arg =
-                          { Typed_ast.tca_idx = 0; tca_mode = Ty.ParamVal;
-                            tca_is_out_var = false; tca_is_this = true; tca_expr = tbase }
-                        in
-                        let shifted = List.map (fun a -> { a with Typed_ast.tca_idx = a.Typed_ast.tca_idx + 1 }) targs in
-                        Ok { Typed_ast.desc = Typed_ast.TExprCall { callee = c; args = this_arg :: shifted; full };
-                             ty; span = csp }
+                        if full && kind = Ty.KindClass && (m.um_mod <> Ast.MModNone || info.ut_mod = Ast.ModAbstract) then
+                          Ok { Typed_ast.desc = Typed_ast.TExprIfaceCall { tic_recv = tbase; tic_iface = tname; tic_method = mname; tic_args = targs }; ty; span = csp }
+                        else
+                          let this_arg = { Typed_ast.tca_idx = 0; tca_mode = Ty.ParamVal; tca_is_out_var = false; tca_is_this = true; tca_expr = tbase } in
+                          let shifted = List.map (fun a -> { a with Typed_ast.tca_idx = a.Typed_ast.tca_idx + 1 }) targs in
+                          Ok { Typed_ast.desc = Typed_ast.TExprCall { callee = c; args = this_arg :: shifted; full }; ty; span = csp }
                       | Ok other -> Ok other)))
        | _ -> None)
