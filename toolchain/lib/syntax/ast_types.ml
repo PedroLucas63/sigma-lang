@@ -195,7 +195,7 @@ and type_decl = {
   td_vis : visibility option; td_kind : user_type_kind; td_name : string; td_name_span : Span.t;
   td_type_params : type_param list; td_implements : type_expr list; td_where : where_clause list;
   td_ctor_params : ctor_param list option; td_fields : field_decl list;
-  td_ctors : ctor_decl list; td_methods : method_decl list;
+  td_ctors : ctor_decl list; td_methods : method_decl list; td_nested : type_decl list;
 }
 
 and fun_decl = {

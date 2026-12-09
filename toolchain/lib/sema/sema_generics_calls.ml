@@ -67,8 +67,9 @@ let check_generic_method_call hooks (env : env) (call_expr : Ast.expr) (base : A
     (mname : string) (explicit_targs : Ast.type_expr list option) (args : Ast.call_arg list)
     : (Typed_ast.expr, Diagnostic.t) result option =
   let owner_opt =
-    match base.desc with
-    | Ast.ExprIdent id when Hashtbl.mem user_types id -> Some id
+    match Sema_nested_types.type_path_of_expr env base with
+    | Some id when Option.is_some (Sema_nested_types.lookup_user_type id) ->
+      Option.map (fun (info : user_type_info) -> info.ut_name) (Sema_nested_types.lookup_user_type id)
     | _ ->
       (match hooks.check_expr env base with
        | Ok tbase -> (match tbase.ty with Ty.User (_, owner) -> Some owner | _ -> None)
@@ -114,9 +115,13 @@ let check_generic_method_call hooks (env : env) (call_expr : Ast.expr) (base : A
 let check_generic_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
     (name : string) (targs : Ast.type_expr list) (args : Ast.call_arg list) (inits : Ast.call_arg list option)
     : (Typed_ast.expr, Diagnostic.t) result =
-  match Hashtbl.find_opt generic_types name with
+  (match Hashtbl.find_opt lazy_imports name with
+   | Some (m, orig_sym, ExpType _) -> Sema_modules.mark_used m orig_sym
+   | _ -> ());
+  match Sema_nested_types.lookup_generic_type name with
   | None -> Sema_user_types.check_new_expr hooks env ~span ~is_ctor name args inits
   | Some td ->
+    let effective_name = td.Ast.td_name in
     let targs_res =
       if targs <> [] then resolve_type_args_no_wildcard targs
       else infer_new_type_args hooks env span td args
@@ -124,7 +129,7 @@ let check_generic_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
     match targs_res with
     | Error e -> Error e
     | Ok resolved_targs ->
-      (match instantiate_type hooks env span name resolved_targs with
+      (match instantiate_type hooks env span effective_name resolved_targs with
        | Error e -> Error e
        | Ok (Ty.User (_, mangled)) ->
          Sema_user_types.check_new_expr hooks env ~span ~is_ctor mangled args inits
@@ -138,8 +143,13 @@ let vis_str = function
 let check_qualified_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
     (name : string) (targs : Ast.type_expr list) (args : Ast.call_arg list) (inits : Ast.call_arg list option)
     : (Typed_ast.expr, Diagnostic.t) result =
+  if Option.is_some (Sema_nested_types.lookup_user_type name)
+     || Option.is_some (Sema_nested_types.lookup_generic_type name) then
+    check_generic_new hooks env ~span ~is_ctor name targs args inits
+  else
   match String.split_on_char '.' name with
-  | [ mod_alias; member ] ->
+  | mod_alias :: (_ :: _ as rest_parts) ->
+    let member = String.concat "." rest_parts in
     (match Hashtbl.find_opt module_aliases mod_alias with
      | None ->
        Error (Diagnostic.error ~code:"E0101" ~span (Printf.sprintf "unknown module or type '%s'" name))

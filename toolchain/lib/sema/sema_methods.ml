@@ -227,12 +227,7 @@ let rec root_var_const_kind (env : env) (e : Typed_ast.expr) : const_kind option
 let try_check_method_call hooks (env : env) ~span ~call_expr ~(callee : Ast.expr)
     (base : Ast.expr) (mname : string) (args : Ast.call_arg list)
     : (Typed_ast.expr, Diagnostic.t) result option =
-  let is_static_type =
-    match base.desc with
-    | Ast.ExprIdent tname when Hashtbl.mem module_aliases tname -> true
-    | Ast.ExprIdent tname when not (Hashtbl.mem env tname) -> Hashtbl.mem user_types tname
-    | _ -> false
-  in
+  let is_static_type = Option.is_some (Sema_nested_types.type_path_of_expr env base) in
   if is_static_type then None
   else
     match hooks.check_expr env base with

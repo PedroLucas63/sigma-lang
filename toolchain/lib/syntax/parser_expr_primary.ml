@@ -98,7 +98,7 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
     hooks.parse_lambda_expr st tok ~is_act:true
   | Token.KW_NEW ->
     bump st;
-    Parser_type_decl.parse_new_expr hooks st tok
+    Parser_new.parse_new_expr hooks st tok
   | Token.LPAREN ->
     bump st;
     if (cur st).kind = Token.RPAREN then begin

@@ -19,8 +19,11 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
     (match Ty.of_string ty_name with
      | Some ty -> Ok ty
      | None ->
-       (match Hashtbl.find_opt Sema_env.user_types ty_name with
-        | Some info -> Ok (Ty.User (info.ut_kind, info.ut_name))
+       (match Sema_nested_types.lookup_user_type ty_name with
+        | Some info ->
+          (match Sema_nested_types.check_type_access ~span:ty_span info with
+           | Error e -> Error e
+           | Ok () -> Ok (Ty.User (info.ut_kind, info.ut_name)))
         | None when ty_name = "void" ->
           Error
             (Diagnostic.error
@@ -36,13 +39,14 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
   | Ast.TypeWildcard sp ->
     Error (Diagnostic.error ~code:"E0143" ~span:sp "wildcard '?' can only be used inside generic type arguments, e.g. 'Caixa<?>'")
   | Ast.TypeGeneric (ty_name, arg_tes, ty_span) ->
-    (match Hashtbl.find_opt Sema_generics.generic_types ty_name with
+    (match Sema_nested_types.lookup_generic_type ty_name with
      | None ->
        Error (Diagnostic.error ~code:"E0101" ~span:ty_span (Printf.sprintf "unknown generic type '%s'" ty_name))
      | Some td ->
+       let effective_name = td.Ast.td_name in
        if List.exists (function Ast.TypeWildcard _ -> true | _ -> false) arg_tes then
          let kind = match td.td_kind with Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface in
-         Ok (Ty.WildcardUser (kind, ty_name))
+         Ok (Ty.WildcardUser (kind, effective_name))
        else
          let rec res_args acc = function
            | [] -> Ok (List.rev acc)
@@ -53,7 +57,7 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
          in
          (match res_args [] arg_tes with
           | Error e -> Error e
-          | Ok arg_tys -> !Sema_generics.instantiate_type_hook ty_span ty_name arg_tys))
+          | Ok arg_tys -> !Sema_generics.instantiate_type_hook ty_span effective_name arg_tys))
   | Ast.TypeFun (ret_te, param_tes, _) ->
     let ret_res =
       match ret_te with

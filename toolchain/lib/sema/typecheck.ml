@@ -71,7 +71,7 @@ and check_program (prog : Ast.program) : (Typed_ast.program, Diagnostic.t list) 
   Hashtbl.clear lazy_imports; Hashtbl.iter (Hashtbl.replace lazy_imports) saved_lazy;
   Sema_generics.restore saved_gen;
   match List.rev !all_errors with
-  | [] -> Ok (used_mod_stmts @ mono_stmts @ List.rev !tstmts)
+  | [] -> Ok (Sema_nested_types.flatten_top_type_blocks (used_mod_stmts @ mono_stmts @ List.rev !tstmts))
   | errs -> Error errs
 
 type entry_point =

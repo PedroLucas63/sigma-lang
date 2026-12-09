@@ -117,7 +117,8 @@ let is_vis_accessible_in_type (target_type : string) (vis : Ast.visibility) : bo
   | Ast.VisPublic | Ast.VisInternal -> true
   | Ast.VisProtected | Ast.VisPrivate ->
     (match !current_type_ctx with
-     | Some (cur_t, _, _) when cur_t = target_type -> true
+     | Some (cur_t, _, _)
+       when cur_t = target_type || String.starts_with ~prefix:(target_type ^ ".") cur_t -> true
      | _ -> false)
 
 let user_types : (string, user_type_info) Hashtbl.t = Hashtbl.create 16

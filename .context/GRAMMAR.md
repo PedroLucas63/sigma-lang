@@ -138,7 +138,8 @@ type_list     ::= type_expr ( "," type_expr )* ;
 iface_member  ::= ( "fun" IDENT type_params? "(" params? ")" ":" type_expr where_clause*
                   | "act" IDENT type_params? "(" params? ")" where_clause* ) ";"
                 | IDENT ":" type_expr "{" ( ( "get" | "set" | "init" ) ";" )+ "}" ";"? ;
-member_decl   ::= field_decl | ctor_decl | method_decl ;
+member_decl      ::= field_decl | ctor_decl | method_decl | nested_type_decl ;
+nested_type_decl ::= visibility? "static"? type_decl ;
 field_decl    ::= visibility? IDENT ":" type_expr ( accessor_blk ( "=" expr )? ";"? | ( "=" expr )? ";" ) ;
 ctor_decl     ::= visibility? IDENT "(" params? ")" ( ":" "this" "(" call_args? ")" )? block_stmt ;
 method_decl   ::= visibility? "static"? ( "fun" IDENT "(" params? ")" ":" type_expr block_stmt
@@ -193,7 +194,8 @@ destruct_decl ::= ( "var" | "const" ) "(" IDENT ( "," IDENT )+ ","? ")"
 
 type_expr     ::= base_type fn_suffix? ( "[" INT? "]" )* ;
 fn_suffix     ::= "(" ( type_expr ( "," type_expr )* )? ")" ;
-base_type     ::= IDENT
+base_type     ::= IDENT type_args? ( "." IDENT type_args? )*
+                | "?"
                 | "(" type_expr ( "," type_expr )* ","? ")" ;
 
 assert_stmt   ::= "assert" "(" expr ( "," expr ( "," expr )? )? ")"

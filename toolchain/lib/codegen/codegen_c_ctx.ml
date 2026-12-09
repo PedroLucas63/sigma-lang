@@ -7,7 +7,8 @@ type hooks = {
   emit_stmt : Buffer.t -> string -> Typed_ast.stmt -> unit;
 }
 
-let mangle_ident name = "sgm_var_" ^ name
+let sanitize_c_ident s = String.map (fun c -> if c = '.' then '_' else c) s
+let mangle_ident name = "sgm_var_" ^ sanitize_c_ident name
 
 let current_cells : (string, string) Hashtbl.t = Hashtbl.create 16
 let current_boxed : (string, unit) Hashtbl.t = Hashtbl.create 16
@@ -16,8 +17,8 @@ let chain_counter = ref 0
 
 let get_fun_c_name (fd : Typed_ast.fun_decl) : string =
   match Hashtbl.find_opt fun_c_names (fd.tf_name, fd.tf_name_span) with
-  | Some n -> n
-  | None -> "sgm_fn_" ^ fd.tf_name
+  | Some n -> sanitize_c_ident n
+  | None -> "sgm_fn_" ^ sanitize_c_ident fd.tf_name
 
 let ident_c_expr name =
   match Hashtbl.find_opt current_cells name with
