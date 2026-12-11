@@ -102,7 +102,11 @@ let check_and_merge_methods ~span ~(type_name : string) ~(td_mod : Ast.type_modi
         errs := Diagnostic.error ~code:"E0149" ~span
                   (Printf.sprintf "abstract method '%s' can only be declared in an 'abstract class' ('%s')" m.um_name type_name) :: !errs;
       if not m.um_is_static then begin
-        let base_opt = List.find_opt (fun bm -> (not bm.um_is_static) && bm.um_name = m.um_name) parent_methods in
+        let base_opt =
+          List.find_opt
+            (fun bm -> (not bm.um_is_static) && bm.um_name = m.um_name && Sema_overload.params_sig_equal bm.um_params m.um_params)
+            parent_methods
+        in
         match m.um_mod, base_opt with
         | (Ast.MModOverride | Ast.MModSealedOverride), None ->
           errs := Diagnostic.error ~code:"E0151" ~span
@@ -120,8 +124,15 @@ let check_and_merge_methods ~span ~(type_name : string) ~(td_mod : Ast.type_modi
         | _ -> ()
       end)
     own_methods;
-  let own_inst_names = List.filter_map (fun m -> if m.um_is_static then None else Some m.um_name) own_methods in
-  let inherited = List.filter (fun bm -> (not bm.um_is_static) && not (List.mem bm.um_name own_inst_names)) parent_methods in
+  let own_inst = List.filter (fun m -> not m.um_is_static) own_methods in
+  let inherited =
+    List.filter
+      (fun bm ->
+        (not bm.um_is_static)
+        && not (List.exists (fun om -> om.um_name = bm.um_name && Sema_overload.params_sig_equal om.um_params bm.um_params) own_inst))
+      parent_methods
+  in
+  errs := List.rev_append (Sema_overload.check_inherited_conflicts ~span own_inst inherited) !errs;
   let merged = inherited @ own_methods in
   if td_mod <> Ast.ModAbstract then
     List.iter
@@ -138,7 +149,7 @@ let build_vtable (methods : user_method list) : (string * string) list =
   List.filter_map
     (fun (m : user_method) ->
       if m.um_is_static || m.um_mod = Ast.MModAbstract then None
-      else Some (m.um_name, m.um_mangled))
+      else Some (Sema_overload.method_dispatch_key m.um_name m.um_params, m.um_mangled))
     methods
 
 let check_is_expr hooks (env : env) ~span (lhs : Ast.expr) (is_type : Ast.type_expr) (is_bind : (string * Span.t) option) : (Typed_ast.expr, Diagnostic.t) result =
@@ -177,36 +188,7 @@ let check_cast_expr hooks (env : env) ~span (cast_type : Ast.type_expr) (expr : 
     Error (Diagnostic.error ~code:"E0104" ~span
              (Printf.sprintf "cast target must be a user-defined type, found '%s'" (Ty.to_string other)))
 
-let check_super_method_call hooks (env : env) ~span ~call_expr ~(mname : string) (args : Ast.call_arg list)
-    : (Typed_ast.expr, Diagnostic.t) result =
-  match !current_type_ctx with
-  | None | Some (_, _, true) ->
-    Error (Diagnostic.error ~code:"E0152" ~span "'super' can only be used inside an instance method")
-  | Some (cur_t, _, false) ->
-    (match Hashtbl.find_opt user_types cur_t with
-     | Some { ut_parent = Some pname; _ } ->
-       (match Hashtbl.find_opt user_types pname with
-        | Some pinfo ->
-          (match List.find_opt (fun m -> (not m.um_is_static) && m.um_name = mname) pinfo.ut_methods with
-           | None ->
-             Error (Diagnostic.error ~code:"E0119" ~span (Printf.sprintf "base class '%s' has no method '%s'" pname mname))
-           | Some m when m.um_mod = Ast.MModAbstract ->
-             Error (Diagnostic.error ~code:"E0152" ~span (Printf.sprintf "cannot call abstract base method '%s.%s' via 'super'" pname mname))
-           | Some m ->
-             let callee_ty = Ty.Fun (m.um_params, m.um_ret) in
-             let callee_e = { Typed_ast.desc = Typed_ast.TExprIdent m.um_mangled; ty = callee_ty; span } in
-             (match hooks.check_call env call_expr callee_e m.um_params m.um_ret
-                      ({ Ast.desc = Ast.ExprIdent m.um_mangled; span } : Ast.expr) args with
-              | Error e -> Error e
-              | Ok ({ Typed_ast.desc = Typed_ast.TExprCall { callee = c; args = targs; full }; ty; span = csp } : Typed_ast.expr) ->
-                let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (Ty.KindClass, cur_t); span } in
-                let this_arg = { Typed_ast.tca_idx = 0; tca_mode = Ty.ParamVal; tca_is_out_var = false; tca_is_this = true; tca_expr = this_e } in
-                let shifted = List.map (fun a -> { a with Typed_ast.tca_idx = a.Typed_ast.tca_idx + 1 }) targs in
-                Ok { Typed_ast.desc = Typed_ast.TExprCall { callee = c; args = this_arg :: shifted; full }; ty; span = csp }
-              | Ok other -> Ok other))
-        | None -> Error (Diagnostic.error ~code:"E0152" ~span "base class metadata not found"))
-     | _ ->
-       Error (Diagnostic.error ~code:"E0152" ~span (Printf.sprintf "type '%s' has no base class for 'super'" cur_t)))
+let check_super_method_call = Sema_overload.check_super_method_call
 
 let rec extract_smart_casts (e : Typed_ast.expr) : (string * Ty.t) list =
   match e.desc with

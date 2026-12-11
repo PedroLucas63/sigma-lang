@@ -41,22 +41,23 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
      | Ok tparts -> Ok { Typed_ast.desc = Typed_ast.TExprInterp tparts; ty = Ty.String; span = e.span }
      | Error err -> Error err)
   | Ast.ExprIdent name when Sema_intrinsics.is_intrinsic name ->
-    Error
-      (Diagnostic.error
-         ~hint:(Printf.sprintf "intrinsics cannot be used as first-class values; call '%s(...)' directly" name)
-         ~code:"E0112" ~span:e.span
-         (Printf.sprintf "cannot use native intrinsic '%s' as a value" name))
+    Error (Diagnostic.error ~code:"E0112" ~span:e.span
+             ~hint:(Printf.sprintf "intrinsics cannot be used as first-class values; call '%s(...)' directly" name)
+             (Printf.sprintf "cannot use native intrinsic '%s' as a value" name))
   | Ast.ExprIdent name ->
     (match Hashtbl.find_opt env name with
      | Some info ->
-       let actual_name =
-         match Hashtbl.find_opt lazy_imports name with
-         | Some (m, orig_sym, ExpVal { exp_mangled; _ }) ->
-           Sema_modules.mark_used m orig_sym;
-           exp_mangled
-         | _ -> name
-       in
-       Ok { Typed_ast.desc = Typed_ast.TExprIdent actual_name; ty = info.ty; span = e.span }
+       (match Hashtbl.find_opt fun_overloads name with
+        | Some (_ :: _ :: _ as fos) when List.exists (fun fo -> fo.fo_decl_span = info.decl_span) fos ->
+          Error (Diagnostic.error ~code:"E0155" ~span:e.span
+                   (Printf.sprintf "cannot use overloaded function '%s' as a first-class value" name))
+        | _ ->
+          let actual_name =
+            match Hashtbl.find_opt lazy_imports name with
+            | Some (m, orig_sym, ExpVal { exp_mangled; _ }) -> Sema_modules.mark_used m orig_sym; exp_mangled
+            | _ -> name
+          in
+          Ok { Typed_ast.desc = Typed_ast.TExprIdent actual_name; ty = info.ty; span = e.span })
      | None ->
        (match Hashtbl.find_opt lazy_imports name with
         | Some (m, orig_sym, ExpVal { exp_mangled; exp_ty; exp_param_names }) ->
@@ -180,6 +181,15 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
         | Some res -> res
         | None -> Error (Diagnostic.error ~code:"E0102" ~span:e.span (Printf.sprintf "unknown io function '%s'" name)))
      | Ast.ExprIdent name ->
+       (match Hashtbl.find_opt fun_overloads name, Hashtbl.find_opt env name with
+        | Some (_ :: _ :: _ as fos), Some info when List.exists (fun fo -> fo.fo_decl_span = info.decl_span) fos ->
+          (match Sema_overload.resolve_fun_overload hooks env ~span:e.span ~name fos args with
+           | Error err -> Error err
+           | Ok fo ->
+             let synth = { Typed_ast.desc = Typed_ast.TExprIdent fo.fo_mangled; ty = Ty.Fun (fo.fo_params, fo.fo_ret); span = callee.span } in
+             let synth_ast_callee : Ast.expr = { Ast.desc = Ast.ExprIdent fo.fo_mangled; span = callee.span } in
+             hooks.check_call env e synth fo.fo_params fo.fo_ret synth_ast_callee args)
+        | _ ->
        (match Sema_accessors.check_record_ctor hooks env ~span:e.span name args with
         | Some res -> res
         | None ->
@@ -208,7 +218,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                      (Diagnostic.error
                         ~hint:"only values of function type ('fun'/'act') can be called"
                         ~code:"E0112" ~span:callee.span
-                        (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other)))))))
+                        (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other))))))))
      | _ ->
        (match check_expr hooks env callee with
         | Error err -> Error err

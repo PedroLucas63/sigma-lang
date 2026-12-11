@@ -92,4 +92,5 @@
 - `E0152`: Uso inválido de `super` fora de subclasse ou chamada `super` para método `abstract`.
 - `E0153`: Uso de método/construtor/`static` dentro de `enum`, `new` em `enum`, ou acesso a metadado sem `()`.
 - `E0154`: Metadado ausente/incompatível em variante de `enum` ou valor subjacente inválido/duplicado.
+- `E0155`: Sobrecarga ambígua (chamada ambígua, conflito de aridade com valores padrão, ou referência de primeira classe a símbolo sobrecarregado).
 - `W0001`: Variável declarada e não utilizada (ignorada se prefixada com `_` ou curinga `_`).
