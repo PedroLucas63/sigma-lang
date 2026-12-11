@@ -120,21 +120,21 @@
   "Typed Input (No Prompt)": {
     "prefix": "input",
     "body": [
-      "var ${1:val} := input(${2|int,float,double,decimal,bool,char,string|});"
+      "input(out var ${1:val}: ${2|int,float,double,decimal,bool,char,string|});"
     ],
-    "description": "Read a statically-typed value from stdin without a prompt"
+    "description": "Read a statically-typed value from stdin into an out variable"
   },
   "Structured Mask Input": {
     "prefix": "inputm",
     "body": [
-      "var (${1:a}, ${2:b}) := input(\"\\${${3:int}}-\\${${4:int}}\");"
+      "input(\"${1:{}-{}}\", out var ${2:a}: ${3:int}, out var ${4:b}: ${5:int});"
     ],
     "description": "Read multiple typed values from stdin using a structured mask"
   },
   "Prompt Input": {
     "prefix": "prompt",
     "body": [
-      "var ${1:val} := prompt(\"${2:Enter value: }\", ${3|int,float,double,decimal,bool,char,string|});"
+      "prompt(\"${1:Enter value: }\", out var ${2:val}: ${3|int,float,double,decimal,bool,char,string|});"
     ],
     "description": "Display a prompt message and read a statically-typed value from stdin"
   },
