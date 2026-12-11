@@ -39,15 +39,15 @@
         },
         {
           "name": "keyword.declaration.function.sigma",
-          "match": "\\b(fun|act)\\b"
+          "match": "\\b(fun|act|operator)\\b"
         },
         {
           "name": "keyword.declaration.type.sigma",
-          "match": "\\b(class|struct|record)\\b"
+          "match": "\\b(class|struct|record|interface|enum)\\b"
         },
         {
           "name": "storage.modifier.visibility.sigma",
-          "match": "\\b(public|protected|private|internal|static)\\b"
+          "match": "\\b(public|protected|private|internal|static|abstract|sealed|virtual|override)\\b"
         },
         {
           "name": "keyword.other.module.sigma",
@@ -55,7 +55,7 @@
         },
         {
           "name": "keyword.other.generic.sigma",
-          "match": "\\b(where|is|numeric)\\b"
+          "match": "\\b(where|is|extends|numeric)\\b"
         },
         {
           "name": "storage.modifier.accessor.sigma",
@@ -63,7 +63,7 @@
         },
         {
           "name": "variable.language.this.sigma",
-          "match": "\\b(this|value|field)\\b"
+          "match": "\\b(this|super|value|field)\\b"
         },
         {
           "name": "keyword.operator.new.sigma",
