@@ -44,7 +44,10 @@ let resolve_extends_and_implements ~(kind : Ty.user_type_kind) ~(self_name : str
            | Some pinfo when pinfo.ut_mod = Ast.ModSealed ->
              errs := Diagnostic.error ~code:"E0148" ~span:sp
                        (Printf.sprintf "cannot inherit from sealed class '%s'" cname) :: !errs
-           | _ -> parent_opt := Some cname)
+           | Some pinfo ->
+             parent_opt := Some cname;
+             List.iter (fun iname -> if not (List.mem iname !ifaces) then ifaces := iname :: !ifaces) pinfo.ut_implements
+           | None -> parent_opt := Some cname)
       | Ok (Ty.User (Ty.KindInterface, iname)) ->
         if kind = Ty.KindInterface && (iname = self_name || Sema_interfaces.type_implements_iface iname self_name) then
           errs := Diagnostic.error ~code:"E0147" ~span:sp
