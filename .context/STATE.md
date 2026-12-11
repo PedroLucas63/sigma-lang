@@ -4,8 +4,8 @@
 
 ## Fase Atual
 - **Linguagem:** **Sigma** (`.sgm`) — Propósito geral + Computação Científica & Estatística (performance compilada nível C/C++).
-- **Milestone:** `v0.4.0 — Fase C Concluída (pronto para release/0.4.0)`
-- **Git Flow:** Branch `feature/operator-overloading` (Issue `#26` concluída).
+- **Milestone:** `v0.4.0 — Fase C Concluída (release/0.4.0 estabilizada)`
+- **Git Flow:** Branch `release/0.4.0` (estabilização E2E, docs, versão e VSCode concluídos).
 - **Ambiente:** OCaml `5.5.1`, Dune `3.24.2`, Opam `2.6.1`, GCC & Clang operacionais.
 
 ## Funcionalidades Prontas na CLI Unificada (`sigma`)

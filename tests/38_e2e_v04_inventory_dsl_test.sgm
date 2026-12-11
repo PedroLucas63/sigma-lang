@@ -1,0 +1,142 @@
+# Suite 38 (E2E v0.4.0): Catálogo de Loja & Preços (VM == C99)
+# Integra: record + operator overloading, encadeamento, indexador string,
+# enum com values(), nested types, generics com where T is Interface.
+
+public enum Currency(symbol: string, rate: double) {
+    BRL("R$", 1.0d),
+    USD("$", 5.0d),
+    EUR("EUR", 6.0d)
+}
+
+public record Money(cents: int) {
+    public static operator +(a: Money, b: Money): Money {
+        return new Money(a.cents + b.cents);
+    }
+
+    public static operator *(m: Money, qty: int): Money {
+        return new Money(m.cents * qty);
+    }
+
+    public static operator ==(a: Money, b: Money): bool {
+        return a.cents == b.cents;
+    }
+
+    public static operator <(a: Money, b: Money): bool {
+        return a.cents < b.cents;
+    }
+
+    public static operator <=(a: Money, b: Money): bool {
+        return a.cents <= b.cents;
+    }
+
+    public static operator >(a: Money, b: Money): bool {
+        return a.cents > b.cents;
+    }
+
+    public static operator >=(a: Money, b: Money): bool {
+        return a.cents >= b.cents;
+    }
+}
+
+public interface Priceable {
+    fun price(): Money;
+}
+
+public class Product : Priceable {
+    public sku: string;
+    public unit_price: Money;
+
+    public Product(sku: string, cents: int) {
+        this.sku = sku;
+        this.unit_price = new Money(cents);
+    }
+
+    public fun price(): Money {
+        return this.unit_price;
+    }
+}
+
+public class Cart {
+    public class LineItem {
+        public prod: Product;
+        public qty: int;
+    }
+
+    private skus: string[8];
+    private qtys: int[8];
+    private prices: int[8];
+    public count: int;
+
+    public Cart() {
+        this.skus = ["", "", "", "", "", "", "", ""];
+        this.qtys = [0, 0, 0, 0, 0, 0, 0, 0];
+        this.prices = [0, 0, 0, 0, 0, 0, 0, 0];
+        this.count = 0;
+    }
+
+    public act add(p: Product, qty: int = 1) {
+        var line := new Cart.LineItem { prod = p, qty = qty };
+        for (var i := 0; i < this.count; i++) {
+            if (this.skus[i] == line.prod.sku) {
+                this.qtys[i] = this.qtys[i] + line.qty;
+                return;
+            }
+        }
+        this.skus[this.count] = line.prod.sku;
+        this.qtys[this.count] = line.qty;
+        this.prices[this.count] = line.prod.price().cents;
+        this.count++;
+    }
+
+    public operator [](sku: string): int {
+        for (var i := 0; i < this.count; i++) {
+            if (this.skus[i] == sku) {
+                return this.qtys[i];
+            }
+        }
+        return 0;
+    }
+
+    public operator []=(sku: string, qty: int) {
+        for (var i := 0; i < this.count; i++) {
+            if (this.skus[i] == sku) {
+                this.qtys[i] = qty;
+                return;
+            }
+        }
+    }
+
+    public fun total(): Money {
+        var acc := new Money(0);
+        for (var i := 0; i < this.count; i++) {
+            acc = acc + (new Money(this.prices[i]) * this.qtys[i]);
+        }
+        return acc;
+    }
+}
+
+fun sum_two<T>(a: T, b: T): Money where T is Priceable {
+    return a.price() + b.price();
+}
+
+var p1 := new Product("BOOK", 4500);
+var p2 := new Product("PEN", 500);
+
+assert(sum_two<Product>(p1, p2) == new Money(5000));
+
+var cart := new Cart();
+cart.add(p1);
+cart.add(p2, 3);
+assert(cart["BOOK"], 1);
+assert(cart["PEN"], 3);
+
+cart["PEN"] += 2;
+assert(cart["PEN"], 5);
+
+var tot := cart.total();
+assert(tot == new Money(7000));
+assert(new Money(1000) < tot <= new Money(7000));
+
+var curs := Currency.values();
+assert(curs[0].symbol(), "R$");
+assert(curs[1].rate(), 5.0d);

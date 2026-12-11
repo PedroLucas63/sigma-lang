@@ -291,7 +291,7 @@ let resolve_assign_user ~span tlval lval_ty op trhs =
        (match new_v_res with Error e -> Some (Error e) | Ok new_v -> resolve_index_set ~span tbase tidx new_v)
      | Some _, Some (Error e) -> Some (Error e)
      | _ -> None)
-  | _, _, Ty.User _ ->
+  | _, _, Ty.User _ when op <> Ast.AssignEq ->
     Option.bind (lval_as_expr ~span lval_ty tlval) (fun le -> resolve_compound_assign ~span tlval le op trhs)
   | _ -> None
 

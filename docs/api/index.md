@@ -1,4 +1,4 @@
-# Referência Rápida da API — Sigma (`v0.3.0`)
+# Referência Rápida da API — Sigma (`v0.4.0`)
 
 Guia conciso e direto para desenvolvedores experientes.
 
