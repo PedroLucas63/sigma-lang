@@ -5,7 +5,7 @@ let rec collect_inner_captures_expr (e : Typed_ast.expr) : string list =
   | Typed_ast.TExprLambda inner_fd ->
     List.map fst inner_fd.tf_captures @ List.concat_map collect_inner_captures inner_fd.tf_body
   | Typed_ast.TExprUnary (_, sub) -> collect_inner_captures_expr sub
-  | Typed_ast.TExprBinary (_, lhs, rhs) -> collect_inner_captures_expr lhs @ collect_inner_captures_expr rhs
+  | Typed_ast.TExprBinary (_, lhs, rhs) | Typed_ast.TExprSeq (lhs, rhs) -> collect_inner_captures_expr lhs @ collect_inner_captures_expr rhs
   | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)
   | Typed_ast.TExprTernary (e1, e2, e3) ->
     collect_inner_captures_expr e1 @ collect_inner_captures_expr e2 @ collect_inner_captures_expr e3
@@ -91,7 +91,7 @@ let rec collect_out_vars_expr (e : Typed_ast.expr) : (string * Ty.t) list =
         here @ collect_out_vars_expr a.tca_expr)
       args
   | Typed_ast.TExprUnary (_, sub) -> collect_out_vars_expr sub
-  | Typed_ast.TExprBinary (_, lhs, rhs) -> collect_out_vars_expr lhs @ collect_out_vars_expr rhs
+  | Typed_ast.TExprBinary (_, lhs, rhs) | Typed_ast.TExprSeq (lhs, rhs) -> collect_out_vars_expr lhs @ collect_out_vars_expr rhs
   | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)
   | Typed_ast.TExprTernary (e1, e2, e3) ->
     collect_out_vars_expr e1 @ collect_out_vars_expr e2 @ collect_out_vars_expr e3
@@ -195,7 +195,7 @@ let rec collect_all_funs_expr (e : Typed_ast.expr) : Typed_ast.fun_decl list =
   match e.desc with
   | Typed_ast.TExprLambda fd -> fd :: List.concat_map collect_all_funs fd.tf_body
   | Typed_ast.TExprUnary (_, sub) -> collect_all_funs_expr sub
-  | Typed_ast.TExprBinary (_, lhs, rhs) -> collect_all_funs_expr lhs @ collect_all_funs_expr rhs
+  | Typed_ast.TExprBinary (_, lhs, rhs) | Typed_ast.TExprSeq (lhs, rhs) -> collect_all_funs_expr lhs @ collect_all_funs_expr rhs
   | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)
   | Typed_ast.TExprTernary (e1, e2, e3) ->
     collect_all_funs_expr e1 @ collect_all_funs_expr e2 @ collect_all_funs_expr e3

@@ -36,6 +36,7 @@
 | Palavra-chave | `KW_SEALED` | `sealed` |
 | Palavra-chave | `KW_VIRTUAL` | `virtual` |
 | Palavra-chave | `KW_OVERRIDE` | `override` |
+| Palavra-chave | `KW_OPERATOR` | `operator` |
 | Palavra-chave | `KW_THIS` | `this` |
 | Palavra-chave | `KW_SUPER` | `super` |
 | Palavra-chave | `KW_IS` | `is` |
@@ -150,13 +151,19 @@ type_list     ::= type_expr ( "," type_expr )* ;
 iface_member  ::= ( "fun" IDENT type_params? "(" params? ")" ":" type_expr where_clause*
                   | "act" IDENT type_params? "(" params? ")" where_clause* ) ";"
                 | IDENT ":" type_expr "{" ( ( "get" | "set" | "init" ) ";" )+ "}" ";"? ;
-member_decl      ::= field_decl | ctor_decl | method_decl | nested_type_decl ;
+member_decl      ::= field_decl | ctor_decl | method_decl | operator_decl | nested_type_decl ;
 nested_type_decl ::= visibility? "static"? type_decl ;
 field_decl    ::= visibility? IDENT ":" type_expr ( accessor_blk ( "=" expr )? ";"? | ( "=" expr )? ";" ) ;
 ctor_decl     ::= visibility? IDENT "(" params? ")" ( ":" ( "this" | "super" ) "(" call_args? ")" )? block_stmt ;
 method_decl   ::= visibility? ( "static" | "abstract" | "virtual" | "sealed"? "override" )?
                   ( "fun" IDENT "(" params? ")" ":" type_expr ( ";" | block_stmt )
                   | "act" IDENT "(" params? ")" ( ";" | block_stmt ) ) ;
+operator_decl ::= visibility? "static"? "operator" overloadable_op "(" params? ")" ( ":" type_expr )? block_stmt ;
+overloadable_op ::= "+" | "-" | "*" | "/" | "//" | "%" | "^"
+                  | "==" | "!=" | "<" | ">" | "<=" | ">="
+                  | "++" | "--"
+                  | "+=" | "-=" | "*=" | "/=" | "//=" | "%=" | "^="
+                  | "[]" | "[]=" ;
 accessor_blk  ::= "{" accessor+ "}" ;
 accessor_body ::= ";" | "=>" expr ";" | block ;
 accessor      ::= visibility? ( "get" | "set" | "init" ) accessor_body ;

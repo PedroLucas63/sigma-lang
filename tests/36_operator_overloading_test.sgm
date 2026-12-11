@@ -1,0 +1,258 @@
+# Suite 36: Sobrecarga de Operadores (Issue #26) — Paridade VM / C99
+
+public struct Vec2 {
+    public x: double;
+    public y: double;
+
+    public Vec2(x: double, y: double) {
+        this.x = x;
+        this.y = y;
+    }
+
+    public static operator +(v: Vec2): Vec2 {
+        return new Vec2(v.x, v.y);
+    }
+
+    public static operator -(v: Vec2): Vec2 {
+        return new Vec2(-v.x, -v.y);
+    }
+
+    public static operator +(a: Vec2, b: Vec2): Vec2 {
+        return new Vec2(a.x + b.x, a.y + b.y);
+    }
+
+    public static operator -(a: Vec2, b: Vec2): Vec2 {
+        return new Vec2(a.x - b.x, a.y - b.y);
+    }
+
+    public static operator *(v: Vec2, s: double): Vec2 {
+        return new Vec2(v.x * s, v.y * s);
+    }
+
+    public static operator *(s: double, v: Vec2): Vec2 {
+        return new Vec2(v.x * s, v.y * s);
+    }
+
+    public static operator /(v: Vec2, s: double): Vec2 {
+        return new Vec2(v.x / s, v.y / s);
+    }
+
+    public static operator %(a: Vec2, b: Vec2): Vec2 {
+        return new Vec2(a.x % b.x, a.y % b.y);
+    }
+
+    public static operator ^(v: Vec2, p: int): Vec2 {
+        return new Vec2(v.x ^ p, v.y ^ p);
+    }
+
+    public static operator ==(a: Vec2, b: Vec2): bool {
+        return a.x == b.x and a.y == b.y;
+    }
+
+    public static operator <(a: Vec2, b: Vec2): bool {
+        return (a.x + a.y) < (b.x + b.y);
+    }
+
+    public static operator <=(a: Vec2, b: Vec2): bool {
+        return (a.x + a.y) <= (b.x + b.y);
+    }
+
+    public static operator >(a: Vec2, b: Vec2): bool {
+        return (a.x + a.y) > (b.x + b.y);
+    }
+
+    public static operator >=(a: Vec2, b: Vec2): bool {
+        return (a.x + a.y) >= (b.x + b.y);
+    }
+
+    public static operator ++(v: Vec2): Vec2 {
+        return new Vec2(v.x + 1.0d, v.y + 1.0d);
+    }
+
+    public static operator --(v: Vec2): Vec2 {
+        return new Vec2(v.x - 1.0d, v.y - 1.0d);
+    }
+
+    public operator [](i: int): double {
+        if (i == 0) {
+            return this.x;
+        }
+        return this.y;
+    }
+
+    public operator []=(i: int, val: double) {
+        if (i == 0) {
+            this.x = val;
+        } else {
+            this.y = val;
+        }
+    }
+}
+
+public class StrBox {
+    public keys: string[4];
+    public vals: int[4];
+    public count: int;
+
+    public StrBox() {
+        this.keys = ["", "", "", ""];
+        this.vals = [0, 0, 0, 0];
+        this.count = 0;
+    }
+
+    public operator [](k: string): int {
+        for (var i := 0; i < this.count; i++) {
+            if (this.keys[i] == k) {
+                return this.vals[i];
+            }
+        }
+        return -1;
+    }
+
+    public operator []=(k: string, v: int) {
+        for (var i := 0; i < this.count; i++) {
+            if (this.keys[i] == k) {
+                this.vals[i] = v;
+                return;
+            }
+        }
+        this.keys[this.count] = k;
+        this.vals[this.count] = v;
+        this.count++;
+    }
+}
+
+public class Acc {
+    public total: int;
+
+    public Acc(v: int) {
+        this.total = v;
+    }
+
+    public operator +=(delta: int) {
+        this.total = this.total + delta;
+    }
+
+    public static operator ==(a: Acc, b: Acc): bool {
+        return a.total == b.total;
+    }
+
+    public static operator !=(a: Acc, b: Acc): bool {
+        return a.total != b.total;
+    }
+}
+
+public record Tag(id: int) {
+    public static operator +(a: Tag, b: Tag): Tag {
+        return new Tag(a.id + b.id);
+    }
+}
+
+var mid_calls := 0;
+fun make_mid(): Vec2 {
+    mid_calls++;
+    return new Vec2(3.0d, 3.0d);
+}
+
+# 1. Aritméticos e unários em struct
+var a := new Vec2(1.0d, 2.0d);
+var b := new Vec2(3.0d, 4.0d);
+var s := a + b;
+assert(s.x, 4.0d);
+assert(s.y, 6.0d);
+
+var d := b - a;
+assert(d.x, 2.0d);
+assert(d.y, 2.0d);
+
+var neg := -a;
+assert(neg.x, -1.0d);
+assert(neg.y, -2.0d);
+
+var pos := +a;
+assert(pos.x, 1.0d);
+
+var scaled1 := a * 2.5d;
+var scaled2 := 2.5d * a;
+assert(scaled1 == scaled2);
+assert(scaled1.x, 2.5d);
+assert(scaled1.y, 5.0d);
+
+var divv := b / 2.0d;
+assert(divv.x, 1.5d);
+assert(divv.y, 2.0d);
+
+var powv := new Vec2(2.0d, 3.0d) ^ 3;
+assert(powv.x, 8.0d);
+assert(powv.y, 27.0d);
+
+# 2. Relacionais, != auto-gerado e encadeamento com avaliação única
+assert(a == new Vec2(1.0d, 2.0d));
+assert(a != b);
+assert(a < b);
+assert(b > a);
+assert(a <= b);
+assert(a < make_mid() <= new Vec2(5.0d, 5.0d));
+assert(mid_calls, 1);
+
+# 3. Atribuição composta derivada em struct
+var c := new Vec2(1.0d, 1.0d);
+c += new Vec2(2.0d, 3.0d);
+assert(c.x, 3.0d);
+assert(c.y, 4.0d);
+c *= 2.0d;
+assert(c.x, 6.0d);
+assert(c.y, 8.0d);
+
+# 4. ++ e -- pré e pós-fixados
+var p := new Vec2(10.0d, 20.0d);
+var pre := ++p;
+assert(pre.x, 11.0d);
+assert(p.x, 11.0d);
+
+var post := p++;
+assert(post.x, 11.0d);
+assert(p.x, 12.0d);
+
+var dec := --p;
+assert(dec.x, 11.0d);
+assert(p.x, 11.0d);
+
+# 5. Indexação [] e []= com int e string + composto
+assert(p[0], 11.0d);
+assert(p[1], 21.0d);
+p[0] = 99.0d;
+assert(p.x, 99.0d);
+p[1] += 5.0d;
+assert(p.y, 26.0d);
+
+var box := new StrBox();
+box["alpha"] = 10;
+box["beta"] = 20;
+assert(box["alpha"], 10);
+assert(box["beta"], 20);
+box["alpha"] += 5;
+assert(box["alpha"], 15);
+assert(box["missing"], -1);
+
+# 6. Operador += manual e != manual em class
+var acc := new Acc(5);
+var res_acc := (acc += 7);
+assert(acc.total, 12);
+assert(res_acc.total, 12);
+assert(acc == new Acc(12));
+assert(acc != new Acc(10));
+
+# 7. Operador em record
+var t1 := new Tag(3);
+var t2 := new Tag(4);
+var t3 := t1 + t2;
+assert(t3.id, 7);
+
+# 8. Diagnósticos
+assert_error("E0156", "struct Bad1 { public operator +(a: Bad1, b: Bad1): Bad1 { return a; } }");
+assert_error("E0156", "struct Bad2 { public static operator +(a: int, b: int): int { return a + b; } }");
+assert_error("E0156", "struct Bad3 { public static operator ==(a: Bad3, b: Bad3): int { return 1; } }");
+assert_error("E0156", "record BadRec(x: int) { public operator []=(i: int, v: int) { } }");
+assert_error("E0156", "struct Bad4 { public static operator +(ref a: Bad4, b: Bad4): Bad4 { return a; } }");
+assert_error("E0125", "record R(x: int) { public static operator +(a: R, b: R): R { return new R(a.x + b.x); } } var r := new R(1); r += new R(2);");

@@ -56,7 +56,7 @@ let rec mark_expr_usage tbl (e : Typed_ast.expr) =
     List.iter (fun (a : Typed_ast.typed_call_arg) -> mark_expr_usage tbl a.tca_expr) tic_args
   | Typed_ast.TExprUnary (_, sub) ->
     mark_expr_usage tbl sub
-  | Typed_ast.TExprBinary (_, lhs, rhs) ->
+  | Typed_ast.TExprBinary (_, lhs, rhs) | Typed_ast.TExprSeq (lhs, rhs) ->
     mark_expr_usage tbl lhs;
     mark_expr_usage tbl rhs
   | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)

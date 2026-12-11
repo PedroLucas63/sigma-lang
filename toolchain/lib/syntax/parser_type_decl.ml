@@ -129,6 +129,10 @@ let rec parse_member hooks st ~ctx_name
        | Ok { Ast.desc = Ast.StmtTypeDecl td; _ } -> Ok (`Nested td)
        | Ok _ -> err_at kw_tok "internal error: expected nested type declaration")
     end
+  | Token.KW_OPERATOR ->
+    bump st;
+    let sp0 = match vis_opt, mod_sp with Some (_, sp), _ -> sp | None, Some sp -> sp | None, None -> kw_tok.span in
+    Result.map (fun md -> `Method md) (Parser_operator.parse_operator_decl hooks st ~md_vis ~is_static ~md_mod ~start_span:sp0 kw_tok)
   | Token.KW_FUN | Token.KW_ACT ->
     let is_act = kw_tok.kind = Token.KW_ACT in
     if is_static && md_mod <> Ast.MModStatic && md_mod <> Ast.MModNone then
@@ -136,10 +140,8 @@ let rec parse_member hooks st ~ctx_name
     else begin
       bump st;
       let fun_res =
-        if md_mod = Ast.MModAbstract then
-          Parser_member_mods.parse_abstract_method hooks st kw_tok ~is_act
-        else
-          match Parser_decl.parse_fun_decl hooks st kw_tok ~is_act with
+        if md_mod = Ast.MModAbstract then Parser_member_mods.parse_abstract_method hooks st kw_tok ~is_act
+        else match Parser_decl.parse_fun_decl hooks st kw_tok ~is_act with
           | Error e -> Error e
           | Ok { Ast.desc = Ast.StmtFunDecl md_fun; span } -> Ok (md_fun, span)
           | Ok _ -> err_at kw_tok "internal error: expected method declaration"

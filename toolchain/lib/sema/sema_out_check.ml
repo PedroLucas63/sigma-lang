@@ -35,7 +35,7 @@ let rec assigned_in_expr (e : Typed_ast.expr) (acc : SSet.t) : SSet.t =
         assigned_in_expr arg.tca_expr s')
       acc args
   | Typed_ast.TExprUnary (_, sub) -> assigned_in_expr sub acc
-  | Typed_ast.TExprBinary (_, lhs, rhs) -> assigned_in_expr rhs (assigned_in_expr lhs acc)
+  | Typed_ast.TExprBinary (_, lhs, rhs) | Typed_ast.TExprSeq (lhs, rhs) -> assigned_in_expr rhs (assigned_in_expr lhs acc)
   | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)
   | Typed_ast.TExprTernary (e1, e2, e3) ->
     assigned_in_expr e3 (assigned_in_expr e2 (assigned_in_expr e1 acc))
