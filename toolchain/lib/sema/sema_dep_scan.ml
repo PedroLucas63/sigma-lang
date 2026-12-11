@@ -33,7 +33,6 @@ let rec rename_expr prefix top_vals top_types locals deps (e : Typed_ast.expr) :
     | Typed_ast.TExprInterp parts ->
       Typed_ast.TExprInterp
         (List.map (function Typed_ast.TInterpLit _ as p -> p | Typed_ast.TInterpExpr (x, sp) -> Typed_ast.TInterpExpr (re x, sp)) parts)
-    | Typed_ast.TExprInput { prompt; mode } -> Typed_ast.TExprInput { prompt = Option.map re prompt; mode }
     | Typed_ast.TExprIntrinsic (kind, args) ->
       Typed_ast.TExprIntrinsic (kind, List.map (fun (a : Typed_ast.typed_call_arg) -> { a with tca_expr = re a.tca_expr }) args)
     | Typed_ast.TExprTuple items ->
@@ -42,6 +41,20 @@ let rec rename_expr prefix top_vals top_types locals deps (e : Typed_ast.expr) :
       Typed_ast.TExprArray (List.map (function Typed_ast.TItemExpr x -> Typed_ast.TItemExpr (re x) | Typed_ast.TItemSpread x -> Typed_ast.TItemSpread (re x)) items)
     | Typed_ast.TExprIndex (a, i) -> Typed_ast.TExprIndex (re a, re i)
     | Typed_ast.TExprField (b, f, idx) -> Typed_ast.TExprField (re b, f, idx)
+    | Typed_ast.TExprIfaceCall ic ->
+      if Hashtbl.mem top_types ic.tic_iface then add_dep deps ic.tic_iface;
+      Typed_ast.TExprIfaceCall
+        { ic with tic_recv = re ic.tic_recv;
+                  tic_args = List.map (fun (a : Typed_ast.typed_call_arg) -> { a with Typed_ast.tca_expr = re a.tca_expr }) ic.tic_args }
+    | Typed_ast.TExprIfaceGetProp ig ->
+      if Hashtbl.mem top_types ig.tig_iface then add_dep deps ig.tig_iface;
+      Typed_ast.TExprIfaceGetProp { ig with tig_recv = re ig.tig_recv }
+    | Typed_ast.TExprIs ie ->
+      if Hashtbl.mem top_types ie.tis_target then add_dep deps ie.tis_target;
+      Typed_ast.TExprIs { ie with tis_expr = re ie.tis_expr }
+    | Typed_ast.TExprCast ce ->
+      if Hashtbl.mem top_types ce.tcast_target then add_dep deps ce.tcast_target;
+      Typed_ast.TExprCast { ce with tcast_expr = re ce.tcast_expr }
     | Typed_ast.TExprStructInit si ->
       if Hashtbl.mem top_types si.tsi_name then add_dep deps si.tsi_name;
       Typed_ast.TExprStructInit { si with tsi_args = List.map re si.tsi_args }
@@ -52,6 +65,8 @@ let rec rename_expr prefix top_vals top_types locals deps (e : Typed_ast.expr) :
     | Typed_ast.TExprUnary (op, x) -> Typed_ast.TExprUnary (op, re x)
     | Typed_ast.TExprBinary (op, a, b) -> Typed_ast.TExprBinary (op, re a, re b)
     | Typed_ast.TExprChainCmp (a, o1, b, o2, c) -> Typed_ast.TExprChainCmp (re a, o1, re b, o2, re c)
+    | Typed_ast.TExprTernary (c, t, f) -> Typed_ast.TExprTernary (re c, re t, re f)
+    | Typed_ast.TExprSeq (a, b) -> Typed_ast.TExprSeq (re a, re b)
     | Typed_ast.TExprAssign (lv, op, rhs) -> Typed_ast.TExprAssign (rename_lval prefix top_vals top_types locals deps lv, op, re rhs)
     | Typed_ast.TExprIncDec (op, lv) -> Typed_ast.TExprIncDec (op, rename_lval prefix top_vals top_types locals deps lv)
     | Typed_ast.TExprLambda fd -> Typed_ast.TExprLambda (rename_fun prefix top_vals top_types locals deps fd)
@@ -69,6 +84,9 @@ and rename_lval prefix top_vals top_types locals deps = function
     Typed_ast.TLValIndex (rename_expr prefix top_vals top_types locals deps a, rename_expr prefix top_vals top_types locals deps i)
   | Typed_ast.TLValField (b, f, idx) ->
     Typed_ast.TLValField (rename_expr prefix top_vals top_types locals deps b, f, idx)
+  | Typed_ast.TLValIfaceProp (b, iface, prop) ->
+    if Hashtbl.mem top_types iface then add_dep deps iface;
+    Typed_ast.TLValIfaceProp (rename_expr prefix top_vals top_types locals deps b, iface, prop)
 
 and rename_fun prefix top_vals top_types outer_locals deps (fd : Typed_ast.fun_decl) : Typed_ast.fun_decl =
   let locals = Hashtbl.copy outer_locals in
@@ -126,7 +144,6 @@ and rename_stmt_inner prefix top_vals top_types locals deps (s : Typed_ast.stmt)
          List.iter (fun (b : Typed_ast.destruct_binding) -> Option.iter (fun n -> Hashtbl.replace bl n ()) b.name) bindings
        | _ -> ());
       Typed_ast.TStmtForeach { fe with collection = col; body = rename_stmt_inner prefix top_vals top_types bl deps fe.body }
-    | Typed_ast.TStmtPrint p -> Typed_ast.TStmtPrint { p with args = List.map re p.args }
     | Typed_ast.TStmtAssert a ->
       Typed_ast.TStmtAssert { actual = re a.actual; expected = re a.expected; message = Option.map re a.message }
     | Typed_ast.TStmtAssertError ae -> Typed_ast.TStmtAssertError { ae with message = Option.map re ae.message }

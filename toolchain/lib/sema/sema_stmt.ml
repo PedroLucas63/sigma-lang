@@ -20,6 +20,13 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
       | None -> false
     in
     Sema_user_types.check_type_decl hooks env ~is_top_level s.span td
+  | Ast.StmtEnumDecl ed ->
+    let is_top_level =
+      match !root_scope_ref with
+      | Some r -> r == scope_vars
+      | None -> false
+    in
+    Sema_enums.check_enum_decl hooks env ~is_top_level s.span ed
   | Ast.StmtMultiAssign { ma_targets; ma_rhs } ->
     Sema_multi_assign.check_multi_assign hooks env s.span ma_targets ma_rhs
   | Ast.StmtBlock stmts ->
@@ -53,8 +60,19 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
           None
         end else Some tc
     in
+    let then_env =
+      match tcond_opt with
+      | Some tc ->
+        let scs = Sema_inheritance.extract_smart_casts tc in
+        if scs = [] then env
+        else
+          let e = Hashtbl.copy env in
+          List.iter (fun (n, ty) -> Hashtbl.replace e n { ty; decl_span = tc.span; is_const = true; const_kind = ShallowConst; is_ref_param = false; const_int = None }) scs;
+          e
+      | None -> env
+    in
     let tthen_opt =
-      match hooks.check_stmt env scope_vars loop_stack next_loop_id then_branch with
+      match hooks.check_stmt then_env scope_vars loop_stack next_loop_id then_branch with
       | Ok ts -> Some ts
       | Error sub_errs -> errs := List.rev_append sub_errs !errs; None
     in
@@ -78,18 +96,6 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
     Sema_stmt_loops.check_foreach_stmt hooks env loop_stack next_loop_id s.span label head collection body
   | Ast.StmtBreak label_opt -> Sema_stmt_loops.check_loop_jump ~is_break:true loop_stack s.span label_opt
   | Ast.StmtContinue label_opt -> Sema_stmt_loops.check_loop_jump ~is_break:false loop_stack s.span label_opt
-  | Ast.StmtPrint { newline; args } ->
-    let targs = ref [] in
-    let errs = ref [] in
-    List.iter
-      (fun arg ->
-        match hooks.check_expr env arg with
-        | Ok targ -> targs := targ :: !targs
-        | Error err -> errs := err :: !errs)
-      args;
-    (match List.rev !errs with
-     | [] -> Ok { Typed_ast.desc = Typed_ast.TStmtPrint { newline; args = List.rev !targs }; span = s.span }
-     | errors -> Error errors)
   | Ast.StmtAssert { actual; expected; message } ->
     let errs = ref [] in
     let tactual_opt =

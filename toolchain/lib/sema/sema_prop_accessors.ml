@@ -16,12 +16,14 @@ let rec expr_uses_ident (target : string) (e : Ast.expr) : bool =
     || (match new_inits with Some l -> List.exists (fun (a : Ast.call_arg) -> expr_uses_ident target a.arg_value) l | None -> false)
   | Ast.ExprCall (c, args) ->
     expr_uses_ident target c || List.exists (fun (a : Ast.call_arg) -> expr_uses_ident target a.arg_value) args
-  | Ast.ExprChainCmp (a, _, b, _, c) ->
+  | Ast.ExprChainCmp (a, _, b, _, c)
+  | Ast.ExprTernary (a, b, c) ->
     expr_uses_ident target a || expr_uses_ident target b || expr_uses_ident target c
   | Ast.ExprAssign (lv, _, rhs) -> lval_uses_ident target lv || expr_uses_ident target rhs
   | Ast.ExprIncDec (_, lv) -> lval_uses_ident target lv
+  | Ast.ExprIs { is_expr = s; _ } | Ast.ExprCast { cast_expr = s; _ } -> expr_uses_ident target s
   | Ast.ExprLambda _ | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
-  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprInput _ -> false
+  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprSuper -> false
 
 and lval_uses_ident target = function
   | Ast.LValIdent (id, _) -> id = target
@@ -43,7 +45,6 @@ let rec stmt_uses_ident (target : string) (s : Ast.stmt) : bool =
     expr_uses_ident target cond || expr_uses_ident target step || stmt_uses_ident target body
   | Ast.StmtForeach { collection; body; _ } ->
     expr_uses_ident target collection || stmt_uses_ident target body
-  | Ast.StmtPrint { args; _ } -> List.exists (expr_uses_ident target) args
   | Ast.StmtMultiAssign { ma_targets; ma_rhs } ->
     expr_uses_ident target ma_rhs
     || List.exists (function Ast.TargetDiscard _ -> false | Ast.TargetLVal lv -> lval_uses_ident target lv) ma_targets
@@ -104,7 +105,7 @@ let build_prop_methods (td : Ast.type_decl) : Ast.method_decl list =
                    [ { Ast.desc = Ast.StmtReturn (Some e); span = a.acc_span } ])
                 | Ast.AccSet | Ast.AccInit ->
                   let mn = if a.acc_kind = Ast.AccSet then prop_set_method_name f.field_name else prop_init_method_name f.field_name in
-                  let vp = { Ast.param_name = "value"; param_span = a.acc_span; param_mode = Ast.ParamVal; param_type = f.field_type; param_variadic = false } in
+                  let vp = { Ast.param_name = "value"; param_span = a.acc_span; param_mode = Ast.ParamVal; param_type = f.field_type; param_variadic = false; param_default = None } in
                   let stmts =
                     [ { Ast.desc = Ast.StmtExpr e; span = a.acc_span };
                       { Ast.desc = Ast.StmtReturn (Some { Ast.desc = Ast.ExprIdent "value"; span = a.acc_span }); span = a.acc_span } ]
@@ -115,14 +116,14 @@ let build_prop_methods (td : Ast.type_decl) : Ast.method_decl list =
                 { fd_name = mname; fd_name_span = a.acc_span; fd_type_params = [];
                   fd_params = params; fd_ret = Some f.field_type; fd_where = []; fd_body = body }
               in
-              acc_methods := { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_fun = fd; md_span = a.acc_span } :: !acc_methods
+              acc_methods := { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_mod = Ast.MModNone; md_fun = fd; md_span = a.acc_span } :: !acc_methods
             | Ast.AccBlock ss ->
               let mname, params, body =
                 match a.acc_kind with
                 | Ast.AccGet -> (prop_get_method_name f.field_name, [], ss)
                 | Ast.AccSet | Ast.AccInit ->
                   let mn = if a.acc_kind = Ast.AccSet then prop_set_method_name f.field_name else prop_init_method_name f.field_name in
-                  let vp = { Ast.param_name = "value"; param_span = a.acc_span; param_mode = Ast.ParamVal; param_type = f.field_type; param_variadic = false } in
+                  let vp = { Ast.param_name = "value"; param_span = a.acc_span; param_mode = Ast.ParamVal; param_type = f.field_type; param_variadic = false; param_default = None } in
                   let ss' = List.map (rewrite_setter_returns a.acc_span) ss in
                   let ret_val = { Ast.desc = Ast.StmtReturn (Some { Ast.desc = Ast.ExprIdent "value"; span = a.acc_span }); span = a.acc_span } in
                   (mn, [ vp ], ss' @ [ ret_val ])
@@ -131,7 +132,7 @@ let build_prop_methods (td : Ast.type_decl) : Ast.method_decl list =
                 { fd_name = mname; fd_name_span = a.acc_span; fd_type_params = [];
                   fd_params = params; fd_ret = Some f.field_type; fd_where = []; fd_body = body }
               in
-              acc_methods := { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_fun = fd; md_span = a.acc_span } :: !acc_methods)
+              acc_methods := { Ast.md_vis = Some Ast.VisPublic; md_is_static = false; md_mod = Ast.MModNone; md_fun = fd; md_span = a.acc_span } :: !acc_methods)
           accs)
     td.td_fields;
   List.rev !acc_methods

@@ -40,7 +40,7 @@ let resolve_from_path ~(from_file : string) (from_opt : string option) : string 
       if from_file = "" || from_file = "<dummy>" then Sys.getcwd () else Filename.dirname from_file
     in
     let cand = if Filename.is_relative p then Filename.concat from_dir p else p in
-    if Sys.file_exists cand then Some (Sema_modules.normalize_path cand)
+    if Sys.file_exists cand then Some (Sema_module_resolve.normalize_path cand)
     else Some p
 
 let check_extern_stmt (env : env) (scope_vars : string list ref) (s_span : Span.t)

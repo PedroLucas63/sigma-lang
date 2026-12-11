@@ -1,0 +1,74 @@
+# Suite 25: Biblioteca Padrão `io` (auto-import lazy, input/prompt out + máscaras, print composto)
+# @stdin: linha completa
+# @stdin: 10 2.5 true
+# @stdin: 29/11/2026
+# @stdin: 200:100
+# @stdin: 77
+# @stdin: 88
+# @stdin: 11-22
+# @stdin: restante A
+
+# 1. Auto-import e imports explícitos de `io`
+import io;
+from io import println as pln, read_line;
+from io import *;
+
+const rl := read_line();
+assert(rl, "linha completa", "read_line() auto-importada");
+
+# 2. input(out ...) sem máscara
+input(out var i1: int, out var f1: float, out var b1: bool);
+assert(i1, 10, "input sem máscara arg 0 int");
+assert(f1, 2.5f, "input sem máscara arg 1 float");
+assert(b1, true, "input sem máscara arg 2 bool");
+
+# 3. input com máscara automática {}
+input("{}/{}/{}", out var d: int, out var m: int, out var y: int);
+assert((d, m, y), (29, 11, 2026), "input com máscara automática {}");
+
+# 4. input com máscara posicional {1}:{0}
+input("{1}:{0}", out var first_arg: int, out var second_arg: int);
+assert(first_arg, 100, "input posicional {0} mapeado para arg 0");
+assert(second_arg, 200, "input posicional {1} mapeado para arg 1");
+
+# 5. input para lvalues existentes (array e campo de class)
+class Box {
+    public v: int;
+}
+var arr: int[1] = [0];
+var box := new Box { v = 0 };
+input(out arr[0]);
+io.input(out box.v);
+assert(arr[0], 77, "input out para elemento de array");
+assert(box.v, 88, "io.input out para campo de class");
+
+# 6. prompt com máscara e read_block ao final
+prompt("Par: ", "{}-{}", out var p0: int, out var p1: int);
+assert((p0, p1), (11, 22), "prompt com máscara automática");
+
+const rb := io.read_block();
+assert(rb == "restante A" or rb == "restante A\n", true, "io.read_block() qualificado");
+
+# 7. print / println para primitivos e tipos compostos (tuple, array, class, struct, record)
+struct Vec2 {
+    public x: int;
+    public y: int;
+}
+record Pair(a: int, b: string);
+
+pln("Compostos:", [1, 2], (10, "ok"), new Box { v = 5 }, new Vec2 { x = 1, y = 2 }, new Pair(3, "hi"));
+io.print("sem-quebra ");
+println();
+
+# 8. Diagnósticos estáticos esperados
+assert_error("E0108", "input(\"{}/{0}\", out var a: int, out var b: int);", "Mistura de {} e {0} deve falhar com E0108");
+assert_error("E0108", "input(\"{2}\", out var a: int, out var b: int);", "Índice {2} fora dos limites deve falhar com E0108");
+assert_error("E0108", "input(\"{abc}\", out var a: int);", "Placeholder não numérico deve falhar com E0108");
+assert_error("E0108", "input(\"{unclosed\", out var a: int);", "Chave não fechada deve falhar com E0108");
+assert_error("E0108", "input(\"sem placeholder\", out var a: int);", "Máscara sem placeholder deve falhar com E0108");
+assert_error("E0104", "var x := 0; input(x);", "Argumento único sem out (não-string) deve falhar com E0104");
+assert_error("E0116", "var x := 0; input(\"{}\", x);", "Alvo após máscara sem out deve falhar com E0116");
+assert_error("E0104", "input(123, out var a: int);", "Máscara não-string deve falhar com E0104");
+assert_error("E0113", "var v := println(1);", "Uso de retorno void de println deve falhar com E0113");
+assert_error("E0112", "var f := println;", "Uso de println como valor de primeira classe deve falhar com E0112");
+assert_error("E0112", "var f := input;", "Uso de input como valor de primeira classe deve falhar com E0112");

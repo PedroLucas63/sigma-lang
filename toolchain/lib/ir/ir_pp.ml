@@ -23,7 +23,7 @@ let pp_opcode fmt = function
   | OP_TO_STR -> Format.fprintf fmt "OP_TO_STR"
   | OP_FMT_SPEC _ -> Format.fprintf fmt "OP_FMT_SPEC"
   | OP_CONCAT_STR n -> Format.fprintf fmt "OP_CONCAT_STR %d" n
-  | OP_INPUT _ -> Format.fprintf fmt "OP_INPUT"
+  | OP_INPUT_PACK _ -> Format.fprintf fmt "OP_INPUT_PACK"
   | OP_I64_TO_F32 -> Format.fprintf fmt "OP_I64_TO_F32"
   | OP_I64_TO_F64 -> Format.fprintf fmt "OP_I64_TO_F64"
   | OP_I64_TO_DEC -> Format.fprintf fmt "OP_I64_TO_DEC"
@@ -153,6 +153,13 @@ let pp_opcode fmt = function
     Format.fprintf fmt "OP_CALL [%s]" (String.concat "; " (List.map string_of_int idxs))
   | OP_CALL_EXTERN { ext_lang; ext_symbol; _ } ->
     Format.fprintf fmt "OP_CALL_EXTERN %s %s" ext_lang ext_symbol
+  | OP_REG_TYPE_META { rtm_type; _ } -> Format.fprintf fmt "OP_REG_TYPE_META %s" rtm_type
+  | OP_CALL_IFACE (m, n) -> Format.fprintf fmt "OP_CALL_IFACE %s/%d" m n
+  | OP_GET_IFACE_PROP p -> Format.fprintf fmt "OP_GET_IFACE_PROP %s" p
+  | OP_SET_IFACE_PROP p -> Format.fprintf fmt "OP_SET_IFACE_PROP %s" p
+  | OP_REG_SUBTYPE (s, p) -> Format.fprintf fmt "OP_REG_SUBTYPE %s -> %s" s p
+  | OP_IS_TYPE t -> Format.fprintf fmt "OP_IS_TYPE %s" t
+  | OP_CAST_TYPE t -> Format.fprintf fmt "OP_CAST_TYPE %s" t
   | OP_RETURN -> Format.fprintf fmt "OP_RETURN"
   | OP_RETURN_VOID -> Format.fprintf fmt "OP_RETURN_VOID"
   | OP_PRINT_I64 -> Format.fprintf fmt "OP_PRINT_I64"

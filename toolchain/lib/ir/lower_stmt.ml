@@ -178,25 +178,6 @@ let lower_stmt hooks b (loops : loop_frame list) (s : Typed_ast.stmt) =
        let j = emit b (Ir.OP_JUMP 0) s.span in
        target_frame.continue_jumps <- j :: target_frame.continue_jumps
      | None -> ())
-  | Typed_ast.TStmtPrint { newline; args } ->
-    List.iteri
-      (fun i (arg : Typed_ast.expr) ->
-        if i > 0 then ignore (emit b Ir.OP_PRINT_SPACE s.span);
-        hooks.lower_expr b arg;
-        let op =
-          match arg.ty with
-          | Ty.Int -> Ir.OP_PRINT_I64
-          | Ty.Float -> Ir.OP_PRINT_F32
-          | Ty.Double -> Ir.OP_PRINT_F64
-          | Ty.Decimal -> Ir.OP_PRINT_DEC
-          | Ty.Bool -> Ir.OP_PRINT_BOOL
-          | Ty.Char -> Ir.OP_PRINT_CHAR
-          | Ty.String -> Ir.OP_PRINT_STR
-          | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> Ir.OP_PRINT_OBJ
-        in
-        ignore (emit b op arg.span))
-      args;
-    if newline then ignore (emit b Ir.OP_PRINT_NEWLINE s.span)
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     hooks.lower_expr b actual;
     hooks.lower_expr b expected;
@@ -232,9 +213,12 @@ let lower_stmt hooks b (loops : loop_frame list) (s : Typed_ast.stmt) =
     in
     ignore (emit b (def_global_opcode fty fd.tf_name) s.span)
   | Typed_ast.TStmtTypeDecl tud ->
-    List.iter
-      (fun fd -> hooks.lower_stmt b [] { Typed_ast.desc = Typed_ast.TStmtFunDecl fd; span = s.span })
-      tud.tud_methods
+    if tud.tud_kind <> Ty.KindInterface then begin
+      List.iter
+        (fun fd -> hooks.lower_stmt b [] { Typed_ast.desc = Typed_ast.TStmtFunDecl fd; span = s.span })
+        tud.tud_methods;
+      Lower_user_types.emit_type_meta b s.span tud
+    end
   | Typed_ast.TStmtMultiAssign { tma_targets; tma_rhs } ->
     Lower_user_types.lower_multi_assign hooks b s.span tma_targets tma_rhs
   | Typed_ast.TStmtReturn None -> ignore (emit b Ir.OP_RETURN_VOID s.span)

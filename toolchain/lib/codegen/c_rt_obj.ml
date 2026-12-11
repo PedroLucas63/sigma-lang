@@ -198,7 +198,7 @@ __attribute__((unused)) static bool sgm_obj_eq(sgm_obj_t *a, sgm_obj_t *b) {
   if (a == b) return true;
   if (!a || !b) return false;
   if (a->kind != b->kind || a->len != b->len) return false;
-  if (a->kind == 2) return false;
+  if (a->kind == 2 || a->kind == 5) return false;
   if (a->kind >= 3 && strcmp(a->type_name, b->type_name) != 0) return false;
   for (int64_t i = 0; i < a->len; i++) {
     if (!sgm_val_eq(a->items[i], b->items[i])) return false;
@@ -226,6 +226,7 @@ __attribute__((unused)) static const char* sgm_fmt_val(sgm_val_t v) {
 
 __attribute__((unused)) static const char* sgm_fmt_obj(sgm_obj_t *o) {
   if (!o) return "null";
+  if (o->kind == 5 && o->len >= 3) return o->items[2].u.str ? o->items[2].u.str : "";
   int64_t n = o->len;
   const char **parts = (n > 0) ? (const char**)malloc((size_t)n * sizeof(const char*)) : NULL;
   size_t pfx_len = o->type_name ? strlen(o->type_name) : 0;

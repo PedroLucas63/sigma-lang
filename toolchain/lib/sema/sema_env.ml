@@ -38,8 +38,10 @@ type user_method = {
   um_mangled : string;
   um_vis : Ast.visibility;
   um_is_static : bool;
+  um_mod : Ast.method_modifier;
   um_params : Ty.fun_param list;
   um_param_names : string list;
+  um_defaults : (int * Typed_ast.expr) list;
   um_ret : Ty.t;
   um_mutates_this : bool;
 }
@@ -59,9 +61,12 @@ type user_ctor = {
 
 type user_type_info = {
   ut_kind : Ty.user_type_kind;
+  ut_mod : Ast.type_modifier;
   ut_vis : Ast.visibility;
   ut_name : string;
   ut_span : Span.t;
+  ut_parent : string option;
+  ut_implements : string list;
   ut_fields : user_field list;
   ut_ctors : user_ctor list;
   ut_methods : user_method list;
@@ -81,6 +86,7 @@ type export_kind =
       exp_mangled_type : string;
       exp_info : user_type_info;
     }
+  | ExpBuiltinIo of string
 
 type loaded_module = {
   mod_id : int;
@@ -113,12 +119,21 @@ let is_vis_accessible = function
 let is_vis_accessible_in_type (target_type : string) (vis : Ast.visibility) : bool =
   match vis with
   | Ast.VisPublic | Ast.VisInternal -> true
-  | Ast.VisProtected | Ast.VisPrivate ->
+  | Ast.VisProtected ->
     (match !current_type_ctx with
-     | Some (cur_t, _, _) when cur_t = target_type -> true
+     | Some (cur_t, _, _)
+       when cur_t = target_type
+         || String.starts_with ~prefix:(target_type ^ ".") cur_t
+         || !Ty.class_subtype_hook cur_t target_type -> true
+     | _ -> false)
+  | Ast.VisPrivate ->
+    (match !current_type_ctx with
+     | Some (cur_t, _, _)
+       when cur_t = target_type || String.starts_with ~prefix:(target_type ^ ".") cur_t -> true
      | _ -> false)
 
 let user_types : (string, user_type_info) Hashtbl.t = Hashtbl.create 16
+let enum_variants : (string, (string * string) list) Hashtbl.t = Hashtbl.create 16
 
 type fun_ret_ctx =
   | RetNone
@@ -170,6 +185,51 @@ let next_lambda_id : int ref = ref 0
 let fun_param_names : (Span.t, string list) Hashtbl.t = Hashtbl.create 16
 let var_param_names : (string, string list) Hashtbl.t = Hashtbl.create 16
 let expr_param_names : (Span.t, string list) Hashtbl.t = Hashtbl.create 16
+let fun_param_defaults : (Span.t, (int * Typed_ast.expr) list) Hashtbl.t = Hashtbl.create 16
+let var_param_defaults : (string, (int * Typed_ast.expr) list) Hashtbl.t = Hashtbl.create 16
+let expr_param_defaults : (Span.t, (int * Typed_ast.expr) list) Hashtbl.t = Hashtbl.create 16
+
+type fun_overload = {
+  fo_name : string;
+  fo_mangled : string;
+  fo_decl_span : Span.t;
+  fo_params : Ty.fun_param list;
+  fo_param_names : string list;
+  fo_defaults : (int * Typed_ast.expr) list;
+  fo_ret : Ty.t;
+}
+
+let fun_overloads : (string, fun_overload list) Hashtbl.t = Hashtbl.create 16
+
+let register_expr_call_meta (span : Span.t) (pnames : string list)
+    (defaults : (int * Typed_ast.expr) list) : unit =
+  Hashtbl.replace expr_param_names span pnames;
+  if defaults <> [] then Hashtbl.replace expr_param_defaults span defaults
+
+let register_fun_call_meta (span : Span.t) (pnames : string list)
+    (defaults : (int * Typed_ast.expr) list) : unit =
+  Hashtbl.replace fun_param_names span pnames;
+  if defaults <> [] then Hashtbl.replace fun_param_defaults span defaults
+
+let copy_var_call_meta (env : env) ~(from_expr : Ast.expr) ~(to_name : string) : unit =
+  let set_opt tbl key = function Some v -> Hashtbl.replace tbl key v | None -> Hashtbl.remove tbl key in
+  match from_expr.desc with
+  | Ast.ExprIdent orig_name ->
+    (match Hashtbl.find_opt var_param_names orig_name with
+     | Some pnames ->
+       Hashtbl.replace var_param_names to_name pnames;
+       set_opt var_param_defaults to_name (Hashtbl.find_opt var_param_defaults orig_name)
+     | None ->
+       (match Hashtbl.find_opt env orig_name with
+        | Some info ->
+          set_opt var_param_names to_name (Hashtbl.find_opt fun_param_names info.decl_span);
+          set_opt var_param_defaults to_name (Hashtbl.find_opt fun_param_defaults info.decl_span)
+        | None ->
+          Hashtbl.remove var_param_names to_name;
+          Hashtbl.remove var_param_defaults to_name))
+  | _ ->
+    set_opt var_param_names to_name (Hashtbl.find_opt expr_param_names from_expr.span);
+    set_opt var_param_defaults to_name (Hashtbl.find_opt expr_param_defaults from_expr.span)
 
 let is_intrinsic_fn : (string -> bool) ref = ref (fun _ -> false)
 

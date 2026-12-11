@@ -70,10 +70,10 @@ let test_syntax_and_semantic_errors () =
       ("var n := 10; n //= 0;", "E0105");
       ("var f := 10.0; f /= 0.0;", "E0105");
       ("var n := 10; n %= 0;", "E0105");
-      ("print 10;", "E0002");
+      ("print 10;", "E0003");
       ("print(10;", "E0002");
-      ("println(10, );", "E0002");
-      ("var x := println(10);", "E0002");
+      ("println(10, , 20);", "E0002");
+      ("var x := println(10);", "E0113");
       ("println(nao_declarada);", "E0102");
       ("if true x = 10;", "E0002");
       ("if (true) var y := 10;", "E0002");

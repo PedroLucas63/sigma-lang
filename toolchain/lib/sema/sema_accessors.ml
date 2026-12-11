@@ -14,8 +14,8 @@ let resolve_field_accessors ~(kind : Ty.user_type_kind) ~(field_name : string) ~
   match accs_opt with
   | None ->
     (match kind with
-     | Ty.KindRecord -> Ok (Some member_vis, None, Some member_vis)
-     | Ty.KindClass | Ty.KindStruct -> Ok (Some member_vis, Some member_vis, None))
+     | Ty.KindRecord | Ty.KindEnum -> Ok (Some member_vis, None, Some member_vis)
+     | Ty.KindClass | Ty.KindStruct | Ty.KindInterface -> Ok (Some member_vis, Some member_vis, None))
   | Some accs ->
     let g = ref None in
     let s = ref None in
@@ -69,9 +69,12 @@ let rec expr_mutates_this (e : Typed_ast.expr) : bool =
   | Typed_ast.TExprIncDec (_, lv) -> lval_mutates_this lv
   | Typed_ast.TExprCall { callee; args; _ } ->
     expr_mutates_this callee || List.exists (fun (a : Typed_ast.typed_call_arg) -> expr_mutates_this a.tca_expr) args
-  | Typed_ast.TExprUnary (_, s) | Typed_ast.TExprField (s, _, _) -> expr_mutates_this s
-  | Typed_ast.TExprBinary (_, a, b) | Typed_ast.TExprIndex (a, b) -> expr_mutates_this a || expr_mutates_this b
-  | Typed_ast.TExprChainCmp (a, _, b, _, c) -> expr_mutates_this a || expr_mutates_this b || expr_mutates_this c
+  | Typed_ast.TExprUnary (_, s) | Typed_ast.TExprField (s, _, _)
+  | Typed_ast.TExprIs { tis_expr = s; _ } | Typed_ast.TExprCast { tcast_expr = s; _ } -> expr_mutates_this s
+  | Typed_ast.TExprBinary (_, a, b) | Typed_ast.TExprIndex (a, b) | Typed_ast.TExprSeq (a, b) -> expr_mutates_this a || expr_mutates_this b
+  | Typed_ast.TExprChainCmp (a, _, b, _, c)
+  | Typed_ast.TExprTernary (a, b, c) ->
+    expr_mutates_this a || expr_mutates_this b || expr_mutates_this c
   | Typed_ast.TExprTuple items | Typed_ast.TExprArray items ->
     List.exists (function Typed_ast.TItemExpr x | Typed_ast.TItemSpread x -> expr_mutates_this x) items
   | Typed_ast.TExprStructInit { tsi_args; _ } -> List.exists expr_mutates_this tsi_args
@@ -80,7 +83,7 @@ let rec expr_mutates_this (e : Typed_ast.expr) : bool =
   | _ -> false
 
 and lval_mutates_this = function
-  | Typed_ast.TLValField (base, _, _) ->
+  | Typed_ast.TLValField (base, _, _) | Typed_ast.TLValIfaceProp (base, _, _) ->
     (match base.desc with Typed_ast.TExprIdent "this" -> true | _ -> lval_mutates_this_expr base)
   | Typed_ast.TLValIndex (base, _) -> lval_mutates_this_expr base
   | Typed_ast.TLValIdent _ -> false
@@ -135,3 +138,17 @@ let err_missing_new ~span (info : user_type_info) : ('a, Diagnostic.t) result =
   Error
     (Diagnostic.error ~hint:(Printf.sprintf "use '%s' to create an instance" usage) ~code:"E0122" ~span
        (Printf.sprintf "missing 'new' keyword when instantiating '%s'" info.ut_name))
+
+let check_struct_init _hooks _env ~span (type_name : string) (_args : Ast.call_arg list)
+    : (Typed_ast.expr, Diagnostic.t) result =
+  match Hashtbl.find_opt user_types type_name with
+  | None -> Error (Diagnostic.error ~code:"E0101" ~span (Printf.sprintf "unknown type '%s'" type_name))
+  | Some info -> err_missing_new ~span info
+
+let check_record_ctor _hooks (env : env) ~span (type_name : string) (_args : Ast.call_arg list)
+    : (Typed_ast.expr, Diagnostic.t) result option =
+  if Hashtbl.mem env type_name then None
+  else
+    match Hashtbl.find_opt user_types type_name with
+    | None -> None
+    | Some info -> Some (err_missing_new ~span info)

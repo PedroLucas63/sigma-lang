@@ -40,43 +40,43 @@ assert("${txt:-^9}", "--Sigma--", "String centralizada com fill '-'");
 assert("${txt:.3}", "Sig", "Truncamento de string com .prec");
 assert("${txt:>6.3}", "   Sig", "Truncamento de string combinado com largura e alinhamento");
 
-# 2. Leitura estática sem prompt via input(...)
-var s_line : string = input();
-assert(s_line, "Linha de teste Sigma", "input() lê linha inteira como string");
+# 2. Leitura estática sem prompt via read_line() e input(out ...)
+var s_line : string = read_line();
+assert(s_line, "Linha de teste Sigma", "read_line() lê linha inteira como string");
 
-var n_in := input(int);
-assert(n_in, 42, "input(int) lê e converte int");
+input(out var n_in: int);
+assert(n_in, 42, "input(out var n: int) lê e converte int");
 
-var (f_in, i_in) := input(float, int);
-assert(f_in, 3.5f, "input(float, int) elemento 0");
-assert(i_in, 100, "input(float, int) elemento 1");
+input(out var f_in: float, out var i_in: int);
+assert(f_in, 3.5f, "input(out float, out int) elemento 0");
+assert(i_in, 100, "input(out float, out int) elemento 1");
 
-var (c1, c2, c3, d_ver) := input("${int}.${int}.${int}-${int}");
+input("{}.{}.{}-{}", out var c1: int, out var c2: int, out var c3: int, out var d_ver: int);
 assert((c1, c2, c3, d_ver), (123, 456, 789, 7), "input com máscara estruturada de CPF");
 
-var only_id := input("id=${int}");
-assert(only_id, 99, "input com máscara de 1 placeholder retorna escalar T");
+input("id={}", out var only_id: int);
+assert(only_id, 99, "input com máscara de 1 placeholder");
 
 # 3. Leitura estática com prompt obrigatório via prompt(<msg>, ...)
-var p_name := prompt("Nome: ");
-assert(p_name, "Pedro", "prompt(msg) retorna string lida");
+prompt("Nome: ", out var p_name: string);
+assert(p_name, "Pedro", "prompt(msg, out var s: string) retorna string lida");
 
-var p_val := prompt("Preço: ", decimal);
-assert(p_val, 15.75m, "prompt(msg, decimal) retorna decimal");
+prompt("Preço: ", out var p_val: decimal);
+assert(p_val, 15.75m, "prompt(msg, out var v: decimal) retorna decimal");
 
-var (a, b, c) := prompt("Tripla: ", int, int, int);
-assert(a + b + c, 60, "prompt(msg, int, int, int) retorna tupla (int, int, int)");
+prompt("Tripla: ", out var a: int, out var b: int, out var c: int);
+assert(a + b + c, 60, "prompt(msg, out int, out int, out int)");
 
-var (ano, mes, dia) := prompt("Data: ", "${int}-${int}-${int}");
-assert((ano, mes, dia), (2026, 10, 29), "prompt com máscara de data retorna tupla");
+prompt("Data: ", "{}-{}-{}", out var ano: int, out var mes: int, out var dia: int);
+assert((ano, mes, dia), (2026, 10, 29), "prompt com máscara de data");
 
 # 4. Testes negativos de sintaxe e semântica (assert_error)
-assert_error("E0002", "var s := input(\"Digite: \");", "input com string sem máscara deve sugerir prompt");
-assert_error("E0002", "var s := prompt();", "prompt() sem argumentos é inválido");
-assert_error("E0104", "var x := prompt(int);", "prompt(int) sem mensagem de texto inicial é inválido");
-assert_error("E0104", "var s := prompt(123, int);", "prompt com mensagem não-string é inválido");
-assert_error("E0101", "var x := input(numero);", "input com tipo inexistente emite E0101");
-assert_error("E0002", "var x := input(\"\${int}\${int}\");", "placeholders adjacentes sem delimitador em máscara");
+assert_error("E0110", "input(\"Digite: \");", "input com string sem out deve falhar com E0110");
+assert_error("E0110", "prompt();", "prompt() sem argumentos é inválido");
+assert_error("E0102", "prompt(int);", "prompt(int) sem mensagem de texto inicial é inválido");
+assert_error("E0104", "prompt(123, out var x: int);", "prompt com mensagem não-string é inválido");
+assert_error("E0101", "input(out var x: numero);", "input com tipo inexistente emite E0101");
+assert_error("E0108", "input(\"{}{}\", out var x: int, out var y: int);", "placeholders adjacentes sem delimitador em máscara");
 assert_error("E0002", "var s := \"\${10:abc}\";", "especificador de formatação malformado emite E0002");
 assert_error("E0104", "var s := \"\${10:.2}\";", "precisão .N em int emite E0104");
 assert_error("E0104", "var s := \"\${true:+5}\";", "flag '+' em bool emite E0104");

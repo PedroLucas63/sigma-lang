@@ -5,10 +5,11 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
   match e.desc with
   | Typed_ast.TExprIdent id -> Hashtbl.replace used id ()
   | Typed_ast.TExprUnary (_, sub) -> collect_used_expr used sub
-  | Typed_ast.TExprBinary (_, l, r) ->
+  | Typed_ast.TExprBinary (_, l, r) | Typed_ast.TExprSeq (l, r) ->
     collect_used_expr used l;
     collect_used_expr used r
-  | Typed_ast.TExprChainCmp (a, _, b, _, c) ->
+  | Typed_ast.TExprChainCmp (a, _, b, _, c)
+  | Typed_ast.TExprTernary (a, b, c) ->
     collect_used_expr used a;
     collect_used_expr used b;
     collect_used_expr used c
@@ -18,7 +19,7 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
      | Typed_ast.TLValIndex (arr, idx) ->
        collect_used_expr used arr;
        collect_used_expr used idx
-     | Typed_ast.TLValField (obj, _, _) -> collect_used_expr used obj);
+     | Typed_ast.TLValField (obj, _, _) | Typed_ast.TLValIfaceProp (obj, _, _) -> collect_used_expr used obj);
     collect_used_expr used r
   | Typed_ast.TExprIncDec (_, lval) ->
     (match lval with
@@ -26,7 +27,14 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
      | Typed_ast.TLValIndex (arr, idx) ->
        collect_used_expr used arr;
        collect_used_expr used idx
-     | Typed_ast.TLValField (obj, _, _) -> collect_used_expr used obj)
+     | Typed_ast.TLValField (obj, _, _) | Typed_ast.TLValIfaceProp (obj, _, _) -> collect_used_expr used obj)
+  | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
+    collect_used_expr used tic_recv;
+    List.iter (fun (arg : Typed_ast.typed_call_arg) -> collect_used_expr used arg.tca_expr) tic_args
+  | Typed_ast.TExprIfaceGetProp { tig_recv; _ } ->
+    collect_used_expr used tig_recv
+  | Typed_ast.TExprIs { tis_expr; _ } | Typed_ast.TExprCast { tcast_expr = tis_expr; _ } ->
+    collect_used_expr used tis_expr
   | Typed_ast.TExprCall { callee; args; _ } ->
     collect_used_expr used callee;
     List.iter (fun (arg : Typed_ast.typed_call_arg) -> collect_used_expr used arg.tca_expr) args
@@ -51,7 +59,6 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
         | Typed_ast.TInterpLit _ -> ()
         | Typed_ast.TInterpExpr (sub, _) -> collect_used_expr used sub)
       parts
-  | Typed_ast.TExprInput { prompt; _ } -> Option.iter (collect_used_expr used) prompt
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.iter (fun (a : Typed_ast.typed_call_arg) -> collect_used_expr used a.tca_expr) args
   | Typed_ast.TExprInt _ | Typed_ast.TExprFloat _ | Typed_ast.TExprDouble _
@@ -109,7 +116,6 @@ let rec collect_used_stmt
            Option.iter (fun n -> Hashtbl.replace declared n ()) b.name)
          bindings);
     collect_used_stmt declared used body
-  | Typed_ast.TStmtPrint { args; _ } -> List.iter (collect_used_expr used) args
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     collect_used_expr used actual;
     collect_used_expr used expected;
@@ -126,7 +132,7 @@ let rec collect_used_stmt
         | Typed_ast.TTargetLVal (Typed_ast.TLValIndex (a, i), _) ->
           collect_used_expr used a;
           collect_used_expr used i
-        | Typed_ast.TTargetLVal (Typed_ast.TLValField (o, _, _), _) ->
+        | Typed_ast.TTargetLVal ((Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _)), _) ->
           collect_used_expr used o)
       tma_targets
   | Typed_ast.TStmtBreak _ | Typed_ast.TStmtContinue _ | Typed_ast.TStmtExtern _ -> ()

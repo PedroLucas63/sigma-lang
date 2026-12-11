@@ -33,16 +33,23 @@ let check_call hooks (env : env) (e : Ast.expr) (tcallee : Typed_ast.expr)
     : (Typed_ast.expr, Diagnostic.t) result =
   let n = List.length ptys in
   let ptys_a = Array.of_list ptys in
-  let names_opt =
+  let names_opt, defaults_opt =
     match callee.desc with
     | Ast.ExprIdent name ->
-      (match Hashtbl.find_opt var_param_names name with
-       | Some pnames -> Some pnames
-       | None ->
-         (match Hashtbl.find_opt env name with
-          | Some info -> Hashtbl.find_opt fun_param_names info.decl_span
-          | None -> None))
-    | _ -> Hashtbl.find_opt expr_param_names callee.span
+      let pnames =
+        match Hashtbl.find_opt var_param_names name with
+        | Some ps -> Some ps
+        | None -> Option.bind (Hashtbl.find_opt env name) (fun info -> Hashtbl.find_opt fun_param_names info.decl_span)
+      in
+      let defs =
+        match Hashtbl.find_opt var_param_defaults name with
+        | Some ds -> Some ds
+        | None -> Option.bind (Hashtbl.find_opt env name) (fun info -> Hashtbl.find_opt fun_param_defaults info.decl_span)
+      in
+      (pnames, defs)
+    | _ ->
+      (Hashtbl.find_opt expr_param_names callee.span,
+       Hashtbl.find_opt expr_param_defaults callee.span)
   in
   let used = Array.make (max n 1) false in
   let next_pos = ref 0 in
@@ -230,13 +237,36 @@ let check_call hooks (env : env) (e : Ast.expr) (tcallee : Typed_ast.expr)
   match loop [] args with
   | Error err -> Error err
   | Ok targs ->
-    let remaining = List.filteri (fun i _ -> not used.(i)) ptys in
-    let remaining_names =
-      match names_opt with
-      | Some names when List.length names = n -> Some (List.filteri (fun i _ -> not used.(i)) names)
-      | _ -> None
+    let unused_indices = List.filter (fun i -> not used.(i)) (List.init n Fun.id) in
+    let defs = match defaults_opt with Some ds -> ds | None -> [] in
+    let all_have_defaults =
+      unused_indices <> [] && List.for_all (fun i -> List.mem_assoc i defs) unused_indices
+    in
+    let targs, remaining, remaining_names, remaining_defs =
+      if all_have_defaults then
+        let filled =
+          List.map
+            (fun i ->
+              { Typed_ast.tca_idx = i; tca_mode = Ty.ParamVal; tca_is_out_var = false;
+                tca_is_this = false; tca_expr = List.assoc i defs })
+            unused_indices
+        in
+        (targs @ filled, [], None, [])
+      else
+        let rem = List.filteri (fun i _ -> not used.(i)) ptys in
+        let rem_names =
+          match names_opt with
+          | Some names when List.length names = n -> Some (List.filteri (fun i _ -> not used.(i)) names)
+          | _ -> None
+        in
+        let rem_defs =
+          List.mapi (fun new_i old_i -> Option.map (fun d -> (new_i, d)) (List.assoc_opt old_i defs)) unused_indices
+          |> List.filter_map Fun.id
+        in
+        (targs, rem, rem_names, rem_defs)
     in
     Option.iter (Hashtbl.replace expr_param_names e.span) remaining_names;
+    if remaining_defs <> [] then Hashtbl.replace expr_param_defaults e.span remaining_defs;
     let full = remaining = [] in
     let ty = if full then ret else Ty.Fun (remaining, ret) in
     Ok { Typed_ast.desc = Typed_ast.TExprCall { callee = tcallee; args = targs; full }; ty; span = e.span }

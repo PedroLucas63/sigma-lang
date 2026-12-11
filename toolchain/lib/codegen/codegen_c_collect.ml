@@ -5,20 +5,27 @@ let rec collect_inner_captures_expr (e : Typed_ast.expr) : string list =
   | Typed_ast.TExprLambda inner_fd ->
     List.map fst inner_fd.tf_captures @ List.concat_map collect_inner_captures inner_fd.tf_body
   | Typed_ast.TExprUnary (_, sub) -> collect_inner_captures_expr sub
-  | Typed_ast.TExprBinary (_, lhs, rhs) -> collect_inner_captures_expr lhs @ collect_inner_captures_expr rhs
-  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3) ->
+  | Typed_ast.TExprBinary (_, lhs, rhs) | Typed_ast.TExprSeq (lhs, rhs) -> collect_inner_captures_expr lhs @ collect_inner_captures_expr rhs
+  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)
+  | Typed_ast.TExprTernary (e1, e2, e3) ->
     collect_inner_captures_expr e1 @ collect_inner_captures_expr e2 @ collect_inner_captures_expr e3
   | Typed_ast.TExprAssign (lval, _, rhs) ->
     (match lval with
      | Typed_ast.TLValIdent _ -> []
      | Typed_ast.TLValIndex (a, i) -> collect_inner_captures_expr a @ collect_inner_captures_expr i
-     | Typed_ast.TLValField (o, _, _) -> collect_inner_captures_expr o)
+     | Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _) -> collect_inner_captures_expr o)
     @ collect_inner_captures_expr rhs
   | Typed_ast.TExprIncDec (_, lval) ->
     (match lval with
      | Typed_ast.TLValIdent _ -> []
      | Typed_ast.TLValIndex (a, i) -> collect_inner_captures_expr a @ collect_inner_captures_expr i
-     | Typed_ast.TLValField (o, _, _) -> collect_inner_captures_expr o)
+     | Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _) -> collect_inner_captures_expr o)
+  | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
+    collect_inner_captures_expr tic_recv
+    @ List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_inner_captures_expr a.tca_expr) tic_args
+  | Typed_ast.TExprIfaceGetProp { tig_recv; _ }
+  | Typed_ast.TExprIs { tis_expr = tig_recv; _ }
+  | Typed_ast.TExprCast { tcast_expr = tig_recv; _ } -> collect_inner_captures_expr tig_recv
   | Typed_ast.TExprCall { callee; args; _ } ->
     collect_inner_captures_expr callee
     @ List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_inner_captures_expr a.tca_expr) args
@@ -31,7 +38,6 @@ let rec collect_inner_captures_expr (e : Typed_ast.expr) : string list =
     collect_inner_captures_expr nwi_ctor @ List.concat_map (fun (_, e) -> collect_inner_captures_expr e) nwi_inits
   | Typed_ast.TExprInterp parts ->
     List.concat_map (function Typed_ast.TInterpLit _ -> [] | Typed_ast.TInterpExpr (sub, _) -> collect_inner_captures_expr sub) parts
-  | Typed_ast.TExprInput { prompt = Some p; _ } -> collect_inner_captures_expr p
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_inner_captures_expr a.tca_expr) args
   | _ -> []
@@ -54,7 +60,6 @@ and collect_inner_captures (s : Typed_ast.stmt) : string list =
      | Typed_ast.TForInitExpr e -> collect_inner_captures_expr e)
     @ collect_inner_captures_expr cond @ collect_inner_captures_expr step @ collect_inner_captures body
   | Typed_ast.TStmtForeach { collection; body; _ } -> collect_inner_captures_expr collection @ collect_inner_captures body
-  | Typed_ast.TStmtPrint { args; _ } -> List.concat_map collect_inner_captures_expr args
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     collect_inner_captures_expr actual @ collect_inner_captures_expr expected
     @ (match message with Some m -> collect_inner_captures_expr m | None -> [])
@@ -68,7 +73,7 @@ and collect_inner_captures (s : Typed_ast.stmt) : string list =
           | Typed_ast.TTargetDiscard | Typed_ast.TTargetLVal (Typed_ast.TLValIdent _, _) -> []
           | Typed_ast.TTargetLVal (Typed_ast.TLValIndex (a, i), _) ->
             collect_inner_captures_expr a @ collect_inner_captures_expr i
-          | Typed_ast.TTargetLVal (Typed_ast.TLValField (o, _, _), _) ->
+          | Typed_ast.TTargetLVal ((Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _)), _) ->
             collect_inner_captures_expr o)
         tma_targets
   | _ -> []
@@ -86,20 +91,32 @@ let rec collect_out_vars_expr (e : Typed_ast.expr) : (string * Ty.t) list =
         here @ collect_out_vars_expr a.tca_expr)
       args
   | Typed_ast.TExprUnary (_, sub) -> collect_out_vars_expr sub
-  | Typed_ast.TExprBinary (_, lhs, rhs) -> collect_out_vars_expr lhs @ collect_out_vars_expr rhs
-  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3) ->
+  | Typed_ast.TExprBinary (_, lhs, rhs) | Typed_ast.TExprSeq (lhs, rhs) -> collect_out_vars_expr lhs @ collect_out_vars_expr rhs
+  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)
+  | Typed_ast.TExprTernary (e1, e2, e3) ->
     collect_out_vars_expr e1 @ collect_out_vars_expr e2 @ collect_out_vars_expr e3
   | Typed_ast.TExprAssign (_, _, rhs) -> collect_out_vars_expr rhs
   | Typed_ast.TExprTuple items | Typed_ast.TExprArray items ->
     List.concat_map (function Typed_ast.TItemExpr sub | Typed_ast.TItemSpread sub -> collect_out_vars_expr sub) items
   | Typed_ast.TExprIndex (b, i) -> collect_out_vars_expr b @ collect_out_vars_expr i
-  | Typed_ast.TExprField (o, _, _) -> collect_out_vars_expr o
+  | Typed_ast.TExprField (o, _, _) | Typed_ast.TExprIfaceGetProp { tig_recv = o; _ }
+  | Typed_ast.TExprIs { tis_expr = o; _ } | Typed_ast.TExprCast { tcast_expr = o; _ } -> collect_out_vars_expr o
+  | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
+    collect_out_vars_expr tic_recv
+    @ List.concat_map
+        (fun (a : Typed_ast.typed_call_arg) ->
+          let own =
+            if a.tca_is_out_var then
+              match a.tca_expr.desc with Typed_ast.TExprIdent vname -> [ (vname, a.tca_expr.ty) ] | _ -> []
+            else []
+          in
+          own @ collect_out_vars_expr a.tca_expr)
+        tic_args
   | Typed_ast.TExprStructInit { tsi_args; _ } -> List.concat_map collect_out_vars_expr tsi_args
   | Typed_ast.TExprNewWithInits { nwi_ctor; nwi_inits } ->
     collect_out_vars_expr nwi_ctor @ List.concat_map (fun (_, e) -> collect_out_vars_expr e) nwi_inits
   | Typed_ast.TExprInterp parts ->
     List.concat_map (function Typed_ast.TInterpLit _ -> [] | Typed_ast.TInterpExpr (sub, _) -> collect_out_vars_expr sub) parts
-  | Typed_ast.TExprInput { prompt = Some p; _ } -> collect_out_vars_expr p
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.concat_map
       (fun (a : Typed_ast.typed_call_arg) ->
@@ -127,7 +144,6 @@ let rec collect_out_vars_stmt (s : Typed_ast.stmt) : (string * Ty.t) list =
     (match init with Typed_ast.TForInitExpr e -> collect_out_vars_expr e | _ -> [])
     @ collect_out_vars_expr cond @ collect_out_vars_expr step @ collect_out_vars_stmt body
   | Typed_ast.TStmtForeach { collection; body; _ } -> collect_out_vars_expr collection @ collect_out_vars_stmt body
-  | Typed_ast.TStmtPrint { args; _ } -> List.concat_map collect_out_vars_expr args
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     collect_out_vars_expr actual @ collect_out_vars_expr expected
     @ (match message with Some m -> collect_out_vars_expr m | None -> [])
@@ -141,7 +157,7 @@ let rec collect_out_vars_stmt (s : Typed_ast.stmt) : (string * Ty.t) list =
           | Typed_ast.TTargetDiscard | Typed_ast.TTargetLVal (Typed_ast.TLValIdent _, _) -> []
           | Typed_ast.TTargetLVal (Typed_ast.TLValIndex (a, i), _) ->
             collect_out_vars_expr a @ collect_out_vars_expr i
-          | Typed_ast.TTargetLVal (Typed_ast.TLValField (o, _, _), _) ->
+          | Typed_ast.TTargetLVal ((Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _)), _) ->
             collect_out_vars_expr o)
         tma_targets
   | _ -> []
@@ -179,20 +195,26 @@ let rec collect_all_funs_expr (e : Typed_ast.expr) : Typed_ast.fun_decl list =
   match e.desc with
   | Typed_ast.TExprLambda fd -> fd :: List.concat_map collect_all_funs fd.tf_body
   | Typed_ast.TExprUnary (_, sub) -> collect_all_funs_expr sub
-  | Typed_ast.TExprBinary (_, lhs, rhs) -> collect_all_funs_expr lhs @ collect_all_funs_expr rhs
-  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3) ->
+  | Typed_ast.TExprBinary (_, lhs, rhs) | Typed_ast.TExprSeq (lhs, rhs) -> collect_all_funs_expr lhs @ collect_all_funs_expr rhs
+  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)
+  | Typed_ast.TExprTernary (e1, e2, e3) ->
     collect_all_funs_expr e1 @ collect_all_funs_expr e2 @ collect_all_funs_expr e3
   | Typed_ast.TExprAssign (lval, _, rhs) ->
     (match lval with
      | Typed_ast.TLValIdent _ -> []
      | Typed_ast.TLValIndex (a, i) -> collect_all_funs_expr a @ collect_all_funs_expr i
-     | Typed_ast.TLValField (o, _, _) -> collect_all_funs_expr o)
+     | Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _) -> collect_all_funs_expr o)
     @ collect_all_funs_expr rhs
   | Typed_ast.TExprIncDec (_, lval) ->
     (match lval with
      | Typed_ast.TLValIdent _ -> []
      | Typed_ast.TLValIndex (a, i) -> collect_all_funs_expr a @ collect_all_funs_expr i
-     | Typed_ast.TLValField (o, _, _) -> collect_all_funs_expr o)
+     | Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _) -> collect_all_funs_expr o)
+  | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
+    collect_all_funs_expr tic_recv @ List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_all_funs_expr a.tca_expr) tic_args
+  | Typed_ast.TExprIfaceGetProp { tig_recv; _ }
+  | Typed_ast.TExprIs { tis_expr = tig_recv; _ }
+  | Typed_ast.TExprCast { tcast_expr = tig_recv; _ } -> collect_all_funs_expr tig_recv
   | Typed_ast.TExprCall { callee; args; _ } ->
     collect_all_funs_expr callee @ List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_all_funs_expr a.tca_expr) args
   | Typed_ast.TExprTuple items | Typed_ast.TExprArray items ->
@@ -204,7 +226,6 @@ let rec collect_all_funs_expr (e : Typed_ast.expr) : Typed_ast.fun_decl list =
     collect_all_funs_expr nwi_ctor @ List.concat_map (fun (_, e) -> collect_all_funs_expr e) nwi_inits
   | Typed_ast.TExprInterp parts ->
     List.concat_map (function Typed_ast.TInterpLit _ -> [] | Typed_ast.TInterpExpr (sub, _) -> collect_all_funs_expr sub) parts
-  | Typed_ast.TExprInput { prompt = Some p; _ } -> collect_all_funs_expr p
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.concat_map (fun (a : Typed_ast.typed_call_arg) -> collect_all_funs_expr a.tca_expr) args
   | _ -> []
@@ -228,7 +249,6 @@ and collect_all_funs (s : Typed_ast.stmt) : Typed_ast.fun_decl list =
      | Typed_ast.TForInitExpr e -> collect_all_funs_expr e)
     @ collect_all_funs_expr cond @ collect_all_funs_expr step @ collect_all_funs body
   | Typed_ast.TStmtForeach { collection; body; _ } -> collect_all_funs_expr collection @ collect_all_funs body
-  | Typed_ast.TStmtPrint { args; _ } -> List.concat_map collect_all_funs_expr args
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     collect_all_funs_expr actual @ collect_all_funs_expr expected
     @ (match message with Some m -> collect_all_funs_expr m | None -> [])
@@ -242,7 +262,7 @@ and collect_all_funs (s : Typed_ast.stmt) : Typed_ast.fun_decl list =
           | Typed_ast.TTargetDiscard | Typed_ast.TTargetLVal (Typed_ast.TLValIdent _, _) -> []
           | Typed_ast.TTargetLVal (Typed_ast.TLValIndex (a, i), _) ->
             collect_all_funs_expr a @ collect_all_funs_expr i
-          | Typed_ast.TTargetLVal (Typed_ast.TLValField (o, _, _), _) ->
+          | Typed_ast.TTargetLVal ((Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _)), _) ->
             collect_all_funs_expr o)
         tma_targets
   | _ -> []

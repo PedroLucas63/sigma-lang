@@ -1,0 +1,123 @@
+# Suite 26: Interfaces (interface) em class, struct, record e generics
+
+public interface INomeavel {
+    nome: string { get; }
+}
+
+public interface IForma : INomeavel {
+    cor: string { get; set; }
+    fun area(): double;
+    act escalar(fator: int, out novo_peso: int);
+}
+
+interface ICaixa<T> {
+    fun obter(): T;
+}
+
+class Circulo(r: double) : IForma {
+    private raio: double = r;
+    private _cor: string = "azul";
+    public nome: string { get => "Circulo"; }
+    public cor: string {
+        get => _cor;
+        set { _cor = value; }
+    }
+    public fun area(): double {
+        return 3.0d * raio * raio;
+    }
+    public act escalar(fator: int, out novo_peso: int) {
+        novo_peso = fator * 10;
+    }
+}
+
+struct Retangulo : IForma {
+    public largura: double;
+    public altura: double;
+    public nome: string { get; } = "Retangulo";
+    public cor: string { get; set; } = "verde";
+    public fun area(): double {
+        return largura * altura;
+    }
+    public act escalar(fator: int, out novo_peso: int) {
+        novo_peso = fator * 2;
+    }
+}
+
+record Etiqueta(nome: string, cor: string) : INomeavel {
+    public fun etiqueta(): string {
+        return nome + ":" + cor;
+    }
+}
+
+class CaixaInt(v: int) : ICaixa<int> {
+    private valor: int = v;
+    public fun obter(): int { return valor; }
+}
+
+fun somar_areas(formas: IForma[]): double {
+    var total := 0.0d;
+    foreach (var f in formas) {
+        total += f.area();
+    }
+    return total;
+}
+
+fun ler_nome<T>(item: T): string where T is INomeavel {
+    return item.nome;
+}
+
+fun ler_caixa<T>(c: ICaixa<T>): T {
+    return c.obter();
+}
+
+# 1. Polimorfismo em array, métodos e propriedades (class + struct)
+var c := new Circulo(2.0d);
+var r := new Retangulo { largura = 4.0d, altura = 5.0d };
+var f0: IForma = c;
+var f1: IForma = r;
+var formas: IForma[2] = [f0, f1];
+assert(somar_areas(formas), 32.0d, "soma polimórfica de áreas via interface");
+
+assert(f0.nome, "Circulo", "leitura de propriedade computed via interface");
+assert(f0.cor, "azul", "leitura de propriedade com custom getter via interface");
+f0.cor = "vermelho";
+assert(f0.cor, "vermelho", "escrita de propriedade com custom setter via interface");
+assert(c.cor, "vermelho", "mutação via interface reflete na class");
+
+f0.escalar(3, out var peso_c: int);
+assert(peso_c, 30, "método de interface com parâmetro out");
+
+f1.cor = "amarelo";
+assert(f1.cor, "amarelo", "escrita de propriedade auto via interface em struct");
+f1.escalar(5, out var peso_r: int);
+assert(peso_r, 10, "método de interface em struct");
+
+# 2. Record implementando interface e restrição genérica `where T is INomeavel`
+var et := new Etiqueta("Tag", "preta");
+assert(ler_nome(c), "Circulo", "where T is INomeavel com class");
+assert(ler_nome(r), "Retangulo", "where T is INomeavel com struct");
+assert(ler_nome(et), "Tag", "where T is INomeavel com record");
+
+# 3. Interface genérica
+var cx := new CaixaInt(99);
+assert(ler_caixa<int>(cx), 99, "interface genérica ICaixa<int>");
+
+# 4. Igualdade == / != em variáveis de interface
+var f0_alias: IForma = c;
+assert(f0 == f0_alias, true, "igualdade de interface para mesma instância de class");
+assert(f0 != f1, true, "diferença entre instâncias distintas na interface");
+
+var n1: INomeavel = new Etiqueta("A", "1");
+var n2: INomeavel = new Etiqueta("A", "1");
+assert(n1 == n2, true, "igualdade estrutural de record via interface");
+
+# 5. Diagnósticos estáticos esperados
+assert_error("E0146", "interface I {} var x := new I {};", "Não é permitido instanciar interface com new (E0146)");
+assert_error("E0145", "interface I { fun f(): int; } class C : I {}", "Falta método obrigatório da interface (E0145)");
+assert_error("E0145", "interface I { x: int { get; set; } } class C : I { public x: int { get; } = 1; }", "Falta setter na propriedade (E0145)");
+assert_error("E0145", "interface I { fun f(): int; } class C : I { private fun f(): int { return 1; } }", "Método da interface deve ser public (E0145)");
+assert_error("E0147", "interface A : A {}", "Ciclo de herança em interfaces (E0147)");
+assert_error("E0150", "class Base {} interface I : Base {}", "Interface não pode herdar de class (E0150)");
+assert_error("E0142", "interface I {} act g<T>(x: T) where T is I {} g<int>(1);", "Restrição where T is I não satisfeita (E0142)");
+assert_error("E0125", "interface I { x: int { get; } } act g(i: I) { i.x = 2; }", "Propriedade somente leitura na interface (E0125)");
+assert_error("E0002", "interface I { fun f(): int { return 1; } }", "Método com corpo em interface é inválido (E0002)");

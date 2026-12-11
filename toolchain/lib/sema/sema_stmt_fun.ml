@@ -73,39 +73,54 @@ let check_fun_decl hooks (env : env) (scope_vars : string list ref) (next_loop_i
       Hashtbl.replace Sema_generics.generic_funs fd.fd_name fd;
       Ok { Typed_ast.desc = Typed_ast.TStmtBlock []; span = s_span }
   end else
-  let conflict_errs =
+  let existing_fos = Option.value ~default:[] (Hashtbl.find_opt fun_overloads fd.fd_name) in
+  let is_overload, conflict_errs =
     match find_conflict env fd.fd_name with
-    | None -> []
+    | None -> (false, [])
     | Some prev ->
-      [
-        Diagnostic.error
-          ~hint:(Printf.sprintf "previously declared at %s" (Span.to_string prev.decl_span))
-          ~code:"E0103" ~span:fd.fd_name_span
-          (Printf.sprintf "'%s' is already declared in this scope" fd.fd_name);
-      ]
+      if List.exists (fun fo -> fo.fo_decl_span = prev.decl_span) existing_fos then (true, [])
+      else
+        (false,
+         [
+           Diagnostic.error
+             ~hint:(Printf.sprintf "previously declared at %s" (Span.to_string prev.decl_span))
+             ~code:"E0103" ~span:fd.fd_name_span
+             (Printf.sprintf "'%s' is already declared in this scope" fd.fd_name);
+         ])
   in
   match resolve_fun_signature fd with
   | Error es -> Error (conflict_errs @ es)
   | Ok (params, ret) ->
     if conflict_errs <> [] then Error conflict_errs
-    else begin
-      let fty =
-        Ty.Fun
-          (List.map (fun (tp : Typed_ast.typed_param) -> { Ty.pty = tp.tp_ty; pmode = tp.tp_mode }) params,
-           ret)
-      in
-      Hashtbl.replace env fd.fd_name
-        {
-          ty = fty;
-          decl_span = fd.fd_name_span;
-          is_const = true;
-          const_kind = DeepConst;
-          is_ref_param = false;
-          const_int = None;
-        };
-      scope_vars := fd.fd_name :: !scope_vars;
-      Hashtbl.replace fun_param_names fd.fd_name_span
-        (List.map (fun (tp : Typed_ast.typed_param) -> tp.tp_name) params);
+    else
+      match check_param_defaults hooks env fd.fd_params params with
+      | Error es -> Error es
+      | Ok defaults ->
+        let params_ty = List.map (fun (tp : Typed_ast.typed_param) -> { Ty.pty = tp.tp_ty; pmode = tp.tp_mode }) params in
+        let pnames = List.map (fun (tp : Typed_ast.typed_param) -> tp.tp_name) params in
+        let ov_errs =
+          if not is_overload then []
+          else
+            List.filter_map
+              (fun fo -> Sema_overload.check_pair_conflict ~span:fd.fd_name_span ~name:fd.fd_name (params_ty, defaults) (fo.fo_params, fo.fo_defaults))
+              existing_fos
+        in
+        if ov_errs <> [] then Error ov_errs
+        else begin
+        let emit_name =
+          if is_overload then Printf.sprintf "__sgm_fn_%s__%s" fd.fd_name (Sema_overload.sig_key params_ty)
+          else fd.fd_name
+        in
+        let fo =
+          { fo_name = fd.fd_name; fo_mangled = emit_name; fo_decl_span = fd.fd_name_span;
+            fo_params = params_ty; fo_param_names = pnames; fo_defaults = defaults; fo_ret = ret }
+        in
+        Hashtbl.replace fun_overloads fd.fd_name (if is_overload then existing_fos @ [ fo ] else [ fo ]);
+        let fty = Ty.Fun (params_ty, ret) in
+        Hashtbl.replace env emit_name
+          { ty = fty; decl_span = fd.fd_name_span; is_const = true; const_kind = DeepConst; is_ref_param = false; const_int = None };
+        scope_vars := emit_name :: !scope_vars;
+        register_fun_call_meta fd.fd_name_span pnames defaults;
       let body_env : env = Hashtbl.copy env in
       let outer : (string, unit) Hashtbl.t = Hashtbl.create 16 in
       Hashtbl.iter (fun k _ -> Hashtbl.replace outer k ()) env;
@@ -148,7 +163,7 @@ let check_fun_decl hooks (env : env) (scope_vars : string list ref) (next_loop_i
                 (Printf.sprintf "function '%s' may reach its end without returning a value" fd.fd_name);
             ]
         else
-          match compute_captures env params fd.fd_name tbody with
+          match compute_captures env params emit_name tbody with
           | Error es -> Error es
           | Ok captures ->
             Ok
@@ -156,7 +171,7 @@ let check_fun_decl hooks (env : env) (scope_vars : string list ref) (next_loop_i
                 Typed_ast.desc =
                   Typed_ast.TStmtFunDecl
                     {
-                      Typed_ast.tf_name = fd.fd_name;
+                      Typed_ast.tf_name = emit_name;
                       tf_name_span = fd.fd_name_span;
                       tf_params = params;
                       tf_ret = ret;

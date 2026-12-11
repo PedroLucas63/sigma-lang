@@ -145,8 +145,8 @@ let exec_core_op ~out_buf (st : state) (instr : Ir.instr) : (unit, string) resul
     (match pop_strs count [] st.stack with
      | Some (parts, rest) -> st.stack <- VString (String.concat "" parts) :: rest; Ok ()
      | None -> Error "VM stack underflow or type error on OP_CONCAT_STR")
-  | Ir.OP_INPUT spec ->
-    (match exec_input st spec with Ok v -> st.stack <- v :: st.stack; Ok () | Error m -> Error m)
+  | Ir.OP_INPUT_PACK { ip_has_prompt; ip_has_mask; ip_targets } ->
+    exec_op_input_pack st out_buf ~has_prompt:ip_has_prompt ~has_mask:ip_has_mask ip_targets
   | Ir.OP_JUMP target -> st.ip <- target; Ok ()
   | Ir.OP_JUMP_IF_FALSE target ->
     (match st.stack with VBool cond :: rest -> st.stack <- rest; if not cond then st.ip <- target; Ok () | _ -> Error "VM type error on OP_JUMP_IF_FALSE")
@@ -177,6 +177,14 @@ let exec_core_op ~out_buf (st : state) (instr : Ir.instr) : (unit, string) resul
     st.stack <- VFun { entry; fname; pnames = Array.of_list params; bound = Array.make (List.length params) None; env } :: st.stack;
     Ok ()
   | Ir.OP_CALL idxs -> exec_call st idxs
+  | Ir.OP_REG_TYPE_META { rtm_type; rtm_fields; rtm_methods } ->
+    Vm_iface.reg_type_meta st ~type_name:rtm_type ~fields:rtm_fields ~methods:rtm_methods; Ok ()
+  | Ir.OP_CALL_IFACE (mname, argc) -> Vm_iface.exec_call_iface st pop_n exec_call mname argc
+  | Ir.OP_GET_IFACE_PROP pname -> Vm_iface.exec_get_iface_prop st exec_call pname
+  | Ir.OP_SET_IFACE_PROP pname -> Vm_iface.exec_set_iface_prop st exec_call pname
+  | Ir.OP_REG_SUBTYPE (s, p) -> Vm_iface.reg_subtype st s p; Ok ()
+  | Ir.OP_IS_TYPE t -> Vm_iface.exec_is_type st t
+  | Ir.OP_CAST_TYPE t -> Vm_iface.exec_cast_type st t
   | Ir.OP_CALL_EXTERN { ext_lang; ext_from; ext_symbol; ext_params; ext_ret } ->
     Vm_ffi.exec_call_extern st ~ext_lang ~ext_from ~ext_symbol ~ext_params ~ext_ret
   | Ir.OP_RETURN ->
@@ -204,7 +212,7 @@ let exec_core_op ~out_buf (st : state) (instr : Ir.instr) : (unit, string) resul
   | Ir.OP_PRINT_STR ->
     (match st.stack with VString s :: rest -> st.stack <- rest; emit_output st out_buf s; Ok () | _ -> Error "VM error on OP_PRINT_STR")
   | Ir.OP_PRINT_OBJ ->
-    (match st.stack with ((VTuple _ | VArray _ | VFun _) as v) :: rest -> st.stack <- rest; emit_output st out_buf (value_to_string v); Ok () | _ -> Error "VM error on OP_PRINT_OBJ")
+    (match st.stack with ((VTuple _ | VArray _ | VUser _ | VFun _) as v) :: rest -> st.stack <- rest; emit_output st out_buf (value_to_string v); Ok () | _ -> Error "VM error on OP_PRINT_OBJ")
   | Ir.OP_PRINT_SPACE -> emit_output st out_buf " "; Ok ()
   | Ir.OP_PRINT_NEWLINE -> emit_output st out_buf "\n"; Ok ()
   | Ir.OP_READ_LINE ->

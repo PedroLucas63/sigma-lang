@@ -73,6 +73,8 @@ type type_expr =
   | TypeNamed of string * Span.t
   | TypeGeneric of string * type_expr list * Span.t
   | TypeWildcard of Span.t
+  | TypeWildcardExtends of type_expr * Span.t
+  | TypeWildcardSuper of type_expr * Span.t
   | TypeTuple of type_expr list * Span.t
   | TypeArray of type_expr * int option * Span.t
   | TypeFun of type_expr * (param_mode * type_expr) list * Span.t
@@ -106,11 +108,3 @@ type arg_mode =
       var_span : Span.t;
       var_type : type_expr option;
     }
-
-type fun_param = {
-  param_name : string;
-  param_span : Span.t;
-  param_mode : param_mode;
-  param_type : type_expr;
-  param_variadic : bool;
-}

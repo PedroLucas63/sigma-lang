@@ -19,21 +19,27 @@ type kind =
   | KW_CLASS
   | KW_STRUCT
   | KW_RECORD
+  | KW_INTERFACE
+  | KW_ENUM
   | KW_NEW
   | KW_PUBLIC
   | KW_PROTECTED
   | KW_PRIVATE
   | KW_INTERNAL
   | KW_STATIC
+  | KW_ABSTRACT
+  | KW_SEALED
+  | KW_VIRTUAL
+  | KW_OVERRIDE
+  | KW_OPERATOR
   | KW_THIS
+  | KW_SUPER
+  | KW_IS
+  | KW_EXTENDS
   | KW_IMPORT
   | KW_FROM
   | KW_AS
   | KW_EXTERN
-  | KW_INPUT
-  | KW_PROMPT
-  | KW_PRINT
-  | KW_PRINTLN
   | KW_ASSERT
   | KW_ASSERT_ERROR
   | KW_AND
@@ -125,21 +131,27 @@ let kind_to_string = function
   | KW_CLASS -> "'class'"
   | KW_STRUCT -> "'struct'"
   | KW_RECORD -> "'record'"
+  | KW_INTERFACE
+  | KW_ENUM -> "'interface'"
   | KW_NEW -> "'new'"
   | KW_PUBLIC -> "'public'"
   | KW_PROTECTED -> "'protected'"
   | KW_PRIVATE -> "'private'"
   | KW_INTERNAL -> "'internal'"
   | KW_STATIC -> "'static'"
+  | KW_ABSTRACT -> "'abstract'"
+  | KW_SEALED -> "'sealed'"
+  | KW_VIRTUAL -> "'virtual'"
+  | KW_OVERRIDE -> "'override'"
+  | KW_OPERATOR -> "'operator'"
   | KW_THIS -> "'this'"
+  | KW_SUPER -> "'super'"
+  | KW_IS -> "'is'"
+  | KW_EXTENDS -> "'extends'"
   | KW_IMPORT -> "'import'"
   | KW_FROM -> "'from'"
   | KW_AS -> "'as'"
   | KW_EXTERN -> "'extern'"
-  | KW_INPUT -> "'input'"
-  | KW_PROMPT -> "'prompt'"
-  | KW_PRINT -> "'print'"
-  | KW_PRINTLN -> "'println'"
   | KW_ASSERT -> "'assert'"
   | KW_ASSERT_ERROR -> "'assert_error'"
   | KW_AND -> "'and'"

@@ -205,20 +205,7 @@ let check_var_decl hooks (env : env) (scope_vars : string list ref) (s_span : Sp
               const_int;
             };
           (match v.init with
-           | Some { Ast.desc = Ast.ExprIdent orig_name; _ } ->
-             (match Hashtbl.find_opt var_param_names orig_name with
-              | Some pnames -> Hashtbl.replace var_param_names v.name pnames
-              | None ->
-                (match Hashtbl.find_opt env orig_name with
-                 | Some info ->
-                   (match Hashtbl.find_opt fun_param_names info.decl_span with
-                    | Some pnames -> Hashtbl.replace var_param_names v.name pnames
-                    | None -> ())
-                 | None -> ()))
-           | Some ie ->
-             (match Hashtbl.find_opt expr_param_names ie.span with
-              | Some pnames -> Hashtbl.replace var_param_names v.name pnames
-              | None -> ())
+           | Some ie -> copy_var_call_meta env ~from_expr:ie ~to_name:v.name
            | None -> ());
           scope_vars := v.name :: !scope_vars;
           let tdecl =

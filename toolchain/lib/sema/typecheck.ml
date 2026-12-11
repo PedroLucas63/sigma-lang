@@ -49,6 +49,7 @@ and check_program (prog : Ast.program) : (Typed_ast.program, Diagnostic.t list) 
   root_scope_ref := Some root_scope;
   current_fun := RetNone;
   fn_outer := None;
+  Sema_modules.auto_import_stdlib_io hooks;
   List.iter
     (fun stmt ->
       match hooks.check_stmt env root_scope [] next_loop_id stmt with
@@ -70,7 +71,7 @@ and check_program (prog : Ast.program) : (Typed_ast.program, Diagnostic.t list) 
   Hashtbl.clear lazy_imports; Hashtbl.iter (Hashtbl.replace lazy_imports) saved_lazy;
   Sema_generics.restore saved_gen;
   match List.rev !all_errors with
-  | [] -> Ok (used_mod_stmts @ mono_stmts @ List.rev !tstmts)
+  | [] -> Ok (Sema_nested_types.flatten_top_type_blocks (used_mod_stmts @ mono_stmts @ List.rev !tstmts))
   | errs -> Error errs
 
 type entry_point =
@@ -79,13 +80,14 @@ type entry_point =
   | EntryFunIntNoArgs
   | EntryFunIntArgs
 
-let is_toplevel_decl_only (s : Typed_ast.stmt) : bool =
+let rec is_toplevel_decl_only (s : Typed_ast.stmt) : bool =
   match s.desc with
   | Typed_ast.TStmtTypeDecl _
   | Typed_ast.TStmtFunDecl _
   | Typed_ast.TStmtExtern _
   | Typed_ast.TStmtVarDecl _
   | Typed_ast.TStmtDestruct _ -> true
+  | Typed_ast.TStmtBlock ss -> List.for_all is_toplevel_decl_only ss
   | _ -> false
 
 let detect_entry_point ?entry_name (prog : Typed_ast.program)

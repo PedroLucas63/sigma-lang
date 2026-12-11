@@ -9,9 +9,7 @@ let rec hooks : hooks =
   }
 
 let emit_fun_def (buf : Buffer.t) (fd : Typed_ast.fun_decl) : unit =
-  let c_fn_name =
-    match Hashtbl.find_opt fun_c_names fd.tf_name_span with Some n -> n | None -> "sgm_fn_" ^ fd.tf_name
-  in
+  let c_fn_name = get_fun_c_name fd in
   Buffer.add_string buf
     (Printf.sprintf "static sgm_val_t %s(sgm_val_t *_sgm_args, sgm_fn_t *_sgm_self) {\n  (void)_sgm_args;\n  (void)_sgm_self;\n" c_fn_name);
   Hashtbl.clear current_cells;
@@ -76,9 +74,7 @@ let rec emit_toplevel_stmt (buf : Buffer.t) (indent : string) (s : Typed_ast.stm
           bind.name)
       d.bindings
   | Typed_ast.TStmtFunDecl fd ->
-    let c_fn_name =
-      match Hashtbl.find_opt fun_c_names fd.tf_name_span with Some n -> n | None -> "sgm_fn_" ^ fd.tf_name
-    in
+    let c_fn_name = get_fun_c_name fd in
     let n_caps = List.length fd.tf_captures in
     if n_caps = 0 then
       Buffer.add_string buf
@@ -124,18 +120,27 @@ let emit_c_internal ?(test_mode = false) ?(as_lib = false) ?entry_name (prog : T
   let all_exts = Codegen_c_ffi.collect_externs prog in
   Codegen_c_ffi.emit_extern_decls buf all_exts;
   Hashtbl.clear fun_c_names;
+  Hashtbl.clear fun_c_names_by_name;
   let fn_counter = ref 0 in
   List.iter
     (fun (fd : Typed_ast.fun_decl) ->
       incr fn_counter;
-      Hashtbl.replace fun_c_names fd.tf_name_span (Printf.sprintf "sgm_fn_%s_%d" fd.tf_name !fn_counter))
+      let cname = sanitize_c_ident (Printf.sprintf "sgm_fn_%s_%d" fd.tf_name !fn_counter) in
+      Hashtbl.replace fun_c_names (fd.tf_name, fd.tf_name_span) cname;
+      Hashtbl.replace fun_c_names_by_name fd.tf_name cname)
     all_funs;
   if all_funs <> [] || all_exts <> [] then begin
     List.iter
       (fun (fd : Typed_ast.fun_decl) ->
-        let c_name = Hashtbl.find fun_c_names fd.tf_name_span in
+        let c_name = get_fun_c_name fd in
         Buffer.add_string buf (Printf.sprintf "static sgm_val_t %s(sgm_val_t *_sgm_args, sgm_fn_t *_sgm_self);\n" c_name))
       all_funs;
+    Buffer.add_string buf
+      "static sgm_val_t _sgm_iface_call(sgm_obj_t *self, const char *mname, int argc, sgm_val_t *args);\n\
+       static sgm_val_t _sgm_iface_get_prop(sgm_obj_t *self, const char *pname);\n\
+       static sgm_val_t _sgm_iface_set_prop(sgm_obj_t *self, const char *pname, sgm_val_t val);\n\
+       static bool _sgm_is_subtype(const char *actual, const char *target);\n\
+       static sgm_obj_t *_sgm_cast_obj(sgm_obj_t *obj, const char *target);\n";
     Buffer.add_string buf "\n";
     List.iter
       (fun (name, ty) -> Buffer.add_string buf (Printf.sprintf "static %s %s;\n" (c_type_of_ty ty) (mangle_ident name)))
@@ -143,6 +148,7 @@ let emit_c_internal ?(test_mode = false) ?(as_lib = false) ?entry_name (prog : T
     Buffer.add_string buf "\n";
     List.iter (emit_fun_def buf) all_funs
   end;
+  Codegen_c_iface.emit_iface_dispatchers buf prog;
   if as_lib then begin
     Buffer.add_string buf "__attribute__((constructor)) static void sgm_lib_init(void) {\n";
     Hashtbl.clear current_cells;

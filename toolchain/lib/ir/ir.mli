@@ -4,15 +4,6 @@ open Sigma_common
 open Sigma_syntax
 open Sigma_sema
 
-type input_part =
-  | IrMaskLit of string
-  | IrMaskType of Ty.t
-
-type input_spec =
-  | IrInputLine
-  | IrInputTypes of Ty.t list
-  | IrInputMask of input_part list
-
 type opcode =
   | OP_CONST_I64 of int64
   | OP_CONST_F32 of float
@@ -35,7 +26,11 @@ type opcode =
   | OP_TO_STR
   | OP_FMT_SPEC of Ast.format_spec
   | OP_CONCAT_STR of int
-  | OP_INPUT of input_spec
+  | OP_INPUT_PACK of {
+      ip_has_prompt : bool;
+      ip_has_mask : bool;
+      ip_targets : Ty.t list;
+    }
   | OP_I64_TO_F32
   | OP_I64_TO_F64
   | OP_I64_TO_DEC
@@ -175,6 +170,17 @@ type opcode =
       ext_params : Sigma_sema.Ty.t list;
       ext_ret : Sigma_sema.Ty.t;
     }
+  | OP_REG_TYPE_META of {
+      rtm_type : string;
+      rtm_fields : (string * int * string option * string option) list;
+      rtm_methods : (string * string) list;
+    }
+  | OP_CALL_IFACE of string * int
+  | OP_GET_IFACE_PROP of string
+  | OP_SET_IFACE_PROP of string
+  | OP_REG_SUBTYPE of string * string
+  | OP_IS_TYPE of string
+  | OP_CAST_TYPE of string
   | OP_RETURN
   | OP_RETURN_VOID
   | OP_PRINT_I64

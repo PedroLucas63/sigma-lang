@@ -37,6 +37,13 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
     List.iter (hooks.emit_stmt buf (indent ^ "  ")) stmts;
     Buffer.add_string buf (indent ^ "}\n")
   | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
+    let rec collect_is_binds (e : Typed_ast.expr) =
+      match e.desc with
+      | Typed_ast.TExprIs { tis_bind = Some vn; _ } -> [ vn ]
+      | Typed_ast.TExprBinary (Ast.BinAnd, l, r) -> collect_is_binds l @ collect_is_binds r
+      | _ -> []
+    in
+    List.iter (fun vn -> Buffer.add_string buf (Printf.sprintf "%ssgm_obj_t *%s = NULL;\n" indent (mangle_ident vn))) (collect_is_binds cond);
     Buffer.add_string buf (Printf.sprintf "%sif (%s) {\n" indent (hooks.emit_expr cond));
     hooks.emit_stmt buf (indent ^ "  ") then_branch;
     (match else_branch with
@@ -108,23 +115,6 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
     Buffer.add_string buf (Printf.sprintf "%sgoto _sgm_brk_%d;\n" indent target_loop_id)
   | Typed_ast.TStmtContinue { target_loop_id; _ } ->
     Buffer.add_string buf (Printf.sprintf "%sgoto _sgm_cnt_%d;\n" indent target_loop_id)
-  | Typed_ast.TStmtPrint { newline; args } ->
-    List.iteri
-      (fun i (e : Typed_ast.expr) ->
-        if i > 0 then Buffer.add_string buf (indent ^ "putchar(' ');\n");
-        let c_e = hooks.emit_expr e in
-        match e.ty with
-        | Ty.Int -> Buffer.add_string buf (Printf.sprintf "%sprintf(\"%%\" PRId64, (int64_t)(%s));\n" indent c_e)
-        | Ty.Float -> Buffer.add_string buf (Printf.sprintf "%sprintf(\"%%.6g\", (double)(%s));\n" indent c_e)
-        | Ty.Double -> Buffer.add_string buf (Printf.sprintf "%sprintf(\"%%.15g\", (double)(%s));\n" indent c_e)
-        | Ty.Decimal -> Buffer.add_string buf (Printf.sprintf "%sfputs(sgm_fmt_dec(%s), stdout);\n" indent c_e)
-        | Ty.Bool -> Buffer.add_string buf (Printf.sprintf "%sfputs((%s) ? \"true\" : \"false\", stdout);\n" indent c_e)
-        | Ty.Char | Ty.String -> Buffer.add_string buf (Printf.sprintf "%sfputs(%s, stdout);\n" indent c_e)
-        | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ -> Buffer.add_string buf (Printf.sprintf "%sfputs(sgm_fmt_obj(%s), stdout);\n" indent c_e)
-        | Ty.Fun _ -> Buffer.add_string buf (Printf.sprintf "%s(void)(%s);\n%sfputs(\"<function>\", stdout);\n" indent c_e indent)
-        | Ty.Void -> ())
-      args;
-    if newline then Buffer.add_string buf (indent ^ "putchar('\\n');\n")
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     incr chain_counter;
     let id = !chain_counter in
@@ -161,9 +151,7 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
   | Typed_ast.TStmtMultiAssign { tma_targets; tma_rhs } ->
     Codegen_c_user_types.emit_multi_assign hooks buf indent tma_targets tma_rhs
   | Typed_ast.TStmtFunDecl fd ->
-    let c_fn_name =
-      match Hashtbl.find_opt fun_c_names fd.tf_name_span with Some n -> n | None -> "sgm_fn_" ^ fd.tf_name
-    in
+    let c_fn_name = get_fun_c_name fd in
     let n_caps = List.length fd.tf_captures in
     if n_caps = 0 then
       Buffer.add_string buf

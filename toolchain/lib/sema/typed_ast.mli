@@ -13,19 +13,11 @@ type collection_item =
   | TItemExpr of expr
   | TItemSpread of expr
 
-and mask_part =
-  | TMaskLit of string
-  | TMaskType of Ty.t
-
-and input_mode =
-  | TInputLine
-  | TInputTypes of Ty.t list
-  | TInputMask of mask_part list
-
 and lvalue =
   | TLValIdent of string
   | TLValIndex of expr * expr
   | TLValField of expr * string * int
+  | TLValIfaceProp of expr * string * string
 
 and multi_target =
   | TTargetDiscard
@@ -62,6 +54,11 @@ and intrinsic_kind =
   | IntrTryParseDecimal
   | IntrTryParseBool
   | IntrTryParseChar
+  | IntrPrintPack of bool
+  | IntrInput of {
+      has_prompt : bool;
+      has_mask : bool;
+    }
 
 and expr_desc =
   | TExprInt of int64
@@ -96,13 +93,31 @@ and expr_desc =
   | TExprUnary of Ast.unop * expr
   | TExprBinary of Ast.binop * expr * expr
   | TExprChainCmp of expr * Ast.binop * expr * Ast.binop * expr
+  | TExprTernary of expr * expr * expr
+  | TExprSeq of expr * expr
   | TExprAssign of lvalue * Ast.assign_op * expr
   | TExprIncDec of Ast.incdec_op * lvalue
-  | TExprInput of {
-      prompt : expr option;
-      mode : input_mode;
-    }
   | TExprIntrinsic of intrinsic_kind * typed_call_arg list
+  | TExprIfaceCall of {
+      tic_recv : expr;
+      tic_iface : string;
+      tic_method : string;
+      tic_args : typed_call_arg list;
+    }
+  | TExprIs of {
+      tis_expr : expr;
+      tis_target : string;
+      tis_bind : string option;
+    }
+  | TExprCast of {
+      tcast_expr : expr;
+      tcast_target : string;
+    }
+  | TExprIfaceGetProp of {
+      tig_recv : expr;
+      tig_iface : string;
+      tig_prop : string;
+    }
 
 and interp_part =
   | TInterpLit of string
@@ -194,10 +209,6 @@ and stmt_desc =
       target_loop_id : int;
       label : string option;
     }
-  | TStmtPrint of {
-      newline : bool;
-      args : expr list;
-    }
   | TStmtAssert of {
       actual : expr;
       expected : expr;
@@ -239,8 +250,11 @@ and user_type_decl = {
   tud_kind : Ty.user_type_kind;
   tud_name : string;
   tud_span : Span.t;
+  tud_parent : string option;
+  tud_implements : string list;
   tud_fields : user_field_decl list;
   tud_methods : fun_decl list;
+  tud_vtable : (string * string) list;
 }
 
 and stmt = {

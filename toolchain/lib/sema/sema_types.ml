@@ -19,8 +19,11 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
     (match Ty.of_string ty_name with
      | Some ty -> Ok ty
      | None ->
-       (match Hashtbl.find_opt Sema_env.user_types ty_name with
-        | Some info -> Ok (Ty.User (info.ut_kind, info.ut_name))
+       (match Sema_nested_types.lookup_user_type ty_name with
+        | Some info ->
+          (match Sema_nested_types.check_type_access ~span:ty_span info with
+           | Error e -> Error e
+           | Ok () -> Ok (Ty.User (info.ut_kind, info.ut_name)))
         | None when ty_name = "void" ->
           Error
             (Diagnostic.error
@@ -33,16 +36,33 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
                ~hint:"supported types: 'int', 'float', 'double', 'decimal', 'bool', 'char', 'string', user types, tuples '(T1, T2)', or arrays 'T[N]'"
                ~code:"E0101" ~span:ty_span
                (Printf.sprintf "unknown or unsupported type '%s'" ty_name))))
-  | Ast.TypeWildcard sp ->
+  | Ast.TypeWildcard sp | Ast.TypeWildcardExtends (_, sp) | Ast.TypeWildcardSuper (_, sp) ->
     Error (Diagnostic.error ~code:"E0143" ~span:sp "wildcard '?' can only be used inside generic type arguments, e.g. 'Caixa<?>'")
   | Ast.TypeGeneric (ty_name, arg_tes, ty_span) ->
-    (match Hashtbl.find_opt Sema_generics.generic_types ty_name with
+    (match Sema_nested_types.lookup_generic_type ty_name with
      | None ->
        Error (Diagnostic.error ~code:"E0101" ~span:ty_span (Printf.sprintf "unknown generic type '%s'" ty_name))
      | Some td ->
-       if List.exists (function Ast.TypeWildcard _ -> true | _ -> false) arg_tes then
-         let kind = match td.td_kind with Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord in
-         Ok (Ty.WildcardUser (kind, ty_name))
+       let effective_name = td.Ast.td_name in
+       let kind = match td.td_kind with Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface | Ast.KindEnum -> Ty.KindEnum in
+       let has_wc = List.exists (function Ast.TypeWildcard _ | Ast.TypeWildcardExtends _ | Ast.TypeWildcardSuper _ -> true | _ -> false) arg_tes in
+       if has_wc then
+         match arg_tes with
+         | [ Ast.TypeWildcardExtends (bte, _) ] ->
+           (match resolve_type_expr bte None with
+            | Error e -> Error e
+            | Ok (Ty.User (_, bname)) ->
+              let key = effective_name ^ "?ext?" ^ bname in
+              Ok (Ty.WildcardUser (kind, key))
+            | Ok _ -> Ok (Ty.WildcardUser (kind, effective_name)))
+         | [ Ast.TypeWildcardSuper (ste, _) ] ->
+           (match resolve_type_expr ste None with
+            | Error e -> Error e
+            | Ok (Ty.User (_, sname)) ->
+              let key = effective_name ^ "?sup?" ^ sname in
+              Ok (Ty.WildcardUser (kind, key))
+            | Ok _ -> Ok (Ty.WildcardUser (kind, effective_name)))
+         | _ -> Ok (Ty.WildcardUser (kind, effective_name))
        else
          let rec res_args acc = function
            | [] -> Ok (List.rev acc)
@@ -53,7 +73,7 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
          in
          (match res_args [] arg_tes with
           | Error e -> Error e
-          | Ok arg_tys -> !Sema_generics.instantiate_type_hook ty_span ty_name arg_tys))
+          | Ok arg_tys -> !Sema_generics.instantiate_type_hook ty_span effective_name arg_tys))
   | Ast.TypeFun (ret_te, param_tes, _) ->
     let ret_res =
       match ret_te with
@@ -226,3 +246,46 @@ let resolve_fun_signature (fd : Ast.fun_decl)
   match List.rev !errs, ret with
   | [], Some r -> Ok (params, r)
   | es, _ -> Error es
+
+let check_param_defaults hooks (env : Sema_env.env)
+    (ast_params : Ast.fun_param list) (typed_params : Typed_ast.typed_param list)
+    : ((int * Typed_ast.expr) list, Diagnostic.t list) result =
+  let errs = ref [] in
+  let defs = ref [] in
+  List.iteri
+    (fun i ((ap : Ast.fun_param), (tp : Typed_ast.typed_param)) ->
+      match ap.param_default with
+      | None -> ()
+      | Some def_e ->
+        (match hooks.Sema_env.check_expr env def_e with
+         | Error err -> errs := err :: !errs
+         | Ok tdef ->
+           if not (Ty.is_compatible ~expected:tp.tp_ty ~actual:tdef.ty) then
+             errs :=
+               Diagnostic.error ~code:"E0104" ~span:tdef.span
+                 (Printf.sprintf "type mismatch in default value for parameter '%s': expected '%s', found '%s'"
+                    tp.tp_name (Ty.to_string tp.tp_ty) (Ty.to_string tdef.ty))
+               :: !errs
+           else defs := (i, tdef) :: !defs))
+    (List.combine ast_params typed_params);
+  match List.rev !errs with [] -> Ok (List.rev !defs) | es -> Error es
+
+let resolve_method_defaults hooks (env : Sema_env.env) (type_name : string)
+    (methods : Ast.method_decl list) (umethods : Sema_env.user_method list)
+    : Sema_env.user_method list * Diagnostic.t list =
+  let errs = ref [] in
+  let updated =
+    List.map2
+      (fun (m : Ast.method_decl) (um : Sema_env.user_method) ->
+        match resolve_fun_params m.md_fun.fd_params with
+        | Error es -> errs := List.rev_append es !errs; um
+        | Ok params ->
+          (match check_param_defaults hooks env m.md_fun.fd_params params with
+           | Error es -> errs := List.rev_append es !errs; um
+           | Ok defs -> { um with Sema_env.um_defaults = defs }))
+      methods umethods
+  in
+  (match Hashtbl.find_opt Sema_env.user_types type_name with
+   | Some info -> Hashtbl.replace Sema_env.user_types type_name { info with ut_methods = updated }
+   | None -> ());
+  (updated, List.rev !errs)

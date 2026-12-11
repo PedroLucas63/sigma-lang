@@ -67,8 +67,9 @@ let check_generic_method_call hooks (env : env) (call_expr : Ast.expr) (base : A
     (mname : string) (explicit_targs : Ast.type_expr list option) (args : Ast.call_arg list)
     : (Typed_ast.expr, Diagnostic.t) result option =
   let owner_opt =
-    match base.desc with
-    | Ast.ExprIdent id when Hashtbl.mem user_types id -> Some id
+    match Sema_nested_types.type_path_of_expr env base with
+    | Some id when Option.is_some (Sema_nested_types.lookup_user_type id) ->
+      Option.map (fun (info : user_type_info) -> info.ut_name) (Sema_nested_types.lookup_user_type id)
     | _ ->
       (match hooks.check_expr env base with
        | Ok tbase -> (match tbase.ty with Ty.User (_, owner) -> Some owner | _ -> None)
@@ -114,9 +115,13 @@ let check_generic_method_call hooks (env : env) (call_expr : Ast.expr) (base : A
 let check_generic_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
     (name : string) (targs : Ast.type_expr list) (args : Ast.call_arg list) (inits : Ast.call_arg list option)
     : (Typed_ast.expr, Diagnostic.t) result =
-  match Hashtbl.find_opt generic_types name with
+  (match Hashtbl.find_opt lazy_imports name with
+   | Some (m, orig_sym, ExpType _) -> Sema_modules.mark_used m orig_sym
+   | _ -> ());
+  match Sema_nested_types.lookup_generic_type name with
   | None -> Sema_user_types.check_new_expr hooks env ~span ~is_ctor name args inits
   | Some td ->
+    let effective_name = td.Ast.td_name in
     let targs_res =
       if targs <> [] then resolve_type_args_no_wildcard targs
       else infer_new_type_args hooks env span td args
@@ -124,9 +129,60 @@ let check_generic_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
     match targs_res with
     | Error e -> Error e
     | Ok resolved_targs ->
-      (match instantiate_type hooks env span name resolved_targs with
+      (match instantiate_type hooks env span effective_name resolved_targs with
        | Error e -> Error e
        | Ok (Ty.User (_, mangled)) ->
          Sema_user_types.check_new_expr hooks env ~span ~is_ctor mangled args inits
        | Ok _ ->
          Error (Diagnostic.error ~code:"E0141" ~span "failed to instantiate generic type"))
+
+let vis_str = function
+  | Ast.VisPublic -> "public" | Ast.VisInternal -> "internal"
+  | Ast.VisProtected -> "protected" | Ast.VisPrivate -> "private"
+
+let check_qualified_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
+    (name : string) (targs : Ast.type_expr list) (args : Ast.call_arg list) (inits : Ast.call_arg list option)
+    : (Typed_ast.expr, Diagnostic.t) result =
+  if Option.is_some (Sema_nested_types.lookup_user_type name)
+     || Option.is_some (Sema_nested_types.lookup_generic_type name) then
+    check_generic_new hooks env ~span ~is_ctor name targs args inits
+  else
+  match String.split_on_char '.' name with
+  | mod_alias :: (_ :: _ as rest_parts) ->
+    let member = String.concat "." rest_parts in
+    (match Hashtbl.find_opt module_aliases mod_alias with
+     | None ->
+       Error (Diagnostic.error ~code:"E0101" ~span (Printf.sprintf "unknown module or type '%s'" name))
+     | Some m ->
+       (match Hashtbl.find_opt m.mod_exports member with
+        | Some (vis, _) when not (Sema_modules.is_exported_vis vis) ->
+          Error (Diagnostic.error ~code:"E0130" ~span
+                   (Printf.sprintf "symbol '%s' in module '%s' is %s and inaccessible"
+                      member mod_alias (vis_str vis)))
+        | Some (_, ExpType { exp_info; _ }) ->
+          Sema_modules.mark_used m member;
+          if not (Hashtbl.mem user_types exp_info.ut_name) then
+            Hashtbl.replace user_types exp_info.ut_name exp_info;
+          check_generic_new hooks env ~span ~is_ctor exp_info.ut_name targs args inits
+        | Some (_, (ExpVal _ | ExpBuiltinIo _)) ->
+          Error (Diagnostic.error ~code:"E0101" ~span
+                   (Printf.sprintf "'%s' is not a type and cannot be instantiated with 'new'" name))
+        | None ->
+          (match Hashtbl.find_opt generic_types member with
+           | Some td ->
+             let vis = Option.value ~default:Ast.VisPrivate td.Ast.td_vis in
+             if Sema_modules.is_exported_vis vis then begin
+               Sema_modules.mark_used m member;
+               check_generic_new hooks env ~span ~is_ctor member targs args inits
+             end else
+               Error (Diagnostic.error ~code:"E0130" ~span
+                        (Printf.sprintf "symbol '%s' in module '%s' is %s and inaccessible"
+                           member mod_alias (vis_str vis)))
+           | None ->
+             Error (Diagnostic.error ~code:"E0130" ~span
+                      (Printf.sprintf "module '%s' has no symbol named '%s'" mod_alias member)))))
+  | _ ->
+    (match Hashtbl.find_opt lazy_imports name with
+     | Some (m, orig_sym, ExpType _) -> Sema_modules.mark_used m orig_sym
+     | _ -> ());
+    check_generic_new hooks env ~span ~is_ctor name targs args inits

@@ -131,7 +131,7 @@ let check_where_clauses ~resolve_type_expr (wcs : Ast.where_clause list) (bindin
                | te :: r ->
                  (match resolve_type_expr te None with
                   | Error e -> Error e
-                  | Ok t -> if Ty.equal actual_ty t then Ok true else check_any r)
+                  | Ok t -> if Ty.is_compatible ~expected:t ~actual:actual_ty then Ok true else check_any r)
              in
              check_any tes
          in

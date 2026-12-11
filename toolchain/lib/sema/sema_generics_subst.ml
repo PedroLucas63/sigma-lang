@@ -15,6 +15,8 @@ let rec subst_type_expr (ctx : subst_ctx) (te : Ast.type_expr) : Ast.type_expr =
   | Ast.TypeGeneric (name, args, sp) ->
     Ast.TypeGeneric (name, List.map (subst_type_expr ctx) args, sp)
   | Ast.TypeWildcard sp -> Ast.TypeWildcard sp
+  | Ast.TypeWildcardExtends (sub, sp) -> Ast.TypeWildcardExtends (subst_type_expr ctx sub, sp)
+  | Ast.TypeWildcardSuper (sub, sp) -> Ast.TypeWildcardSuper (subst_type_expr ctx sub, sp)
   | Ast.TypeTuple (tys, sp) ->
     Ast.TypeTuple (List.map (subst_type_expr ctx) tys, sp)
   | Ast.TypeArray (elem, sz, sp) ->
@@ -37,7 +39,8 @@ let subst_fun_params (ctx : subst_ctx) (ps : Ast.fun_param list) : Ast.fun_param
                 param_span = p.param_span;
                 param_mode = p.param_mode;
                 param_type = vty;
-                param_variadic = false })
+                param_variadic = false;
+                param_default = None })
             vtys
         | _ -> [ { p with param_type = subst_type_expr ctx p.param_type; param_variadic = false } ]
       else
@@ -53,7 +56,11 @@ let rec subst_expr (ctx : subst_ctx) (e : Ast.expr) : Ast.expr =
   let desc =
     match e.desc with
     | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
-    | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis -> e.desc
+    | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprSuper -> e.desc
+    | Ast.ExprIs { is_expr; is_type; is_bind } ->
+      Ast.ExprIs { is_expr = subst_expr ctx is_expr; is_type = subst_type_expr ctx is_type; is_bind }
+    | Ast.ExprCast { cast_type; cast_expr } ->
+      Ast.ExprCast { cast_type = subst_type_expr ctx cast_type; cast_expr = subst_expr ctx cast_expr }
     | Ast.ExprIdent id ->
       (match List.assoc_opt id ctx.var_aliases with
        | Some alias -> Ast.ExprIdent alias
@@ -87,10 +94,10 @@ let rec subst_expr (ctx : subst_ctx) (e : Ast.expr) : Ast.expr =
     | Ast.ExprBinary (op, a, b) -> Ast.ExprBinary (op, subst_expr ctx a, subst_expr ctx b)
     | Ast.ExprChainCmp (a, op1, b, op2, c) ->
       Ast.ExprChainCmp (subst_expr ctx a, op1, subst_expr ctx b, op2, subst_expr ctx c)
+    | Ast.ExprTernary (c, t, f) ->
+      Ast.ExprTernary (subst_expr ctx c, subst_expr ctx t, subst_expr ctx f)
     | Ast.ExprAssign (lv, op, rhs) -> Ast.ExprAssign (subst_lvalue ctx lv, op, subst_expr ctx rhs)
     | Ast.ExprIncDec (op, lv) -> Ast.ExprIncDec (op, subst_lvalue ctx lv)
-    | Ast.ExprInput { prompt; mode } ->
-      Ast.ExprInput { prompt = Option.map (subst_expr ctx) prompt; mode }
   in
   { e with desc }
 
@@ -184,7 +191,6 @@ and subst_stmt (ctx : subst_ctx) (s : Ast.stmt) : Ast.stmt =
              collection = subst_expr ctx collection;
              body = subst_stmt ctx body })
     | Ast.StmtBreak _ | Ast.StmtContinue _ | Ast.StmtImport _ | Ast.StmtExtern _ -> s.desc
-    | Ast.StmtPrint { newline; args } -> Ast.StmtPrint { newline; args = List.map (subst_expr ctx) args }
     | Ast.StmtAssert { actual; expected; message } ->
       Ast.StmtAssert { actual = subst_expr ctx actual; expected = Option.map (subst_expr ctx) expected; message = Option.map (subst_expr ctx) message }
     | Ast.StmtAssertError ae -> Ast.StmtAssertError { ae with message = Option.map (subst_expr ctx) ae.message }
@@ -195,6 +201,7 @@ and subst_stmt (ctx : subst_ctx) (s : Ast.stmt) : Ast.stmt =
     | Ast.StmtReturn eopt -> Ast.StmtReturn (Option.map (subst_expr ctx) eopt)
     | Ast.StmtExpr ex -> Ast.StmtExpr (subst_expr ctx ex)
     | Ast.StmtVis (v, sub) -> Ast.StmtVis (v, subst_stmt ctx sub)
+    | Ast.StmtEnumDecl _ -> s.desc
   in
   { s with desc }
 
@@ -242,6 +249,7 @@ and subst_type_decl (ctx : subst_ctx) (td : Ast.type_decl) : Ast.type_decl =
   in
   { td with
     td_type_params = [];
+    td_implements = List.map (subst_type_expr ctx) td.td_implements;
     td_where = [];
     td_ctor_params = Option.map (List.map subst_cp) td.td_ctor_params;
     td_fields = List.map subst_field td.td_fields;

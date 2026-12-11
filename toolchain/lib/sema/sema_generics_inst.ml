@@ -45,6 +45,8 @@ let instantiate_type hooks (env : env) (sp : Span.t) (name : string) (targs : Ty
              | Ast.KindClass -> Ty.KindClass
              | Ast.KindStruct -> Ty.KindStruct
              | Ast.KindRecord -> Ty.KindRecord
+             | Ast.KindInterface -> Ty.KindInterface
+             | Ast.KindEnum -> Ty.KindEnum
            in
            let res_ty = Ty.User (kind, mangled) in
            Hashtbl.replace instantiated_types mangled res_ty;
@@ -111,7 +113,7 @@ let instantiate_fun hooks (env : env) (sp : Span.t) (name : string) (targs : Ty.
                 | None -> Ty.Void
               in
               Hashtbl.replace env mangled
-                { ty = fty; decl_span = sp; is_const = true; const_kind = DeepConst; is_ref_param = false; const_int = None };
+                { ty = fty; decl_span = fd_concrete.fd_name_span; is_const = true; const_kind = DeepConst; is_ref_param = false; const_int = None };
               Hashtbl.replace instantiated_funs mangled (mangled, fty);
               pending_stmts := tstmt :: !pending_stmts;
               Ok (mangled, fty)))

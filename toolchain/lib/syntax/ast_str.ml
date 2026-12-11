@@ -2,6 +2,7 @@ open Ast_types
 
 let type_expr_span = function
   | TypeNamed (_, sp) | TypeGeneric (_, _, sp) | TypeWildcard sp
+  | TypeWildcardExtends (_, sp) | TypeWildcardSuper (_, sp)
   | TypeTuple (_, sp) | TypeArray (_, _, sp) | TypeFun (_, _, sp) -> sp
 
 let param_mode_prefix = function
@@ -12,6 +13,8 @@ let param_mode_prefix = function
 let rec type_expr_to_string = function
   | TypeNamed (name, _) -> name
   | TypeWildcard _ -> "?"
+  | TypeWildcardExtends (te, _) -> "? extends " ^ type_expr_to_string te
+  | TypeWildcardSuper (te, _) -> "? super " ^ type_expr_to_string te
   | TypeGeneric (name, args, _) ->
     name ^ "<" ^ String.concat ", " (List.map type_expr_to_string args) ^ ">"
   | TypeTuple (tys, _) ->

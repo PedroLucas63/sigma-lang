@@ -38,12 +38,6 @@ let parse_call_args hooks st fn_name fn_tok ~require_semi : (Ast.expr list * Spa
     err_at open_tok ~hint:(Printf.sprintf "call '%s' with parentheses, e.g. '%s(...);'" fn_name fn_name)
       (Printf.sprintf "expected '(' after '%s', found %s" fn_name (Token.kind_to_string open_tok.kind))
 
-let parse_print_stmt hooks st fn_tok ~newline ~require_semi : (Ast.stmt, Diagnostic.t) result =
-  let fn_name = if newline then "println" else "print" in
-  match parse_call_args hooks st fn_name fn_tok ~require_semi with
-  | Error e -> Error e
-  | Ok (args, full_span) -> Ok { Ast.desc = Ast.StmtPrint { newline; args }; span = full_span }
-
 let parse_assert_stmt hooks st fn_tok ~require_semi : (Ast.stmt, Diagnostic.t) result =
   match parse_call_args hooks st "assert" fn_tok ~require_semi with
   | Error e -> Error e
@@ -194,8 +188,6 @@ let rec parse_non_decl_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
   | Token.KW_IMPORT -> bump st; Parser_accessors.parse_import_stmt st tok
   | Token.KW_FROM -> bump st; Parser_accessors.parse_from_import_stmt st tok
   | Token.LBRACE -> bump st; parse_block_stmt hooks st tok
-  | Token.KW_PRINT -> bump st; parse_print_stmt hooks st tok ~newline:false ~require_semi:true
-  | Token.KW_PRINTLN -> bump st; parse_print_stmt hooks st tok ~newline:true ~require_semi:true
   | Token.KW_ASSERT -> bump st; parse_assert_stmt hooks st tok ~require_semi:true
   | Token.KW_ASSERT_ERROR -> bump st; parse_assert_error_stmt hooks st tok ~require_semi:true
   | Token.LPAREN ->
@@ -240,32 +232,53 @@ let parse_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
     in
     bump st;
     let nt = cur st in
+    let td_mod, mod_tok_opt =
+      match nt.kind with
+      | Token.KW_ABSTRACT -> bump st; (Ast.ModAbstract, Some nt)
+      | Token.KW_SEALED -> bump st; (Ast.ModSealed, Some nt)
+      | _ -> (Ast.ModNone, None)
+    in
+    let nt2 = cur st in
     let wrap_res res =
       match res with
       | Error e -> Error e
       | Ok s -> Ok { Ast.desc = Ast.StmtVis (vis, s); span = Span.merge tok.span s.span }
     in
-    (match nt.kind with
+    (match nt2.kind with
      | Token.KW_CLASS ->
        bump st;
-       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt ~kind:Ast.KindClass
-     | Token.KW_STRUCT ->
+       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~td_mod ~start_span:tok.span nt2 ~kind:Ast.KindClass
+     | Token.KW_STRUCT when td_mod = Ast.ModNone ->
        bump st;
-       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt ~kind:Ast.KindStruct
-     | Token.KW_RECORD ->
+       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt2 ~kind:Ast.KindStruct
+     | Token.KW_RECORD when td_mod = Ast.ModNone ->
        bump st;
-       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt ~kind:Ast.KindRecord
-     | Token.KW_VAR -> bump st; wrap_res (hooks.parse_decl st nt ~is_const:false)
-     | Token.KW_CONST -> bump st; wrap_res (hooks.parse_decl st nt ~is_const:true)
-     | Token.KW_FUN when (peek_next st).kind <> Token.LPAREN ->
-       bump st; wrap_res (Parser_decl.parse_fun_decl hooks st nt ~is_act:false)
-     | Token.KW_ACT when (peek_next st).kind <> Token.LPAREN ->
-       bump st; wrap_res (Parser_decl.parse_fun_decl hooks st nt ~is_act:true)
-     | Token.KW_EXTERN ->
-       bump st; wrap_res (Parser_extern.parse_extern_stmt st nt)
+       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt2 ~kind:Ast.KindRecord
+     | Token.KW_INTERFACE when td_mod = Ast.ModNone ->
+       bump st;
+       Parser_type_decl.parse_type_decl hooks st ~td_vis:(Some vis) ~start_span:tok.span nt2 ~kind:Ast.KindInterface
+     | Token.KW_ENUM when td_mod = Ast.ModNone ->
+       bump st;
+       Parser_enum.parse_enum_decl hooks st ~ed_vis:(Some vis) ~start_span:tok.span nt2
+     | Token.KW_VAR when td_mod = Ast.ModNone -> bump st; wrap_res (hooks.parse_decl st nt2 ~is_const:false)
+     | Token.KW_CONST when td_mod = Ast.ModNone -> bump st; wrap_res (hooks.parse_decl st nt2 ~is_const:true)
+     | Token.KW_FUN when td_mod = Ast.ModNone && (peek_next st).kind <> Token.LPAREN ->
+       bump st; wrap_res (Parser_decl.parse_fun_decl hooks st nt2 ~is_act:false)
+     | Token.KW_ACT when td_mod = Ast.ModNone && (peek_next st).kind <> Token.LPAREN ->
+       bump st; wrap_res (Parser_decl.parse_fun_decl hooks st nt2 ~is_act:true)
+     | Token.KW_EXTERN when td_mod = Ast.ModNone ->
+       bump st; wrap_res (Parser_extern.parse_extern_stmt st nt2)
      | _ ->
-       err_at nt ~hint:"visibility modifiers at top level apply to 'class', 'struct', 'record', 'fun', 'act', 'var', or 'const'"
-         (Printf.sprintf "unexpected %s after %s" (Token.kind_to_string nt.kind) (Token.kind_to_string tok.kind)))
+       let _ = mod_tok_opt in
+       err_at nt2 ~hint:"'abstract' and 'sealed' at top level only apply to 'class'"
+         (Printf.sprintf "unexpected %s after %s" (Token.kind_to_string nt2.kind) (Token.kind_to_string tok.kind)))
+  | Token.KW_ABSTRACT | Token.KW_SEALED ->
+    let td_mod = if tok.kind = Token.KW_ABSTRACT then Ast.ModAbstract else Ast.ModSealed in
+    bump st;
+    let nt = cur st in
+    if nt.kind = Token.KW_CLASS then (bump st; Parser_type_decl.parse_type_decl hooks st ~td_mod ~start_span:tok.span nt ~kind:Ast.KindClass)
+    else err_at nt ~hint:"'abstract' and 'sealed' at top level only apply to 'class'"
+           (Printf.sprintf "expected 'class' after %s, found %s" (Token.kind_to_string tok.kind) (Token.kind_to_string nt.kind))
   | Token.KW_CLASS ->
     bump st;
     Parser_type_decl.parse_type_decl hooks st tok ~kind:Ast.KindClass
@@ -275,4 +288,10 @@ let parse_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
   | Token.KW_RECORD ->
     bump st;
     Parser_type_decl.parse_type_decl hooks st tok ~kind:Ast.KindRecord
+  | Token.KW_INTERFACE ->
+    bump st;
+    Parser_type_decl.parse_type_decl hooks st tok ~kind:Ast.KindInterface
+  | Token.KW_ENUM ->
+    bump st;
+    Parser_enum.parse_enum_decl hooks st tok
   | _ -> parse_non_decl_stmt hooks st

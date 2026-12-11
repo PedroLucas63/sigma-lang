@@ -57,8 +57,6 @@ let rec parse_lambda_inline_stmt hooks st ~is_act : (Ast.stmt, Diagnostic.t) res
                lbl (Token.kind_to_string loop_tok.kind))))
   | Token.KW_BREAK -> bump st; hooks.parse_break_or_continue_stmt st tok ~is_break:true ~require_semi:false
   | Token.KW_CONTINUE -> bump st; hooks.parse_break_or_continue_stmt st tok ~is_break:false ~require_semi:false
-  | Token.KW_PRINT -> bump st; hooks.parse_print_stmt st tok ~newline:false ~require_semi:false
-  | Token.KW_PRINTLN -> bump st; hooks.parse_print_stmt st tok ~newline:true ~require_semi:false
   | Token.KW_ASSERT -> bump st; hooks.parse_assert_stmt st tok ~require_semi:false
   | Token.KW_ASSERT_ERROR -> bump st; hooks.parse_assert_error_stmt st tok ~require_semi:false
   | _ ->
@@ -80,7 +78,7 @@ let parse_lambda_expr hooks st kw_tok ~is_act : (Ast.expr, Diagnostic.t) result 
          (Token.kind_to_string lp.kind))
   else begin
     bump st;
-    match Parser_decl.parse_fun_params st with
+    match Parser_decl.parse_fun_params ~hooks st with
     | Error e -> Error e
     | Ok ps ->
       let ret_res =

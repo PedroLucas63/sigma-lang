@@ -10,8 +10,20 @@ let rec assigned_in_expr (e : Typed_ast.expr) (acc : SSet.t) : SSet.t =
     SSet.add name (assigned_in_expr rhs acc)
   | Typed_ast.TExprAssign (Typed_ast.TLValIndex (base, idx), _, rhs) ->
     assigned_in_expr rhs (assigned_in_expr idx (assigned_in_expr base acc))
-  | Typed_ast.TExprAssign (Typed_ast.TLValField (base, _, _), _, rhs) ->
+  | Typed_ast.TExprAssign ((Typed_ast.TLValField (base, _, _) | Typed_ast.TLValIfaceProp (base, _, _)), _, rhs) ->
     assigned_in_expr rhs (assigned_in_expr base acc)
+  | Typed_ast.TExprIfaceCall { tic_recv; tic_args; _ } ->
+    List.fold_left
+      (fun s (arg : Typed_ast.typed_call_arg) ->
+        let s' =
+          match arg.tca_mode, arg.tca_expr.desc with
+          | Ty.ParamOut, Typed_ast.TExprIdent nm -> SSet.add nm s
+          | _ -> s
+        in
+        assigned_in_expr arg.tca_expr s')
+      (assigned_in_expr tic_recv acc) tic_args
+  | Typed_ast.TExprIfaceGetProp { tig_recv; _ } -> assigned_in_expr tig_recv acc
+  | Typed_ast.TExprIs { tis_expr; _ } | Typed_ast.TExprCast { tcast_expr = tis_expr; _ } -> assigned_in_expr tis_expr acc
   | Typed_ast.TExprCall { args; _ } ->
     List.fold_left
       (fun s (arg : Typed_ast.typed_call_arg) ->
@@ -23,13 +35,14 @@ let rec assigned_in_expr (e : Typed_ast.expr) (acc : SSet.t) : SSet.t =
         assigned_in_expr arg.tca_expr s')
       acc args
   | Typed_ast.TExprUnary (_, sub) -> assigned_in_expr sub acc
-  | Typed_ast.TExprBinary (_, lhs, rhs) -> assigned_in_expr rhs (assigned_in_expr lhs acc)
-  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3) ->
+  | Typed_ast.TExprBinary (_, lhs, rhs) | Typed_ast.TExprSeq (lhs, rhs) -> assigned_in_expr rhs (assigned_in_expr lhs acc)
+  | Typed_ast.TExprChainCmp (e1, _, e2, _, e3)
+  | Typed_ast.TExprTernary (e1, e2, e3) ->
     assigned_in_expr e3 (assigned_in_expr e2 (assigned_in_expr e1 acc))
   | Typed_ast.TExprIncDec (_, Typed_ast.TLValIdent name) -> SSet.add name acc
   | Typed_ast.TExprIncDec (_, Typed_ast.TLValIndex (base, idx)) ->
     assigned_in_expr idx (assigned_in_expr base acc)
-  | Typed_ast.TExprIncDec (_, Typed_ast.TLValField (base, _, _)) ->
+  | Typed_ast.TExprIncDec (_, (Typed_ast.TLValField (base, _, _) | Typed_ast.TLValIfaceProp (base, _, _))) ->
     assigned_in_expr base acc
   | Typed_ast.TExprTuple items | Typed_ast.TExprArray items ->
     List.fold_left
@@ -51,7 +64,6 @@ let rec assigned_in_expr (e : Typed_ast.expr) (acc : SSet.t) : SSet.t =
         | Typed_ast.TInterpLit _ -> s
         | Typed_ast.TInterpExpr (sub, _) -> assigned_in_expr sub s)
       acc parts
-  | Typed_ast.TExprInput { prompt = Some p; _ } -> assigned_in_expr p acc
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.fold_left
       (fun s (a : Typed_ast.typed_call_arg) ->
@@ -101,7 +113,7 @@ let check_fun
             | Typed_ast.TTargetLVal (Typed_ast.TLValIdent nm, _) -> SSet.add nm acc
             | Typed_ast.TTargetLVal (Typed_ast.TLValIndex (b, i), _) ->
               assigned_in_expr i (assigned_in_expr b acc)
-            | Typed_ast.TTargetLVal (Typed_ast.TLValField (b, _, _), _) ->
+            | Typed_ast.TTargetLVal ((Typed_ast.TLValField (b, _, _) | Typed_ast.TLValIfaceProp (b, _, _)), _) ->
               assigned_in_expr b acc)
           c1 tma_targets
       | Typed_ast.TStmtBlock ss -> check_stmts ss curr

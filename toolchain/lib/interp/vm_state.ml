@@ -53,10 +53,17 @@ type test_report = {
   assertions : assertion_result list;
 }
 
+type type_vtable = {
+  vt_fields : (string, int * string option * string option) Hashtbl.t;
+  vt_methods : (string, string) Hashtbl.t;
+}
+
 type state = {
   mutable ip : int;
   mutable stack : value list;
   globals : (string, value ref) Hashtbl.t;
+  type_vtables : (string, type_vtable) Hashtbl.t;
+  type_parents : (string, string list) Hashtbl.t;
   mutable halted : bool;
   mutable collect_assertions : bool;
   mutable assertions_rev : assertion_result list;
@@ -74,6 +81,8 @@ let create_state ?(collect_assertions = false) ?stdin_lines ?(stream_stdout = fa
     ip = 0;
     stack = [];
     globals = Hashtbl.create 16;
+    type_vtables = Hashtbl.create 8;
+    type_parents = Hashtbl.create 8;
     halted = false;
     collect_assertions;
     assertions_rev = [];
@@ -99,7 +108,8 @@ let rec value_to_string = function
     let body = String.concat ", " (List.map value_to_string (Array.to_list u.uv_fields)) in
     (match u.uv_kind with
      | Sigma_sema.Ty.KindRecord -> Printf.sprintf "%s(%s)" u.uv_type body
-     | Sigma_sema.Ty.KindClass | Sigma_sema.Ty.KindStruct -> Printf.sprintf "%s { %s }" u.uv_type body)
+     | Sigma_sema.Ty.KindEnum -> (match u.uv_fields.(2) with VString s -> s | _ -> u.uv_type)
+     | Sigma_sema.Ty.KindClass | Sigma_sema.Ty.KindStruct | Sigma_sema.Ty.KindInterface -> Printf.sprintf "%s { %s }" u.uv_type body)
   | VFun _ -> "<function>"
   | VRef r -> Printf.sprintf "&(%s)" (value_to_string !r)
 
@@ -121,7 +131,7 @@ let rec value_equal (a : value) (b : value) : bool =
     a.uv_type = b.uv_type
     && a.uv_kind = b.uv_kind
     && (match a.uv_kind with
-        | Sigma_sema.Ty.KindClass -> a == b
+        | Sigma_sema.Ty.KindClass | Sigma_sema.Ty.KindInterface | Sigma_sema.Ty.KindEnum -> a == b
         | Sigma_sema.Ty.KindStruct | Sigma_sema.Ty.KindRecord ->
           Array.length a.uv_fields = Array.length b.uv_fields
           && Array.for_all2 value_equal a.uv_fields b.uv_fields)

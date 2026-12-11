@@ -3,9 +3,9 @@ open Sigma_diagnostics
 open Sigma_syntax
 open Sema_env
 
-let ty_kind_of_ast = function Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord
+let ty_kind_of_ast = function Ast.KindClass -> Ty.KindClass | Ast.KindStruct -> Ty.KindStruct | Ast.KindRecord -> Ty.KindRecord | Ast.KindInterface -> Ty.KindInterface | Ast.KindEnum -> Ty.KindEnum
 
-let check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td : Ast.type_decl)
+let rec check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td : Ast.type_decl)
     : (Typed_ast.stmt, Diagnostic.t list) result =
   if not is_top_level then
     Error [ Diagnostic.error ~hint:"move 'class', 'struct', or 'record' declarations to the top level of the file"
@@ -20,9 +20,16 @@ let check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td
   else begin
     let kind = ty_kind_of_ast td.td_kind in
     let td_vis = match td.td_vis with Some v -> v | None -> Ast.VisPublic in
+    let saved_ctx = !current_type_ctx in
+    current_type_ctx := Some (td.td_name, kind, true);
+    Fun.protect ~finally:(fun () -> current_type_ctx := saved_ctx) (fun () ->
     Hashtbl.replace user_types td.td_name
-      { ut_kind = kind; ut_vis = td_vis; ut_name = td.td_name; ut_span = td.td_name_span;
-        ut_fields = []; ut_ctors = []; ut_methods = [] };
+      { ut_kind = kind; ut_mod = td.td_mod; ut_vis = td_vis; ut_name = td.td_name; ut_span = td.td_name_span;
+        ut_parent = None; ut_implements = []; ut_fields = []; ut_ctors = []; ut_methods = [] };
+    (match Sema_inheritance.resolve_extends_and_implements ~kind ~self_name:td.td_name td.td_implements with
+     | Error es -> Hashtbl.remove user_types td.td_name; Error es
+     | Ok (ut_parent, ut_implements) ->
+       Hashtbl.replace user_types td.td_name { (Hashtbl.find user_types td.td_name) with ut_parent; ut_implements };
     let primary_ctor_res =
       match td.td_ctor_params with
       | None -> Ok None
@@ -47,6 +54,9 @@ let check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td
                  const_kind = ShallowConst; is_ref_param = false; const_int = None })
            pc.uc_params);
       let seen = Hashtbl.create 8 in
+      (match Sema_nested_types.preregister_nested ~outer_td:td ~seen_members:seen with
+       | Error es -> Hashtbl.remove user_types td.td_name; Error es
+       | Ok nested_qdecls ->
       let errs = ref [] in
       let tfields = ref [] in
       let ufields = ref [] in
@@ -92,23 +102,36 @@ let check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td
       match List.rev !errs with
       | _ :: _ as es -> Hashtbl.remove user_types td.td_name; Error es
       | [] ->
-        let rev_ufields = List.rev !ufields in
-        let rev_tfields = List.rev !tfields in
+        let (rev_ufields, rev_tfields) =
+          Sema_inheritance.inherit_fields ~parent_opt:ut_parent (List.rev !ufields) (List.rev !tfields)
+        in
         let start_idx = if Option.is_some primary_ctor_opt then 1 else 0 in
         let all_methods = Sema_prop_accessors.build_prop_methods td @ Sema_generics_inst.register_generic_methods td.td_name td.td_methods in
         (match Sema_ctors.check_general_ctor_sigs hooks env ~type_name:td.td_name ~start_idx td.td_ctors,
                Sema_methods.check_method_sigs ~type_name:td.td_name ~seen_members:seen all_methods with
          | Error ces, _ -> Hashtbl.remove user_types td.td_name; Error ces
          | _, Error mes -> Hashtbl.remove user_types td.td_name; Error mes
-         | Ok gen_ctors, Ok umethods ->
-           let all_ctors =
-             (match primary_ctor_opt with Some pc -> [ pc ] | None -> []) @ gen_ctors
-           in
+         | Ok gen_ctors, Ok own_umethods ->
+           (match Sema_operator_validate.validate_operator_sigs ~type_name:td.td_name ~kind all_methods own_umethods with
+            | _ :: _ as oes -> Hashtbl.remove user_types td.td_name; Error oes | [] ->
+           (match Sema_inheritance.check_and_merge_methods ~span ~type_name:td.td_name ~td_mod:td.td_mod ~parent_opt:ut_parent own_umethods with
+            | Error ies -> Hashtbl.remove user_types td.td_name; Error ies | Ok merged_umethods ->
+           let all_ctors = (match primary_ctor_opt with Some pc -> [ pc ] | None -> []) @ gen_ctors in
            let info_mid =
-             { ut_kind = kind; ut_vis = td_vis; ut_name = td.td_name; ut_span = td.td_name_span;
-               ut_fields = rev_ufields; ut_ctors = all_ctors; ut_methods = umethods }
+             { ut_kind = kind; ut_mod = td.td_mod; ut_vis = td_vis; ut_name = td.td_name; ut_span = td.td_name_span;
+               ut_parent; ut_implements; ut_fields = rev_ufields; ut_ctors = all_ctors; ut_methods = merged_umethods }
            in
            Hashtbl.replace user_types td.td_name info_mid;
+           (match Sema_nested_types.check_registered_nested ~check_type_decl ~check_enum_decl:Sema_enums.check_enum_decl hooks env ~outer_td:td ~outer_kind:kind nested_qdecls with
+            | Error nes -> Hashtbl.remove user_types td.td_name; Error nes
+            | Ok nested_stmts ->
+           if kind = Ty.KindInterface then begin
+             let tud : Typed_ast.user_type_decl =
+               { tud_kind = kind; tud_name = td.td_name; tud_span = td.td_name_span; tud_parent = None;
+                 tud_implements = ut_implements; tud_fields = rev_tfields; tud_methods = []; tud_vtable = [] }
+             in
+             Ok (Sema_nested_types.wrap_with_nested ~span nested_stmts { Typed_ast.desc = Typed_ast.TStmtTypeDecl tud; span })
+           end else begin
            let loop_ref = ref 10000 in
            let primary_fun_list =
              match primary_ctor_opt with
@@ -117,17 +140,25 @@ let check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (td
            in
            (match Sema_ctors.check_general_ctor_bodies hooks env loop_ref ~info:info_mid td.td_ctors gen_ctors,
                   Sema_methods.check_method_bodies hooks env loop_ref ~type_name:td.td_name ~kind
-                    all_methods umethods with
+                    all_methods own_umethods with
             | Error cbes, _ -> Hashtbl.remove user_types td.td_name; Error cbes
             | _, Error bes -> Hashtbl.remove user_types td.td_name; Error bes
-            | Ok gen_ctor_funs, Ok (final_ums, typed_methods) ->
-              Hashtbl.replace user_types td.td_name { info_mid with ut_methods = final_ums };
-              let tud : Typed_ast.user_type_decl =
-                { tud_kind = kind; tud_name = td.td_name; tud_span = td.td_name_span;
-                  tud_fields = rev_tfields; tud_methods = primary_fun_list @ gen_ctor_funs @ typed_methods }
+            | Ok gen_ctor_funs, Ok (final_own_ums, typed_methods) ->
+              let final_ums =
+                List.map (fun m -> match List.find_opt (fun om -> om.um_mangled = m.um_mangled) final_own_ums with Some om -> om | None -> m) merged_umethods
               in
-              Ok { Typed_ast.desc = Typed_ast.TStmtTypeDecl tud; span }))
-  end
+              let final_info = { info_mid with ut_methods = final_ums } in
+              Hashtbl.replace user_types td.td_name final_info;
+              (match Sema_interfaces.verify_implements ~span td.td_name ut_implements final_info with
+               | Error ies -> Hashtbl.remove user_types td.td_name; Error ies
+               | Ok () ->
+                 let tud : Typed_ast.user_type_decl =
+                   { tud_kind = kind; tud_name = td.td_name; tud_span = td.td_name_span; tud_parent = ut_parent;
+                     tud_implements = ut_implements; tud_fields = rev_tfields;
+                     tud_methods = primary_fun_list @ gen_ctor_funs @ typed_methods;
+                     tud_vtable = Sema_inheritance.build_vtable final_ums }
+                 in Ok (Sema_nested_types.wrap_with_nested ~span nested_stmts { Typed_ast.desc = Typed_ast.TStmtTypeDecl tud; span }))) end))))))
+    ) end
 
 let resolve_init_args hooks (env : env) ~span (info : user_type_info) (args : Ast.call_arg list)
     : (Typed_ast.expr, Diagnostic.t) result =
@@ -238,57 +269,32 @@ let resolve_init_args hooks (env : env) ~span (info : user_type_info) (args : As
 
 let check_new_expr hooks (env : env) ~span ~(is_ctor : bool) (type_name : string)
     (args : Ast.call_arg list) (inits_opt : Ast.call_arg list option) : (Typed_ast.expr, Diagnostic.t) result =
-  match Hashtbl.find_opt user_types type_name with
-  | None ->
-    Error
-      (Diagnostic.error ~code:"E0101" ~span
-         (Printf.sprintf "unknown type '%s'" type_name))
+  match Sema_nested_types.lookup_user_type type_name with
+  | None -> Error (Diagnostic.error ~code:"E0101" ~span (Printf.sprintf "unknown type '%s'" type_name))
   | Some info ->
-    if info.ut_ctors <> [] then begin
+    (match Sema_nested_types.check_type_access ~span info with
+     | Error e -> Error e
+     | Ok () ->
+    if info.ut_kind = Ty.KindInterface then Error (Diagnostic.error ~code:"E0146" ~span (Printf.sprintf "cannot instantiate interface '%s' directly with 'new'" type_name))
+    else if info.ut_kind = Ty.KindEnum then Error (Diagnostic.error ~code:"E0153" ~span (Printf.sprintf "cannot instantiate enum '%s' directly with 'new'" type_name))
+    else if info.ut_mod = Ast.ModAbstract then Error (Diagnostic.error ~code:"E0149" ~span (Printf.sprintf "cannot instantiate abstract class '%s' directly with 'new'" type_name))
+    else if info.ut_ctors <> [] then begin
       if not is_ctor then
-        Error
-          (Diagnostic.error
-             ~hint:(Printf.sprintf "use 'new %s(...)' to invoke a constructor" type_name)
-             ~code:"E0121" ~span
-             (Printf.sprintf "type '%s' has constructor(s); use 'new %s(...)'" type_name type_name))
+        Error (Diagnostic.error ~hint:(Printf.sprintf "use 'new %s(...)' to invoke a constructor" type_name)
+                 ~code:"E0121" ~span (Printf.sprintf "type '%s' has constructor(s); use 'new %s(...)'" type_name type_name))
       else
         match Sema_ctors.resolve_ctor_call hooks env ~span info args with
         | Error e -> Error e
         | Ok ctor_e ->
-          (match inits_opt with
-           | None -> Ok ctor_e
-           | Some inits -> Sema_ctors.check_new_inits hooks env ~span info ctor_e inits)
+          (match inits_opt with None -> Ok ctor_e | Some inits -> Sema_ctors.check_new_inits hooks env ~span info ctor_e inits)
     end else if is_ctor && info.ut_kind <> Ty.KindRecord then
-      Error
-        (Diagnostic.error
-           ~hint:(Printf.sprintf "use 'new %s { ... }' to initialize fields" type_name)
-           ~code:"E0121" ~span
-           (Printf.sprintf "type '%s' has no constructor; use 'new %s { ... }' to initialize fields"
-              type_name type_name))
+      Error (Diagnostic.error ~hint:(Printf.sprintf "use 'new %s { ... }' to initialize fields" type_name)
+               ~code:"E0121" ~span (Printf.sprintf "type '%s' has no constructor; use 'new %s { ... }' to initialize fields" type_name type_name))
     else if (not is_ctor) && info.ut_kind = Ty.KindRecord then
-      Error
-        (Diagnostic.error
-           ~hint:(Printf.sprintf "instantiate records with parentheses, e.g. 'new %s(...)'" type_name)
-           ~code:"E0121" ~span
-           (Printf.sprintf "record '%s' must be instantiated with parentheses, not '{ ... }'" type_name))
+      Error (Diagnostic.error ~hint:(Printf.sprintf "instantiate records with parentheses, e.g. 'new %s(...)'" type_name)
+               ~code:"E0121" ~span (Printf.sprintf "record '%s' must be instantiated with parentheses, not '{ ... }'" type_name))
     else
       match resolve_init_args hooks env ~span info args with
       | Error e -> Error e
       | Ok ctor_e ->
-        (match inits_opt with
-         | None -> Ok ctor_e
-         | Some inits -> Sema_ctors.check_new_inits hooks env ~span info ctor_e inits)
-
-let check_struct_init _hooks _env ~span (type_name : string) (_args : Ast.call_arg list)
-    : (Typed_ast.expr, Diagnostic.t) result =
-  match Hashtbl.find_opt user_types type_name with
-  | None -> Error (Diagnostic.error ~code:"E0101" ~span (Printf.sprintf "unknown type '%s'" type_name))
-  | Some info -> Sema_accessors.err_missing_new ~span info
-
-let check_record_ctor _hooks (env : env) ~span (type_name : string) (_args : Ast.call_arg list)
-    : (Typed_ast.expr, Diagnostic.t) result option =
-  if Hashtbl.mem env type_name then None
-  else
-    match Hashtbl.find_opt user_types type_name with
-    | None -> None
-    | Some info -> Some (Sema_accessors.err_missing_new ~span info)
+        (match inits_opt with None -> Ok ctor_e | Some inits -> Sema_ctors.check_new_inits hooks env ~span info ctor_e inits))

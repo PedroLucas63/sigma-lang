@@ -40,25 +40,37 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
     (match check_parts [] parts with
      | Ok tparts -> Ok { Typed_ast.desc = Typed_ast.TExprInterp tparts; ty = Ty.String; span = e.span }
      | Error err -> Error err)
-  | Ast.ExprInput { prompt; mode } -> Sema_expr_special.check_input_expr hooks env e.span prompt mode
   | Ast.ExprIdent name when Sema_intrinsics.is_intrinsic name ->
-    Error
-      (Diagnostic.error
-         ~hint:(Printf.sprintf "intrinsics cannot be used as first-class values; call '%s(...)' directly" name)
-         ~code:"E0112" ~span:e.span
-         (Printf.sprintf "cannot use native intrinsic '%s' as a value" name))
+    Error (Diagnostic.error ~code:"E0112" ~span:e.span
+             ~hint:(Printf.sprintf "intrinsics cannot be used as first-class values; call '%s(...)' directly" name)
+             (Printf.sprintf "cannot use native intrinsic '%s' as a value" name))
   | Ast.ExprIdent name ->
     (match Hashtbl.find_opt env name with
      | Some info ->
-       let actual_name =
-         match Hashtbl.find_opt lazy_imports name with
-         | Some (m, orig_sym, ExpVal { exp_mangled; _ }) ->
-           Sema_modules.mark_used m orig_sym;
-           exp_mangled
-         | _ -> name
-       in
-       Ok { Typed_ast.desc = Typed_ast.TExprIdent actual_name; ty = info.ty; span = e.span }
+       (match Hashtbl.find_opt fun_overloads name with
+        | Some (_ :: _ :: _ as fos) when List.exists (fun fo -> fo.fo_decl_span = info.decl_span) fos ->
+          Error (Diagnostic.error ~code:"E0155" ~span:e.span
+                   (Printf.sprintf "cannot use overloaded function '%s' as a first-class value" name))
+        | _ ->
+          let actual_name =
+            match Hashtbl.find_opt lazy_imports name with
+            | Some (m, orig_sym, ExpVal { exp_mangled; _ }) -> Sema_modules.mark_used m orig_sym; exp_mangled
+            | _ -> name
+          in
+          Ok { Typed_ast.desc = Typed_ast.TExprIdent actual_name; ty = info.ty; span = e.span })
      | None ->
+       (match Hashtbl.find_opt lazy_imports name with
+        | Some (m, orig_sym, ExpVal { exp_mangled; exp_ty; exp_param_names }) ->
+          Sema_modules.mark_used m orig_sym;
+          Option.iter (Hashtbl.replace expr_param_names e.span) exp_param_names;
+          Ok { Typed_ast.desc = Typed_ast.TExprIdent exp_mangled; ty = exp_ty; span = e.span }
+        | Some (_, _, ExpBuiltinIo io_name) ->
+          Error
+            (Diagnostic.error
+               ~hint:(Printf.sprintf "call '%s(...)' directly" io_name)
+               ~code:"E0112" ~span:e.span
+               (Printf.sprintf "cannot use standard I/O function '%s' as a first-class value" io_name))
+        | _ ->
        (match name, !in_prop_accessor, !current_type_ctx with
         | "field", Some (tname, pname, idx, fty), Some (_, kind, false) when idx >= 0 ->
           let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (kind, tname); span = e.span } in
@@ -94,7 +106,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                           (Printf.sprintf "cannot access instance method '%s' from a 'static' method" name))
                | Some _ ->
                  Sema_user_fields.check_field_access hooks env ~span:e.span
-                   { Ast.desc = Ast.ExprThis; span = e.span } name))))
+                   { Ast.desc = Ast.ExprThis; span = e.span } name)))))
   | Ast.ExprThis ->
     (match !current_type_ctx with
      | None ->
@@ -103,6 +115,12 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
        Error (Diagnostic.error ~code:"E0128" ~span:e.span "'this' cannot be used inside a 'static' method")
      | Some (tname, kind, false) ->
        Ok { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (kind, tname); span = e.span })
+  | Ast.ExprSuper ->
+    Error (Diagnostic.error ~code:"E0152" ~span:e.span "'super' can only be used with a member access like 'super.method(...)'")
+  | Ast.ExprIs { is_expr; is_type; is_bind } ->
+    Sema_inheritance.check_is_expr hooks env ~span:e.span is_expr is_type is_bind
+  | Ast.ExprCast { cast_type; cast_expr } ->
+    Sema_inheritance.check_cast_expr hooks env ~span:e.span cast_type cast_expr
   | Ast.ExprTypeApp (callee, _, sp) ->
     Error (Diagnostic.error ~code:"E0002" ~span:sp
              (Printf.sprintf "explicit type arguments on '%s' must be followed by '(...)'"
@@ -123,6 +141,12 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                       (Printf.sprintf "generic method '%s' not found" mname)))
         | _ ->
           Error (Diagnostic.error ~code:"E0141" ~span:inner.span "target is not a generic function or method"))
+     | Ast.ExprField ({ desc = Ast.ExprIdent mod_alias; _ }, mname)
+       when Option.is_some (Sema_modules.check_module_builtin_io_call mod_alias mname) ->
+       let io_name = Option.get (Sema_modules.check_module_builtin_io_call mod_alias mname) in
+       (match Sema_stdlib_io.check_io_call hooks env e io_name args with
+        | Some res -> res
+        | None -> Error (Diagnostic.error ~code:"E0130" ~span:e.span "unknown io builtin"))
      | Ast.ExprField (base, mname) ->
        (match Sema_generics_calls.check_generic_method_call hooks env e base mname None args with
         | Some res -> res
@@ -145,8 +169,28 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
        Sema_generics_calls.check_generic_fun_call hooks env e name None args
      | Ast.ExprIdent name when Sema_intrinsics.is_intrinsic name ->
        Sema_intrinsics.check_call hooks env e name args
+     | Ast.ExprIdent name
+       when (not (Hashtbl.mem env name))
+            && (match Hashtbl.find_opt lazy_imports name with Some (_, _, ExpBuiltinIo _) -> true | _ -> false) ->
+       let io_name =
+         match Hashtbl.find_opt lazy_imports name with
+         | Some (_, _, ExpBuiltinIo n) -> n
+         | _ -> name
+       in
+       (match Sema_stdlib_io.check_io_call hooks env e io_name args with
+        | Some res -> res
+        | None -> Error (Diagnostic.error ~code:"E0102" ~span:e.span (Printf.sprintf "unknown io function '%s'" name)))
      | Ast.ExprIdent name ->
-       (match Sema_user_types.check_record_ctor hooks env ~span:e.span name args with
+       (match Hashtbl.find_opt fun_overloads name, Hashtbl.find_opt env name with
+        | Some (_ :: _ :: _ as fos), Some info when List.exists (fun fo -> fo.fo_decl_span = info.decl_span) fos ->
+          (match Sema_overload.resolve_fun_overload hooks env ~span:e.span ~name fos args with
+           | Error err -> Error err
+           | Ok fo ->
+             let synth = { Typed_ast.desc = Typed_ast.TExprIdent fo.fo_mangled; ty = Ty.Fun (fo.fo_params, fo.fo_ret); span = callee.span } in
+             let synth_ast_callee : Ast.expr = { Ast.desc = Ast.ExprIdent fo.fo_mangled; span = callee.span } in
+             hooks.check_call env e synth fo.fo_params fo.fo_ret synth_ast_callee args)
+        | _ ->
+       (match Sema_accessors.check_record_ctor hooks env ~span:e.span name args with
         | Some res -> res
         | None ->
           let implicit_method_opt =
@@ -174,7 +218,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                      (Diagnostic.error
                         ~hint:"only values of function type ('fun'/'act') can be called"
                         ~code:"E0112" ~span:callee.span
-                        (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other)))))))
+                        (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other))))))))
      | _ ->
        (match check_expr hooks env callee with
         | Error err -> Error err
@@ -188,12 +232,9 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                   ~code:"E0112" ~span:callee.span
                   (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other))))))
   | Ast.ExprStructInit (name, args) ->
-    Sema_user_types.check_struct_init hooks env ~span:e.span name args
+    Sema_accessors.check_struct_init hooks env ~span:e.span name args
   | Ast.ExprNew { new_name; new_type_args; new_is_ctor; new_args; new_inits } ->
-    (match Hashtbl.find_opt lazy_imports new_name with
-     | Some (m, orig_sym, ExpType _) -> Sema_modules.mark_used m orig_sym
-     | _ -> ());
-    Sema_generics_calls.check_generic_new hooks env ~span:e.span ~is_ctor:new_is_ctor new_name new_type_args new_args new_inits
+    Sema_generics_calls.check_qualified_new hooks env ~span:e.span ~is_ctor:new_is_ctor new_name new_type_args new_args new_inits
   | Ast.ExprField (base, field) ->
     Sema_user_fields.check_field_access hooks env ~span:e.span base field
   | Ast.ExprLambda lam -> Sema_expr_special.check_lambda_expr hooks env e.span lam
@@ -235,24 +276,23 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                   span = e.span;
                 }))
   | Ast.ExprIndex (target, idx) ->
-    (match hooks.check_index_access env ~span:e.span target idx with
-     | Error err -> Error err
-     | Ok (ttarget, tidx, elem_ty) ->
-       Ok { Typed_ast.desc = Typed_ast.TExprIndex (ttarget, tidx); ty = elem_ty; span = e.span })
+    (match check_expr hooks env target, check_expr hooks env idx with
+     | Ok ttarget, Ok tidx ->
+       (match Sema_operator.resolve_index_get ~span:e.span ttarget tidx with
+        | Some res -> res
+        | None -> match hooks.check_index_access env ~span:e.span target idx with
+          | Error err -> Error err | Ok (tt, ti, elem_ty) -> Ok { Typed_ast.desc = Typed_ast.TExprIndex (tt, ti); ty = elem_ty; span = e.span })
+     | Error err, _ | _, Error err -> Error err)
   | Ast.ExprUnary (op, sub) ->
-    (match check_expr hooks env sub with
-     | Error err -> Error err
-     | Ok tsub ->
-       (match check_unary_type op tsub.ty with
-        | Some res_ty -> Ok { Typed_ast.desc = Typed_ast.TExprUnary (op, tsub); ty = res_ty; span = e.span }
-        | None ->
-          Error
-            (Diagnostic.error
-               ~hint:"unary '+' and '-' are only supported on numeric types ('int', 'float', 'double', 'decimal')"
-               ~code:"E0104" ~span:e.span
-               (Printf.sprintf "invalid unary operator '%s' for operand of type '%s'"
-                  (Ast.unop_to_string op) (Ty.to_string tsub.ty)))))
+    (match check_expr hooks env sub with Error err -> Error err | Ok tsub ->
+       (match Sema_operator.resolve_unary_op ~span:e.span op tsub with
+        | Some res -> res
+        | None -> match check_unary_type op tsub.ty with
+          | Some res_ty -> Ok { Typed_ast.desc = Typed_ast.TExprUnary (op, tsub); ty = res_ty; span = e.span }
+          | None -> Error (Diagnostic.error ~hint:"unary '+' and '-' are only supported on numeric types ('int', 'float', 'double', 'decimal')"
+                             ~code:"E0104" ~span:e.span (Printf.sprintf "invalid unary operator '%s' for operand of type '%s'" (Ast.unop_to_string op) (Ty.to_string tsub.ty)))))
   | Ast.ExprBinary (op, lhs, rhs) -> Sema_expr_ops.check_binary_expr hooks env e.span op lhs rhs
   | Ast.ExprChainCmp (e1, op1, e2, op2, e3) -> Sema_expr_ops.check_chain_cmp hooks env e.span e1 op1 e2 op2 e3
+  | Ast.ExprTernary (c, t, f) -> Sema_expr_ops.check_ternary_expr hooks env e.span c t f
   | Ast.ExprAssign (lval, op, rhs) -> Sema_expr_ops.check_assign_expr hooks env e.span lval op rhs
   | Ast.ExprIncDec (inc_op, lval) -> Sema_expr_ops.check_incdec_expr hooks env e.span inc_op lval

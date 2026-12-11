@@ -22,21 +22,27 @@ let keyword_or_ident st word =
   | "class" -> Token.KW_CLASS
   | "struct" -> Token.KW_STRUCT
   | "record" -> Token.KW_RECORD
+  | "interface" -> Token.KW_INTERFACE
+  | "enum" -> Token.KW_ENUM
   | "new" -> Token.KW_NEW
   | "public" -> Token.KW_PUBLIC
   | "protected" -> Token.KW_PROTECTED
   | "private" -> Token.KW_PRIVATE
   | "internal" -> Token.KW_INTERNAL
   | "static" -> Token.KW_STATIC
+  | "abstract" -> Token.KW_ABSTRACT
+  | "sealed" -> Token.KW_SEALED
+  | "virtual" -> Token.KW_VIRTUAL
+  | "override" -> Token.KW_OVERRIDE
+  | "operator" -> Token.KW_OPERATOR
   | "this" -> Token.KW_THIS
+  | "super" -> Token.KW_SUPER
+  | "is" -> Token.KW_IS
+  | "extends" -> Token.KW_EXTENDS
   | "import" -> Token.KW_IMPORT
   | "from" -> Token.KW_FROM
   | "as" -> Token.KW_AS
   | "extern" -> Token.KW_EXTERN
-  | "input" -> Token.KW_INPUT
-  | "prompt" -> Token.KW_PROMPT
-  | "print" -> Token.KW_PRINT
-  | "println" -> Token.KW_PRINTLN
   | "assert" -> Token.KW_ASSERT
   | "assert_error" -> Token.KW_ASSERT_ERROR
   | "and" ->

@@ -1,0 +1,152 @@
+# Suíte 35: Sobrecarga de métodos e funções (Method & Function Overloading)
+
+# 1. Funções e procedimentos de topo sobrecarregados
+fun somar(a : int, b : int) : int {
+    return a + b;
+}
+
+fun somar(a : int, b : int, c : int) : int {
+    return a + b + c;
+}
+
+fun somar(a : double, b : double) : double {
+    return a + b;
+}
+
+fun somar(a : string, b : string) : string {
+    return a + b;
+}
+
+var log_acc : string = "";
+act registrar(v : int) {
+    log_acc = log_acc + "int;";
+}
+act registrar(v : string) {
+    log_acc = log_acc + v + ";";
+}
+
+# 2. Diferenciação val vs ref
+fun ajustar(x : int) : int {
+    return x + 1;
+}
+fun ajustar(ref x : int) : int {
+    x = x + 10;
+    return x;
+}
+
+assert(somar(2, 3), 5);
+assert(somar(2, 3, 4), 9);
+assert(somar(1.5d, 2.5d), 4.0d);
+assert(somar("oi ", "sigma"), "oi sigma");
+
+registrar(10);
+registrar("ok");
+assert(log_acc, "int;ok;");
+
+var k : int = 5;
+assert(ajustar(k), 6);
+assert(k, 5);
+assert(ajustar(ref k), 15);
+assert(k, 15);
+
+# 3. Métodos em class (instância + static com mesmo nome)
+class Calc {
+    public base : int;
+
+    public Calc(b : int) {
+        this.base = b;
+    }
+
+    public fun calc(x : int) : int {
+        return this.base + x;
+    }
+
+    public fun calc(x : int, y : int) : int {
+        return this.base + x * y;
+    }
+
+    public static fun calc(a : string, b : string) : string {
+        return a + ":" + b;
+    }
+
+    public static fun calc(a : int, b : int, c : int) : int {
+        return a + b + c;
+    }
+}
+
+const c := new Calc(10);
+assert(c.calc(5), 15);
+assert(c.calc(3, 4), 22);
+assert(Calc.calc("A", "B"), "A:B");
+assert(Calc.calc(1, 2, 3), 6);
+
+# 4. Struct e Record com métodos sobrecarregados
+struct Ponto {
+    public x : int;
+    public y : int;
+
+    public fun dist(dx : int) : int { return this.x + dx; }
+    public fun dist(dx : int, dy : int) : int { return this.x + dx + this.y + dy; }
+}
+
+const p := new Ponto { x = 3, y = 4 };
+assert(p.dist(2), 5);
+assert(p.dist(2, 1), 10);
+
+# 5. Herança + Sobrecarga (estilo Java: herda + adiciona + override + super)
+class Animal {
+    public virtual fun falar() : string {
+        return "...";
+    }
+    public virtual fun falar(vezes : int) : string {
+        return "n:" + "...";
+    }
+}
+
+class Cachorro : Animal {
+    public override fun falar() : string {
+        return "au";
+    }
+    public fun falar(alvo : string) : string {
+        return "au para " + alvo + " (" + super.falar() + ")";
+    }
+}
+
+const dog := new Cachorro {};
+assert(dog.falar(), "au");
+assert(dog.falar(2), "n:...");
+assert(dog.falar("dono"), "au para dono (...)");
+
+const base_ref : Animal = dog;
+assert(base_ref.falar(), "au");
+assert(base_ref.falar(3), "n:...");
+
+# 6. Interface com métodos sobrecarregados
+interface Formatador {
+    fun fmt(v : int) : string;
+    fun fmt(v : string, sep : string) : string;
+}
+
+class MeuFmt : Formatador {
+    public fun fmt(v : int) : string { return "int"; }
+    public fun fmt(v : string, sep : string) : string { return v + sep + v; }
+}
+
+const f : Formatador = new MeuFmt {};
+assert(f.fmt(42), "int");
+assert(f.fmt("x", "-"), "x-x");
+
+# 7. Sobrecarga com valores default sem sobreposição de aridade
+fun montar(a : int) : int { return a; }
+fun montar(a : int, b : int, c : int = 100) : int { return a + b + c; }
+assert(montar(7), 7);
+assert(montar(1, 2), 103);
+assert(montar(1, 2, 3), 6);
+
+# 8. Diagnósticos esperados
+assert_error("E0103", "fun f(a : int) : int { return a; } fun f(a : int) : string { return \"x\"; }", "duplicate overload differing only in return type");
+assert_error("E0103", "fun f(ref a : int) : int { return a; } fun f(out a : int) : int { a = 1; return a; }", "ref and out conflict");
+assert_error("E0155", "fun f(a : int, b : int) : int { return a + b; } fun f(a : int, b : int, c : int = 3) : int { return a + b + c; }", "default param arity overlap");
+assert_error("E0155", "fun f(a : int) : int { return a; } fun f(a : string) : string { return a; } const fn := f;", "ambiguous first-class overload reference");
+assert_error("E0155", "class A { public static fun m(x : int) : int { return x; } public static fun m(x : string) : string { return x; } } const fn := A.m;", "ambiguous static method reference");
+assert_error("E0110", "fun f(a : int) : int { return a; } fun f(a : string) : string { return a; } const r := f(true);", "no matching overload");

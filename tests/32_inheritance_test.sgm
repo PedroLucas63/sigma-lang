@@ -1,0 +1,137 @@
+# Suíte 32: Herança, abstract, sealed, virtual, override, super, is/smart-cast, cast e tipos aninhados
+
+public interface IDescrivivel {
+    fun etiqueta() : string;
+}
+
+public abstract class Forma {
+    protected nome : string = "Forma";
+
+    protected Forma(n : string) {
+        this.nome = n;
+    }
+
+    public abstract fun area() : double;
+
+    public virtual fun descrever() : string {
+        return "Forma: " + this.nome;
+    }
+}
+
+public sealed class Circulo : Forma, IDescrivivel {
+    public raio : double = 1.0d;
+
+    public Circulo(r : double) : super("Circulo") {
+        this.raio = r;
+    }
+
+    public override fun area() : double {
+        return 3.0d * this.raio * this.raio;
+    }
+
+    public sealed override fun descrever() : string {
+        return super.descrever() + " ok";
+    }
+
+    public fun etiqueta() : string {
+        return "C:" + this.nome;
+    }
+}
+
+public class Retangulo : Forma {
+    public w : double = 2.0d;
+    public h : double = 3.0d;
+
+    public Retangulo(w : double, h : double) : super("Retangulo") {
+        this.w = w;
+        this.h = h;
+    }
+
+    public override fun area() : double {
+        return this.w * this.h;
+    }
+}
+
+# Herança com Tipos Aninhados
+public class Outer {
+    public abstract class BaseItem {
+        protected base_val : int = 10;
+        public abstract fun valor() : int;
+        public virtual fun bonus() : int { return 1; }
+    }
+
+    public sealed class ItemFixo : BaseItem {
+        public override fun valor() : int { return this.base_val + 32; }
+        public override fun bonus() : int { return super.bonus() + 4; }
+    }
+}
+
+public class ExternalSubItem : Outer.BaseItem {
+    public override fun valor() : int { return this.base_val * 2; }
+}
+
+# Generics com variância (? extends / ? super)
+public class Caixa<T>(v : T) {
+    public item : T = v;
+}
+
+fun ler_caixa_forma(c : Caixa<? extends Forma>) : int {
+    return 1;
+}
+
+fun aceitar_super_circulo(c : Caixa<? super Circulo>) : int {
+    return 2;
+}
+
+# 1. Upcast implícito, despacho polimórfico e super
+var f1 : Forma = new Circulo(2.0d);
+var f2 : Forma = new Retangulo(4.0d, 5.0d);
+assert(f1.area(), 12.0d);
+assert(f2.area(), 20.0d);
+assert(f1.descrever(), "Forma: Circulo ok");
+assert(f2.descrever(), "Forma: Retangulo");
+
+# 2. Interface junto com herança de classe
+var idesc : IDescrivivel = (Circulo) f1;
+assert(idesc.etiqueta(), "C:Circulo");
+
+# 3. is, is Tipo var (smart cast) e downcast explícito (Tipo) expr
+assert(f1 is Circulo, true);
+assert(f1 is Forma, true);
+assert(f1 is Retangulo, false);
+
+var r_smart : double = 0.0d;
+if (f1 is Circulo var c_smart) {
+    r_smart = c_smart.raio;
+}
+assert(r_smart, 2.0d);
+
+var c_cast : Circulo = (Circulo) f1;
+assert(c_cast.raio, 2.0d);
+
+# 4. Herança com Tipos Aninhados (interno e externo)
+var it1 : Outer.BaseItem = new Outer.ItemFixo {};
+var it2 : Outer.BaseItem = new ExternalSubItem {};
+assert(it1.valor(), 42);
+assert(it1.bonus(), 5);
+assert(it2.valor(), 20);
+assert(it2.bonus(), 1);
+assert(it1 is Outer.ItemFixo, true);
+assert(it2 is ExternalSubItem, true);
+
+# 5. Variância em wildcards genéricos
+var cf : Caixa<Forma> = new Caixa<Forma>(f1);
+var cc : Caixa<Circulo> = new Caixa<Circulo>(c_cast);
+assert(ler_caixa_forma(cc), 1);
+assert(ler_caixa_forma(cf), 1);
+assert(aceitar_super_circulo(cf), 2);
+assert(aceitar_super_circulo(cc), 2);
+
+# 6. Diagnósticos esperados
+assert_error("E0149", "abstract class A {} var x := new A {};", "abstract class cannot be instantiated");
+assert_error("E0148", "sealed class S {} class Sub : S {}", "cannot inherit from sealed class");
+assert_error("E0150", "abstract class A { public abstract fun f() : int; } class B : A {}", "concrete class must implement abstract method");
+assert_error("E0150", "class A {} struct S : A {}", "struct cannot inherit from class");
+assert_error("E0151", "class A { public virtual fun f() : int { return 1; } } class B : A { public fun f() : int { return 2; } }", "missing override");
+assert_error("E0151", "class A {} class B : A { public override fun f() : int { return 1; } }", "override without base method");
+assert_error("E0148", "class A { public fun f() : int { return 1; } } class B : A { public override fun f() : int { return 2; } }", "override non-virtual");
