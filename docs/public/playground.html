@@ -385,8 +385,8 @@ var c : int;                    # zero-init -> 0</pre>
         <h3>13. Entrada Tipada (<code>input</code> / <code>prompt</code>), Máscaras e Formatação (<code>${expr:spec}</code>)</h3>
         <p>Leitura de dados compatível com tipagem estática forte e mini-linguagem de formatação de strings:</p>
         <ul>
-          <li><strong><code>input(...)</code> (Leitura sem prompt):</strong> <code>input()</code> retorna <code>string</code>; <code>input(int)</code> retorna <code>int</code>; <code>input(int, float)</code> lê múltiplos valores separados por espaço retornando <code>(int, float)</code>; <code>input("${int}.${int}.${int}-${int}")</code> valida a máscara estruturada e retorna <code>(int, int, int, int)</code>.</li>
-          <li><strong><code>prompt(&lt;msg&gt;, ...)</code> (Leitura com prompt obrigatório):</strong> Exige o 1º argumento do tipo <code>string</code> (<code>E0002</code>/<code>E0104</code>), exibe a mensagem sem quebra de linha e suporta todos os modos: <code>prompt("Nome: ")</code>, <code>prompt("Idade: ", int)</code>, <code>prompt("Data: ", "${int}/${int}/${int}")</code>.</li>
+          <li><strong><code>input(...)</code> / <code>read_line()</code> (Leitura sem prompt):</strong> <code>read_line()</code> retorna <code>string</code>; <code>input(out var x: int)</code> lê <code>int</code>; <code>input(out var a: int, out var b: float)</code> lê múltiplos valores separados por espaço; <code>input("{}.{}.{}-{}", out var c1: int, ...)</code> valida a máscara estruturada.</li>
+          <li><strong><code>prompt(&lt;msg&gt;, ...)</code> (Leitura com prompt obrigatório):</strong> Exige o 1º argumento do tipo <code>string</code> (<code>E0104</code>), exibe a mensagem sem quebra de linha e suporta todos os modos: <code>prompt("Nome: ", out var nome: string)</code>, <code>prompt("Data: ", "{}/{}/{}", out var d: int, out var m: int, out var a: int)</code>.</li>
           <li><strong>Formatação em Interpolação (<code>"${expr : [fill][&lt;|&gt;|^][+][0][width][.prec]}"</code>):</strong> Alinhamento à esquerda (<code>&lt;</code>), direita (<code>&gt;</code>) ou centralizado (<code>^</code>) com caractere de preenchimento (ex: <code>"${s:-^10}"</code>), sinal <code>+</code>, zero-padding <code>0</code> (ex: <code>"${n:+06}"</code>) e casas decimais <code>.N</code> para <code>float</code>, <code>double</code> e <code>decimal</code> (ex: <code>"${pi:.2}"</code>) ou truncamento de <code>string</code>.</li>
         </ul>
       </article>
@@ -531,12 +531,12 @@ println("${titulo:=^28}");
 println("PI (2 casas): ${pi:.2} | Sinal + zero-pad: ${pi:+08.2}");
 
 # 2. input(...) com máscara estruturada (sem prompt)
-var (c1, c2, c3, dig) := input("${int}.${int}.${int}-${int}");
+input("{}.{}.{}-{}", out var c1: int, out var c2: int, out var c3: int, out var dig: int);
 println("CPF lido: ${c1:03}.${c2:03}.${c3:03}-${dig:02}");
 
 # 3. prompt(<msg>, ...) com prompt obrigatório e múltiplos tipos
-var cliente := prompt("Cliente: ");
-var (preco, qtd) := prompt("Preço e Qtd: ", decimal, int);
+prompt("Cliente: ", out var cliente: string);
+prompt("Preço e Qtd: ", out var preco: decimal, out var qtd: int);
 var total := preco * qtd;
 println("Cliente: ${cliente:<10} | Total: R$ ${total:*>8.2}");`,
         out: `======Relatório Sigma=======\nPI (2 casas): 3.14 | Sinal + zero-pad: +0003.14\nCPF lido: 123.456.789-07\nCliente: Preço e Qtd: Cliente: Pedro      | Total: R$ ***59.70`

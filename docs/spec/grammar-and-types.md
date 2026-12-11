@@ -193,14 +193,14 @@ format_spec   ::= ( fill? ( "<" | ">" | "^" ) )? "+"? "0"? width? ( "." precisio
     - `for (<init>; <bool-expr>; <step>) <stmt>`: aceita declaração local (`var`/`const` simples ou desempacotamento `(a, b)`) ou expressão em `<init>`, condição booleana `<bool-expr>` (`E0104`) e expressão de passo `<step>`. Variáveis declaradas em `<init>` pertencem exclusivamente ao escopo do laço (`E0102` fora dele, `E0103` se colidirem com variável externa).
     - `foreach (var/const <binding> [: <type>] in <array-expr>) <stmt>`: itera sobre um array estático `T[N]` (`E0104` caso a coleção não seja array). Suporta variável simples (`var x in arr`), constante (`const x in arr`) e desempacotamento de tuplas/sub-arrays com curinga `_` (`var (a, b) in [(10, 20), (20, 30)]`).
     - **Laços Rotulados e `break`/`continue` Direcionados:** Qualquer laço pode receber um rótulo `<label>: while/for/foreach ...` (`E0103` se o rótulo já estiver ativo em um laço externo). `break [<label>];` encerra o laço alvo e `continue [<label>];` avança para a próxima iteração/passo do laço alvo (`E0109` se usado fora de laço ou com rótulo inexistente).
-11. **Entrada Tipada (`input(...)` e `prompt(<msg>, ...)`) e Formatação em Interpolação (`${expr : spec}`):**
+11. **Entrada Tipada (`read_line`, `read_block`, `input(...)` e `prompt(<msg>, ...)`) e Formatação em Interpolação (`${expr : spec}`):**
+    - **`read_line()` / `read_block()`:** lê uma linha (`string`) ou todo o bloco restante do `stdin`.
     - **`input(...)` (Leitura sem prompt):**
-      - `input() -> string`: lê uma linha inteira do `stdin`.
-      - `input(T) -> T`: lê uma linha e converte para o tipo primitivo `T` (`int`, `float`, `double`, `decimal`, `bool`, `char`, `string`; erro `E0101` se tipo desconhecido).
-      - `input(T1, T2, ...) -> (T1, T2, ...)`: lê múltiplos tokens separados por espaço/tab na linha e retorna uma tupla tipada.
-      - `input("...${T1}...${Tn}...") -> T1 | (T1, ..., Tn)`: valida os delimitadores literais da máscara na linha lida e extrai 1 valor escalar `T1` ou uma tupla `(T1, ..., Tn)` para $n \ge 2$ placeholders (`E0002` se string sem `${type}` ou com placeholders adjacentes sem delimitador).
+      - `input(out var x: T)` / `input(out x)`: lê uma linha e converte para o tipo do alvo `out` (`int`, `float`, `double`, `decimal`, `bool`, `char`, `string`).
+      - `input(out v1, out v2, ...)`: lê múltiplos tokens separados por espaço/tab na linha para cada alvo `out`.
+      - `input("...{}...", out ...)` / `input("...{0}...", out ...)`: valida os delimitadores literais da máscara na linha lida e extrai os valores para os alvos `out` (`E0108` se máscara inválida ou mistura de `{}` e `{0}`).
     - **`prompt(<msg-expr>, ...)` (Leitura com prompt obrigatório):**
-      - Exige o 1º argumento `<msg-expr>` do tipo `string` (`E0002` se vazio `prompt()`; `E0104` se `<msg-expr>` não for `string`), imprime `<msg-expr>` em `stdout` sem quebra de linha e executa os mesmos modos de leitura (`prompt(msg)`, `prompt(msg, T)`, `prompt(msg, T1, T2, ...)`, `prompt(msg, "...${T}...")`).
+      - Exige o 1º argumento `<msg-expr>` do tipo `string` (`E0104` se não for `string`), imprime `<msg-expr>` em `stdout` sem quebra de linha e executa os mesmos modos de leitura (`prompt(msg, out ...)`, `prompt(msg, mask, out ...)`).
     - **Formatação em Strings Interpoladas (`"${expr : [fill][<|>|^][+][0][width][.prec]}"`):**
       - Alinhamento: `<` (esquerda), `>` (direita), `^` (centralizado), precedido opcionalmente por 1 caractere UTF-8 de preenchimento `fill` (padrão `' '`).
       - Sinais e Zero-Padding: `+` (sinal explícito) e `0` antes de `width` (preenchimento com zeros após o sinal); restritos a tipos numéricos (`int`, `float`, `double`, `decimal`, caso contrário `E0104`).

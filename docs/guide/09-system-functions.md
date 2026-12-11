@@ -18,18 +18,19 @@ println(); # apenas quebra de linha
 
 ---
 
-## 2. Entrada Padrão (`input` e `prompt`)
+## 2. Entrada Padrão (`read_line`, `read_block`, `input` e `prompt`)
 
-- `input()` — lê uma linha inteira do `stdin` como `string` (sem `\n` final).
-- `input(T)` / `input(T1, T2, ...)` — lê uma linha e faz parsing estático para o(s) tipo(s) especificado(s), retornando um escalar ou uma tupla `(T1, T2, ...)`.
-- `input("...${T}...")` — extrai valores delimitados por máscara literal.
-- `prompt(msg, ...)` — exibe `msg` (sem `\n`) antes de realizar a leitura com as mesmas regras de `input`.
+- `read_line()` — lê uma linha inteira do `stdin` como `string` (sem `\n` final).
+- `read_block()` — lê todo o restante do `stdin` como `string`.
+- `input(out var x: T, ...)` — lê uma linha e faz parsing estático para os alvos `out` especificados.
+- `input("...{}...", out ...)` / `input("...{0}...", out ...)` — extrai valores delimitados por máscara literal (`{}` sequencial ou `{0}` posicional).
+- `prompt(msg, out ...)` — exibe `msg` (sem `\n`) antes de realizar a leitura com as mesmas regras de `input`.
 
 ```sigma
-var linha := input();
-var idade := input(int);
-var (a, b) := prompt("Dois números: ", int, double);
-var (h, m) := input("${int}:${int}");
+var linha := read_line();
+input(out var idade: int);
+prompt("Dois números: ", out var a: int, out var b: double);
+input("{}:{}", out var h: int, out var m: int);
 ```
 
 ---
