@@ -73,7 +73,14 @@ export default defineConfig({
           { text: '06. Funções, Act, Closures e ref/out', link: '/guide/06-functions-and-actions' },
           { text: '08. Ponto de Entrada main e Scripts', link: '/guide/08-entry-points-and-scripts' },
           { text: '09. Funções do Sistema & Intrínsecos', link: '/guide/09-system-functions' },
-          { text: '10. Generics e Módulos (import/FFI)', link: '/guide/10-generics-and-modules' }
+          { text: '10. Generics e Módulos (import/FFI)', link: '/guide/10-generics-and-modules' },
+          { text: '11. Interfaces (interface)', link: '/guide/11-interfaces' },
+          { text: '12. Estruturas Aninhadas', link: '/guide/12-nested-types' },
+          { text: '13. Herança e Polimorfismo', link: '/guide/13-inheritance' },
+          { text: '14. Enumerações (enum)', link: '/guide/14-enums' },
+          { text: '15. Valores Padrão em Parâmetros', link: '/guide/15-default-parameters' },
+          { text: '16. Sobrecarga de Métodos e Funções', link: '/guide/16-overloading' },
+          { text: '17. Sobrecarga de Operadores', link: '/guide/17-operator-overloading' }
         ]
       },
       {
@@ -99,7 +106,7 @@ export default defineConfig({
     ],
 
     footer: {
-      message: 'Linguagem Sigma v0.3.0 — Interpretador VM + Compilador Nativo C99',
+      message: 'Linguagem Sigma v0.4.0 — Interpretador VM + Compilador Nativo C99',
       copyright: 'MIT License'
     }
   }

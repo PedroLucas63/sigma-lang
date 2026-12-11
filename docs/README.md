@@ -24,5 +24,12 @@ Bem-vindo à documentação oficial da **Sigma**, uma linguagem de programação
    - [08. Ponto de Entrada `main` Automático e Scripts](./guide/08-entry-points-and-scripts.md)
    - [09. Funções do Sistema & Intrínsecos Nativos](./guide/09-system-functions.md)
    - [10. Generics (`<T>`, `<Ts...>`) e Módulos (`import`, `extern`)](./guide/10-generics-and-modules.md)
+   - [11. Interfaces (`interface`)](./guide/11-interfaces.md)
+   - [12. Estruturas Aninhadas (*Nested Types*)](./guide/12-nested-types.md)
+   - [13. Herança (`abstract`, `sealed`, `virtual`, `override`, `super`, `is`)](./guide/13-inheritance.md)
+   - [14. Enumerações (`enum`)](./guide/14-enums.md)
+   - [15. Valores Padrão em Parâmetros](./guide/15-default-parameters.md)
+   - [16. Sobrecarga de Métodos e Funções](./guide/16-overloading.md)
+   - [17. Sobrecarga de Operadores (`operator`)](./guide/17-operator-overloading.md)
 4. **Ferramentas e CLI Unificada (`tools/`)**
    - [Referência da CLI `sigma` (Interpretador, Compilador Nativo, Linter, Debugger e Pacotes)](./tools/cli-reference.md)

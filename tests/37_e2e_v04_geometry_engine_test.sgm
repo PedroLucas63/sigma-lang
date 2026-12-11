@@ -1,0 +1,164 @@
+# Suite 37 (E2E v0.4.0): Motor Geométrico 2D (VM == C99)
+# Integra: struct + operator overloading, abstract/sealed/virtual/override/super,
+# interfaces, smart cast (is), nested types, enums, overloading e default params.
+
+public enum Color(hex: string) {
+    RED("#FF0000"),
+    GREEN("#00FF00"),
+    BLUE("#0000FF")
+}
+
+public struct Vec2 {
+    public x: double;
+    public y: double;
+
+    public Vec2(x: double = 0.0d, y: double = 0.0d) {
+        this.x = x;
+        this.y = y;
+    }
+
+    public static operator +(a: Vec2, b: Vec2): Vec2 {
+        return new Vec2(a.x + b.x, a.y + b.y);
+    }
+
+    public static operator -(a: Vec2, b: Vec2): Vec2 {
+        return new Vec2(a.x - b.x, a.y - b.y);
+    }
+
+    public static operator *(v: Vec2, s: double): Vec2 {
+        return new Vec2(v.x * s, v.y * s);
+    }
+
+    public static operator ==(a: Vec2, b: Vec2): bool {
+        return a.x == b.x and a.y == b.y;
+    }
+
+    public operator [](i: int): double {
+        if (i == 0) {
+            return this.x;
+        }
+        return this.y;
+    }
+
+    public operator []=(i: int, v: double) {
+        if (i == 0) {
+            this.x = v;
+        } else {
+            this.y = v;
+        }
+    }
+}
+
+public interface Measurable {
+    fun area(): double;
+}
+
+public interface Movable {
+    act translate(delta: Vec2);
+}
+
+public abstract class Shape : Measurable, Movable {
+    public origin: Vec2;
+    public color: Color;
+
+    public Shape(origin: Vec2, color: Color = Color.RED) {
+        this.origin = origin;
+        this.color = color;
+    }
+
+    public abstract fun area(): double;
+
+    public virtual fun describe(): string {
+        return "Shape(" + this.color.name() + ")";
+    }
+
+    public act translate(delta: Vec2) {
+        this.origin += delta;
+    }
+}
+
+public class Circle : Shape {
+    public radius: double;
+
+    public Circle(origin: Vec2, radius: double, color: Color = Color.BLUE) : super(origin, color) {
+        this.radius = radius;
+    }
+
+    public override fun area(): double {
+        return 3.0d * this.radius * this.radius;
+    }
+
+    public override fun describe(): string {
+        return super.describe() + "::Circle";
+    }
+}
+
+public class Rect : Shape {
+    public w: double;
+    public h: double;
+
+    public Rect(origin: Vec2, w: double, h: double, color: Color = Color.GREEN) : super(origin, color) {
+        this.w = w;
+        this.h = h;
+    }
+
+    public override fun area(): double {
+        return this.w * this.h;
+    }
+
+    public fun scale(factor: double) : double {
+        this.w = this.w * factor;
+        this.h = this.h * factor;
+        return this.area();
+    }
+
+    public fun scale(fx: double, fy: double) : double {
+        this.w = this.w * fx;
+        this.h = this.h * fy;
+        return this.area();
+    }
+}
+
+public sealed class Square : Rect {
+    public Square(origin: Vec2, side: double) : super(origin, side, side, Color.RED) {}
+
+    public sealed override fun describe(): string {
+        return "Square(" + this.color.hex() + ")";
+    }
+}
+
+fun area_of<T>(x: T): double where T is Measurable {
+    return x.area();
+}
+
+act move_one<T>(x: T, dx: double = 1.0d, dy: double = 2.0d) where T is Movable {
+    x.translate(new Vec2(dx, dy));
+}
+
+var c := new Circle(new Vec2(1.0d, 2.0d), 2.0d);
+var r := new Rect(new Vec2(0.0d, 0.0d), 3.0d, 4.0d);
+var sq := new Square(new Vec2(5.0d, 5.0d), 3.0d);
+
+assert(c.describe(), "Shape(BLUE)::Circle");
+assert(sq.describe(), "Square(#FF0000)");
+
+assert(area_of(c) + area_of(r) + area_of(sq), 12.0d + 12.0d + 9.0d);
+
+move_one(c);
+move_one(r);
+move_one(sq);
+assert(c.origin == new Vec2(2.0d, 4.0d));
+assert(r.origin[0], 1.0d);
+assert(r.origin[1], 2.0d);
+
+# Overloading + default params
+assert(r.scale(2.0d), 48.0d);
+assert(r.scale(0.5d, 0.25d), 6.0d);
+
+# Smart cast com is
+var s: Shape = c;
+var rad := 0.0d;
+if (s is Circle var ci) {
+    rad = ci.radius;
+}
+assert(rad, 2.0d);
