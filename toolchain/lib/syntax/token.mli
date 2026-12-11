@@ -33,6 +33,7 @@ type kind =
   | KW_SEALED
   | KW_VIRTUAL
   | KW_OVERRIDE
+  | KW_OPERATOR
   | KW_THIS
   | KW_SUPER
   | KW_IS

@@ -34,6 +34,7 @@ let keyword_or_ident st word =
   | "sealed" -> Token.KW_SEALED
   | "virtual" -> Token.KW_VIRTUAL
   | "override" -> Token.KW_OVERRIDE
+  | "operator" -> Token.KW_OPERATOR
   | "this" -> Token.KW_THIS
   | "super" -> Token.KW_SUPER
   | "is" -> Token.KW_IS

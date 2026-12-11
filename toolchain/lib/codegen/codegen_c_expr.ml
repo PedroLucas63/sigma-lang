@@ -239,6 +239,7 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
   | Typed_ast.TExprUnary (unop, sub) -> Codegen_c_expr_ops.emit_unary hooks e unop sub
   | Typed_ast.TExprBinary (binop, lhs, rhs) -> Codegen_c_expr_ops.emit_binary hooks binop lhs rhs
   | Typed_ast.TExprChainCmp (e1, op1, e2, op2, e3) -> Codegen_c_expr_ops.emit_chain_cmp hooks e1 op1 e2 op2 e3
+  | Typed_ast.TExprSeq (e1, e2) -> Printf.sprintf "(%s, %s)" (hooks.emit_expr e1) (hooks.emit_expr e2)
   | Typed_ast.TExprTernary (cond, t_e, f_e) ->
     let emit_branch (br : Typed_ast.expr) =
       let s = hooks.emit_expr br in

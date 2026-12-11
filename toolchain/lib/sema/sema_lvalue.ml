@@ -156,7 +156,25 @@ let check_lvalue hooks (env : env) ~for_op (lval : Ast.lvalue)
       | Ast.ExprIndex (sub_base, _) -> check_chain_mutable sub_base
       | _ -> None
     in
-    (match check_index_access hooks env ~span base idx with
+    (match hooks.check_expr env base, hooks.check_expr env idx with
+     | Ok ({ Typed_ast.ty = Ty.User _; _ } as tbase), Ok tidx ->
+       if for_op = "ref" || for_op = "out" then
+         Error (Diagnostic.error ~code:"E0115" ~span
+                  (Printf.sprintf "'%s' argument cannot be an overloaded indexer expression" for_op))
+       else
+         (match check_chain_mutable base with
+          | Some err -> Error err
+          | None ->
+            if for_op = "=" then Ok (Typed_ast.TLValIndex (tbase, tidx), Ty.Void, "indexed element")
+            else
+              (match Sema_operator.resolve_index_get ~span tbase tidx with
+               | Some (Ok get_e) -> Ok (Typed_ast.TLValIndex (tbase, tidx), get_e.ty, "indexed element")
+               | Some (Error err) -> Error err
+               | None ->
+                 Error (Diagnostic.error ~code:"E0104" ~span
+                          (Printf.sprintf "type '%s' does not define 'operator []'" (Ty.to_string tbase.ty)))))
+     | _ ->
+    match check_index_access hooks env ~span base idx with
      | Error err -> Error err
      | Ok (tbase, tidx, elem_ty) ->
        let rec has_tuple_in_base (te : Typed_ast.expr) : bool =

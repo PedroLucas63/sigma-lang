@@ -5,7 +5,7 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
   match e.desc with
   | Typed_ast.TExprIdent id -> Hashtbl.replace used id ()
   | Typed_ast.TExprUnary (_, sub) -> collect_used_expr used sub
-  | Typed_ast.TExprBinary (_, l, r) ->
+  | Typed_ast.TExprBinary (_, l, r) | Typed_ast.TExprSeq (l, r) ->
     collect_used_expr used l;
     collect_used_expr used r
   | Typed_ast.TExprChainCmp (a, _, b, _, c)

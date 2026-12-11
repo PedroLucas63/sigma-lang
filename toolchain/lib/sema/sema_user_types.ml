@@ -112,9 +112,10 @@ let rec check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t)
          | Error ces, _ -> Hashtbl.remove user_types td.td_name; Error ces
          | _, Error mes -> Hashtbl.remove user_types td.td_name; Error mes
          | Ok gen_ctors, Ok own_umethods ->
+           (match Sema_operator_validate.validate_operator_sigs ~type_name:td.td_name ~kind all_methods own_umethods with
+            | _ :: _ as oes -> Hashtbl.remove user_types td.td_name; Error oes | [] ->
            (match Sema_inheritance.check_and_merge_methods ~span ~type_name:td.td_name ~td_mod:td.td_mod ~parent_opt:ut_parent own_umethods with
-            | Error ies -> Hashtbl.remove user_types td.td_name; Error ies
-            | Ok merged_umethods ->
+            | Error ies -> Hashtbl.remove user_types td.td_name; Error ies | Ok merged_umethods ->
            let all_ctors = (match primary_ctor_opt with Some pc -> [ pc ] | None -> []) @ gen_ctors in
            let info_mid =
              { ut_kind = kind; ut_mod = td.td_mod; ut_vis = td_vis; ut_name = td.td_name; ut_span = td.td_name_span;
@@ -156,7 +157,7 @@ let rec check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t)
                      tud_implements = ut_implements; tud_fields = rev_tfields;
                      tud_methods = primary_fun_list @ gen_ctor_funs @ typed_methods;
                      tud_vtable = Sema_inheritance.build_vtable final_ums }
-                 in Ok (Sema_nested_types.wrap_with_nested ~span nested_stmts { Typed_ast.desc = Typed_ast.TStmtTypeDecl tud; span }))) end)))))
+                 in Ok (Sema_nested_types.wrap_with_nested ~span nested_stmts { Typed_ast.desc = Typed_ast.TStmtTypeDecl tud; span }))) end))))))
     ) end
 
 let resolve_init_args hooks (env : env) ~span (info : user_type_info) (args : Ast.call_arg list)

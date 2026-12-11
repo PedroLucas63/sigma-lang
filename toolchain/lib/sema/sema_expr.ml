@@ -276,23 +276,21 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                   span = e.span;
                 }))
   | Ast.ExprIndex (target, idx) ->
-    (match hooks.check_index_access env ~span:e.span target idx with
-     | Error err -> Error err
-     | Ok (ttarget, tidx, elem_ty) ->
-       Ok { Typed_ast.desc = Typed_ast.TExprIndex (ttarget, tidx); ty = elem_ty; span = e.span })
+    (match check_expr hooks env target, check_expr hooks env idx with
+     | Ok ttarget, Ok tidx ->
+       (match Sema_operator.resolve_index_get ~span:e.span ttarget tidx with
+        | Some res -> res
+        | None -> match hooks.check_index_access env ~span:e.span target idx with
+          | Error err -> Error err | Ok (tt, ti, elem_ty) -> Ok { Typed_ast.desc = Typed_ast.TExprIndex (tt, ti); ty = elem_ty; span = e.span })
+     | Error err, _ | _, Error err -> Error err)
   | Ast.ExprUnary (op, sub) ->
-    (match check_expr hooks env sub with
-     | Error err -> Error err
-     | Ok tsub ->
-       (match check_unary_type op tsub.ty with
-        | Some res_ty -> Ok { Typed_ast.desc = Typed_ast.TExprUnary (op, tsub); ty = res_ty; span = e.span }
-        | None ->
-          Error
-            (Diagnostic.error
-               ~hint:"unary '+' and '-' are only supported on numeric types ('int', 'float', 'double', 'decimal')"
-               ~code:"E0104" ~span:e.span
-               (Printf.sprintf "invalid unary operator '%s' for operand of type '%s'"
-                  (Ast.unop_to_string op) (Ty.to_string tsub.ty)))))
+    (match check_expr hooks env sub with Error err -> Error err | Ok tsub ->
+       (match Sema_operator.resolve_unary_op ~span:e.span op tsub with
+        | Some res -> res
+        | None -> match check_unary_type op tsub.ty with
+          | Some res_ty -> Ok { Typed_ast.desc = Typed_ast.TExprUnary (op, tsub); ty = res_ty; span = e.span }
+          | None -> Error (Diagnostic.error ~hint:"unary '+' and '-' are only supported on numeric types ('int', 'float', 'double', 'decimal')"
+                             ~code:"E0104" ~span:e.span (Printf.sprintf "invalid unary operator '%s' for operand of type '%s'" (Ast.unop_to_string op) (Ty.to_string tsub.ty)))))
   | Ast.ExprBinary (op, lhs, rhs) -> Sema_expr_ops.check_binary_expr hooks env e.span op lhs rhs
   | Ast.ExprChainCmp (e1, op1, e2, op2, e3) -> Sema_expr_ops.check_chain_cmp hooks env e.span e1 op1 e2 op2 e3
   | Ast.ExprTernary (c, t, f) -> Sema_expr_ops.check_ternary_expr hooks env e.span c t f

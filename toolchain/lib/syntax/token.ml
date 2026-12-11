@@ -31,6 +31,7 @@ type kind =
   | KW_SEALED
   | KW_VIRTUAL
   | KW_OVERRIDE
+  | KW_OPERATOR
   | KW_THIS
   | KW_SUPER
   | KW_IS
@@ -142,6 +143,7 @@ let kind_to_string = function
   | KW_SEALED -> "'sealed'"
   | KW_VIRTUAL -> "'virtual'"
   | KW_OVERRIDE -> "'override'"
+  | KW_OPERATOR -> "'operator'"
   | KW_THIS -> "'this'"
   | KW_SUPER -> "'super'"
   | KW_IS -> "'is'"
