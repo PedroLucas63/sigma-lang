@@ -180,6 +180,15 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
 
 let parse_is_expr st (lhs : Ast.expr) : (Ast.expr, Diagnostic.t) result =
   bump st;
+  if (cur st).kind = Token.KW_NULL then
+    let nt = cur st in bump st;
+    Ok { Ast.desc = Ast.ExprBinary (Ast.BinEq, lhs, { Ast.desc = Ast.ExprNull; span = nt.span }); span = Span.merge lhs.span nt.span }
+  else if (cur st).kind = Token.KW_NOT then begin
+    bump st;
+    let nt = cur st in
+    if nt.kind = Token.KW_NULL then (bump st; Ok { Ast.desc = Ast.ExprBinary (Ast.BinNe, lhs, { Ast.desc = Ast.ExprNull; span = nt.span }); span = Span.merge lhs.span nt.span })
+    else err_at nt "expected 'null' after 'is not'"
+  end else
   match Parser_types.parse_type_expr st with
   | Error e -> Error e
   | Ok is_type ->
