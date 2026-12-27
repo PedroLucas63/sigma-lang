@@ -31,7 +31,11 @@
       "patterns": [
         {
           "name": "keyword.control.conditional.sigma",
-          "match": "\\b(if|else)\\b"
+          "match": "\\b(if|else|switch|case|default|when)\\b"
+        },
+        {
+          "name": "keyword.control.exception.sigma",
+          "match": "\\b(try|catch|rethrow|finally|throw)\\b"
         },
         {
           "name": "keyword.control.loop.sigma",
@@ -66,26 +70,6 @@
           "match": "\\b(self|super|value|field)\\b"
         },
         {
-          "name": "storage.modifier.visibility.sigma",
-          "match": "\\b(pub|prot|priv|pkg|static)\\b"
-        },
-        {
-          "name": "keyword.other.module.sigma",
-          "match": "\\b(import|from|as|extern)\\b"
-        },
-        {
-          "name": "keyword.other.generic.sigma",
-          "match": "\\b(where|is|numeric)\\b"
-        },
-        {
-          "name": "storage.modifier.accessor.sigma",
-          "match": "\\b(get|set|init)\\b"
-        },
-        {
-          "name": "variable.language.this.sigma",
-          "match": "\\b(self|value|field)\\b"
-        },
-        {
           "name": "keyword.operator.new.sigma",
           "match": "\\b(new)\\b"
         },
@@ -103,7 +87,7 @@
         },
         {
           "name": "support.function.builtin.io.sigma",
-          "match": "\\b(println|print|input|prompt)\\b"
+          "match": "\\b(println|print|input|prompt|readLine|readBlock)\\b"
         },
         {
           "name": "support.function.builtin.test.sigma",
@@ -135,7 +119,7 @@
       "patterns": [
         {
           "name": "constant.language.boolean.sigma",
-          "match": "\\b(true|false|null)\\b"
+          "match": "\\b(true|false|null|inf|nan)\\b"
         }
       ]
     },
@@ -240,7 +224,15 @@
         },
         {
           "name": "keyword.operator.assignment.compound.sigma",
-          "match": "//=|<<=|>>=|\\+=|\\-=|\\*=|/=|%=|\\^="
+          "match": "\\?\\?=|//=|<<=|>>=|\\+=|\\-=|\\*=|/=|%=|\\^="
+        },
+        {
+          "name": "keyword.operator.null.sigma",
+          "match": "\\?\\?|\\?\\.|\\?"
+        },
+        {
+          "name": "keyword.operator.pipe.sigma",
+          "match": "\\|"
         },
         {
           "name": "storage.type.function.arrow.sigma",
