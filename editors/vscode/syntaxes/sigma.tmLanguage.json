@@ -127,7 +127,7 @@
       "patterns": [
         {
           "name": "storage.type.primitive.sigma",
-          "match": "\\b(int|float|double|decimal|bool|char|str|void)\\b"
+          "match": "\\b(int|float|double|decimal|bool|char|str|object|void)\\b"
         }
       ]
     },

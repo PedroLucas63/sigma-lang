@@ -154,17 +154,15 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
        (match Sema_methods.try_check_method_call hooks env ~span:e.span ~call_expr:e ~callee base mname args with
         | Some res -> res
         | None ->
+       (match Sema_object.try_check_object_call hooks env ~span:e.span base mname args with
+        | Some res -> res
+        | None ->
           (match check_expr hooks env callee with
            | Error err -> Error err
            | Ok tcallee ->
              (match tcallee.ty with
               | Ty.Fun (ptys, ret) -> hooks.check_call env e tcallee ptys ret callee args
-              | other ->
-                Error
-                  (Diagnostic.error
-                     ~hint:"only values of function type ('fn'/'act') can be called"
-                     ~code:"E0112" ~span:callee.span
-                     (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other)))))))
+              | other -> Error (Diagnostic.error ~hint:"only values of function type ('fn'/'act') can be called" ~code:"E0112" ~span:callee.span (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other))))))))
      | Ast.ExprIdent name when Hashtbl.mem Sema_generics.generic_funs name ->
        Sema_generics_calls.check_generic_fun_call hooks env e name None args
      | Ast.ExprIdent name when Sema_intrinsics.is_intrinsic name ->

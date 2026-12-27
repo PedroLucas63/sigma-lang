@@ -145,4 +145,68 @@ __attribute__((unused)) static sgm_val_t sgm_fn_invoke_tmp(sgm_fn_t *g) {
   sgm_fn_release(g);
   return r;
 }
+
+__attribute__((unused)) static uint64_t sgm_hash_mix(uint64_t h, uint64_t x) {
+  return (h ^ x) * UINT64_C(0x100000001b3);
+}
+
+__attribute__((unused)) static uint64_t sgm_hash_str(const char *s) {
+  uint64_t h = UINT64_C(0xcbf29ce484222325);
+  if (!s) return h;
+  for (const unsigned char *p = (const unsigned char*)s; *p; p++) {
+    h = sgm_hash_mix(h, (uint64_t)*p);
+  }
+  return h;
+}
+|}
+
+let c_runtime_object_root =
+  {|static bool _sgm_is_subtype(const char *actual, const char *target);
+__attribute__((unused)) static int64_t sgm_val_hash(sgm_val_t v) {
+  switch (v.tag) {
+    case SGM_TAG_I64: return (int64_t)sgm_hash_mix(UINT64_C(0x9e3779b97f4a7c15), (uint64_t)v.u.i64);
+    case SGM_TAG_F32: { uint32_t bits = 0; memcpy(&bits, &v.u.f32, sizeof(bits)); return (int64_t)sgm_hash_mix(UINT64_C(0x9e3779b97f4a7c15), (uint64_t)bits); }
+    case SGM_TAG_F64: { uint64_t bits = 0; memcpy(&bits, &v.u.f64, sizeof(bits)); return (int64_t)sgm_hash_mix(UINT64_C(0x9e3779b97f4a7c15), bits); }
+    case SGM_TAG_DEC: return (int64_t)sgm_hash_str(sgm_fmt_dec(v.u.dec));
+    case SGM_TAG_BOOL: return v.u.b ? INT64_C(1231) : INT64_C(1237);
+    case SGM_TAG_CHAR:
+    case SGM_TAG_STR: return (int64_t)sgm_hash_str(v.u.str);
+    case SGM_TAG_OBJ: {
+      sgm_obj_t *o = v.u.obj;
+      if (!o) return 0;
+      if (o->kind == 2) return (int64_t)(uintptr_t)o;
+      uint64_t h = o->type_name ? sgm_hash_str(o->type_name) : UINT64_C(0xcbf29ce484222325);
+      for (int64_t i = 0; i < o->len; i++) h = sgm_hash_mix(h, (uint64_t)sgm_val_hash(o->items[i]));
+      return (int64_t)h;
+    }
+    case SGM_TAG_FN: return (int64_t)(uintptr_t)v.u.fn;
+    case SGM_TAG_REF: return (int64_t)(uintptr_t)v.u.ref_ptr;
+  }
+  return 0;
+}
+
+__attribute__((unused)) static const char* sgm_obj_to_str(sgm_val_t v) { return sgm_fmt_val(v); }
+__attribute__((unused)) static bool sgm_obj_equals(sgm_val_t a, sgm_val_t b) { return sgm_val_eq(a, b); }
+__attribute__((unused)) static int64_t sgm_obj_hash(sgm_val_t v) { return sgm_val_hash(v); }
+
+__attribute__((unused)) static bool sgm_is_type_val(sgm_val_t v, const char *target) {
+  if (strcmp(target, "object") == 0) return true;
+  if (strcmp(target, "int") == 0) return v.tag == SGM_TAG_I64;
+  if (strcmp(target, "float") == 0) return v.tag == SGM_TAG_F32;
+  if (strcmp(target, "double") == 0) return v.tag == SGM_TAG_F64;
+  if (strcmp(target, "decimal") == 0) return v.tag == SGM_TAG_DEC;
+  if (strcmp(target, "bool") == 0) return v.tag == SGM_TAG_BOOL;
+  if (strcmp(target, "char") == 0) return v.tag == SGM_TAG_CHAR;
+  if (strcmp(target, "str") == 0) return v.tag == SGM_TAG_STR;
+  if (v.tag == SGM_TAG_OBJ && v.u.obj && v.u.obj->type_name) {
+    return _sgm_is_subtype(v.u.obj->type_name, target);
+  }
+  return false;
+}
+
+__attribute__((unused)) static sgm_val_t sgm_cast_val(sgm_val_t v, const char *target) {
+  if (sgm_is_type_val(v, target)) return v;
+  fprintf(stderr, "Runtime error: invalid cast to '%s'\n", target);
+  exit(1);
+}
 |}

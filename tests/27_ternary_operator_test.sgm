@@ -90,7 +90,7 @@ assert(pet2.label(), "Dog:Rex");
 
 # 10. Diagnósticos estáticos esperados
 assert_error("E0104", "var x := 1 ? 10 : 20;", "condição não booleana");
-assert_error("E0104", "var x := true ? 10 : \"dez\";", "ramos incompatíveis");
+assert((true ? 10 : "dez").toString(), "10", "ramos heterogêneos unificam para object (Issue #25)");
 assert_error("E0104", "var x := true ? 1.5f : 2.0m;", "float e decimal incompatíveis");
 assert_error("E0113", "act f() {} var x := true ? f() : 1;", "ramo true void");
 assert_error("E0113", "act f() {} var x := false ? 1 : f();", "ramo false void");

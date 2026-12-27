@@ -94,11 +94,13 @@ let unify_ternary_types (tty : Ty.t) (fty : Ty.t) : Ty.t option =
   else
     match tty, fty with
     | (Ty.Decimal, Ty.Int) | (Ty.Int, Ty.Decimal) -> Some Ty.Decimal
+    | (Ty.Decimal, (Ty.Float | Ty.Double)) | ((Ty.Float | Ty.Double), Ty.Decimal) -> None
     | (Ty.Int | Ty.Float | Ty.Double), (Ty.Int | Ty.Float | Ty.Double) ->
       if tty = Ty.Double || fty = Ty.Double then Some Ty.Double
       else if tty = Ty.Float || fty = Ty.Float then Some Ty.Float
       else Some Ty.Int
-    | _ -> None
+    | Ty.Void, _ | _, Ty.Void -> None
+    | _ -> Some Ty.Object
 
 let check_ternary_expr hooks (env : env) (e_span : Span.t) cond then_e else_e
     : (Typed_ast.expr, Diagnostic.t) result =
@@ -283,7 +285,7 @@ let check_incdec_expr hooks (env : env) (e_span : Span.t) inc_op lval
                     ty = lval_ty; span = e_span })
              | None -> { Typed_ast.desc = Typed_ast.TExprIncDec (inc_op, tlval); ty = lval_ty; span = e_span })
           | _ -> { Typed_ast.desc = Typed_ast.TExprIncDec (inc_op, tlval); ty = lval_ty; span = e_span })
-     | Ty.Bool | Ty.String | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void ->
+     | Ty.Bool | Ty.String | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Void ->
        Error
          (Diagnostic.error
             ~hint:"'++' and '--' are supported on numeric types ('int', 'float', 'double', 'decimal') and 'char'"

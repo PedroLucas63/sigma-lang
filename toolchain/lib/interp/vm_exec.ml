@@ -185,6 +185,9 @@ let exec_core_op ~out_buf (st : state) (instr : Ir.instr) : (unit, string) resul
   | Ir.OP_REG_SUBTYPE (s, p) -> Vm_iface.reg_subtype st s p; Ok ()
   | Ir.OP_IS_TYPE t -> Vm_iface.exec_is_type st t
   | Ir.OP_CAST_TYPE t -> Vm_iface.exec_cast_type st t
+  | Ir.OP_OBJ_TO_STR -> Vm_iface.exec_obj_to_str st exec_call
+  | Ir.OP_OBJ_EQUALS -> Vm_iface.exec_obj_equals st exec_call
+  | Ir.OP_OBJ_HASH -> Vm_iface.exec_obj_hash st exec_call
   | Ir.OP_CALL_EXTERN { ext_lang; ext_from; ext_symbol; ext_params; ext_ret } ->
     Vm_ffi.exec_call_extern st ~ext_lang ~ext_from ~ext_symbol ~ext_params ~ext_ret
   | Ir.OP_RETURN ->

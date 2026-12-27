@@ -259,6 +259,8 @@ let try_check_method_call hooks (env : env) ~span ~call_expr ~(callee : Ast.expr
                 if List.exists (fun m -> m.um_name = mname) info.ut_methods then
                   Some (Error (Diagnostic.error ~code:"E0127" ~span
                                  (Printf.sprintf "cannot call static method '%s' on an instance of '%s'; use '%s.%s'" mname tname tname mname)))
+                else if Option.is_some (Sema_object.vtable_key_for_name mname) then
+                  None
                 else
                   Some (Error (Diagnostic.error ~code:"E0119" ~span
                                  (Printf.sprintf "type '%s' has no field or method named '%s'" tname mname)))

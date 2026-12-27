@@ -37,7 +37,7 @@ let lower_expr hooks b (e : Typed_ast.expr) =
           | Ty.Bool -> Ir.OP_PRINT_BOOL
           | Ty.Char -> Ir.OP_PRINT_CHAR
           | Ty.String -> Ir.OP_PRINT_STR
-          | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void ->
+          | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Void ->
             Ir.OP_PRINT_OBJ
         in
         ignore (emit b op a.tca_expr.span))
@@ -291,3 +291,10 @@ let lower_expr hooks b (e : Typed_ast.expr) =
   | Typed_ast.TExprCast { tcast_expr; tcast_target } ->
     hooks.lower_expr b tcast_expr;
     ignore (emit b (Ir.OP_CAST_TYPE tcast_target) e.span)
+  | Typed_ast.TExprObjCall { toc_kind; toc_recv; toc_arg } ->
+    hooks.lower_expr b toc_recv;
+    (match toc_kind, toc_arg with
+     | `ToString, _ -> ignore (emit b Ir.OP_OBJ_TO_STR e.span)
+     | `Hash, _ -> ignore (emit b Ir.OP_OBJ_HASH e.span)
+     | `Equals, Some a -> hooks.lower_expr b a; ignore (emit b Ir.OP_OBJ_EQUALS e.span)
+     | `Equals, None -> ignore (emit b (Ir.OP_CONST_BOOL false) e.span))

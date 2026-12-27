@@ -33,6 +33,7 @@ and t =
   | User of user_type_kind * string
   | WildcardUser of user_type_kind * string
   | Fun of fun_param list * t  (** Função/procedimento: parâmetros restantes e retorno ([Void] para [act]). *)
+  | Object  (** Tipo raiz universal; qualquer valor exceto [Void] é compatível via boxing transparente. *)
   | Void  (** Retorno de [act]; só aparece como retorno de [Fun] ou como tipo de chamada de [act]. *)
 
 val iface_implements_hook : (string -> string -> bool) ref

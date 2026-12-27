@@ -12,6 +12,9 @@ let current_decl_order : var_usage list ref ref = ref (ref [])
 
 let rec mark_expr_usage tbl (e : Typed_ast.expr) =
   match e.desc with
+  | Typed_ast.TExprObjCall { toc_recv; toc_arg; _ } ->
+    mark_expr_usage tbl toc_recv;
+    Option.iter (mark_expr_usage tbl) toc_arg
   | Typed_ast.TExprInt _
   | Typed_ast.TExprFloat _
   | Typed_ast.TExprDouble _

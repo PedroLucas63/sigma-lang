@@ -98,6 +98,7 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
                | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ ->
                  Printf.sprintf "fputs(sgm_fmt_obj(%s), stdout);" ce
                | Ty.Fun _ -> Printf.sprintf "(void)(%s); fputs(\"<function>\", stdout);" ce
+               | Ty.Object -> Printf.sprintf "fputs(sgm_obj_to_str(%s), stdout);" ce
                | Ty.Void -> ""
              in
              sep ^ p_stmt)
@@ -231,11 +232,38 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
     incr chain_counter;
     let tmp = Printf.sprintf "_sgm_is_%d" !chain_counter in
     let ok_v = Printf.sprintf "_sgm_isok_%d" !chain_counter in
-    let bind_s = match tis_bind with Some vn -> Printf.sprintf "if (%s) %s = %s; " ok_v (mangle_ident vn) tmp | None -> "" in
-    Printf.sprintf "__extension__ ({ sgm_obj_t *%s = (%s); bool %s = (%s && %s->type_name && _sgm_is_subtype(%s->type_name, %s)); %s%s; })"
-      tmp (hooks.emit_expr tis_expr) ok_v tmp tmp tmp (escape_c_string tis_target) bind_s ok_v
+    if tis_expr.ty = Ty.Object then
+      let bind_s =
+        match tis_bind with
+        | Some vn ->
+          (match Ty.of_string tis_target with
+           | Some Ty.Object -> Printf.sprintf "if (%s) %s = %s; " ok_v (mangle_ident vn) tmp
+           | Some pty -> Printf.sprintf "if (%s) %s = %s.u.%s; " ok_v (mangle_ident vn) tmp (c_val_union_field pty)
+           | None -> Printf.sprintf "if (%s) %s = %s.u.obj; " ok_v (mangle_ident vn) tmp)
+        | None -> ""
+      in
+      Printf.sprintf "__extension__ ({ sgm_val_t %s = (%s); bool %s = sgm_is_type_val(%s, %s); %s%s; })"
+        tmp (hooks.emit_expr tis_expr) ok_v tmp (escape_c_string tis_target) bind_s ok_v
+    else
+      let bind_s = match tis_bind with Some vn -> Printf.sprintf "if (%s) %s = %s; " ok_v (mangle_ident vn) tmp | None -> "" in
+      Printf.sprintf "__extension__ ({ sgm_obj_t *%s = (%s); bool %s = (%s && %s->type_name && _sgm_is_subtype(%s->type_name, %s)); %s%s; })"
+        tmp (hooks.emit_expr tis_expr) ok_v tmp tmp tmp (escape_c_string tis_target) bind_s ok_v
   | Typed_ast.TExprCast { tcast_expr; tcast_target } ->
-    Printf.sprintf "_sgm_cast_obj((%s), %s)" (hooks.emit_expr tcast_expr) (escape_c_string tcast_target)
+    if tcast_target = "object" then emit_box_val tcast_expr.ty (hooks.emit_expr tcast_expr)
+    else if tcast_expr.ty = Ty.Object then
+      let boxed = Printf.sprintf "sgm_cast_val(%s, %s)" (hooks.emit_expr tcast_expr) (escape_c_string tcast_target) in
+      (match Ty.of_string tcast_target with
+       | Some pty -> Printf.sprintf "%s.u.%s" boxed (c_val_union_field pty)
+       | None -> Printf.sprintf "%s.u.obj" boxed)
+    else
+      Printf.sprintf "_sgm_cast_obj((%s), %s)" (hooks.emit_expr tcast_expr) (escape_c_string tcast_target)
+  | Typed_ast.TExprObjCall { toc_kind; toc_recv; toc_arg } ->
+    let recv_v = emit_box_val toc_recv.ty (hooks.emit_expr toc_recv) in
+    (match toc_kind, toc_arg with
+     | `ToString, _ -> Printf.sprintf "sgm_obj_to_str(%s)" recv_v
+     | `Hash, _ -> Printf.sprintf "sgm_obj_hash(%s)" recv_v
+     | `Equals, Some a -> Printf.sprintf "sgm_obj_equals(%s, %s)" recv_v (emit_box_val a.ty (hooks.emit_expr a))
+     | `Equals, None -> "false")
   | Typed_ast.TExprUnary (unop, sub) -> Codegen_c_expr_ops.emit_unary hooks e unop sub
   | Typed_ast.TExprBinary (binop, lhs, rhs) -> Codegen_c_expr_ops.emit_binary hooks binop lhs rhs
   | Typed_ast.TExprChainCmp (e1, op1, e2, op2, e3) -> Codegen_c_expr_ops.emit_chain_cmp hooks e1 op1 e2 op2 e3
@@ -244,6 +272,7 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
     let emit_branch (br : Typed_ast.expr) =
       let s = hooks.emit_expr br in
       match br.ty, e.ty with
+      | _, Ty.Object -> Printf.sprintf "(%s)" (emit_box_val br.ty s)
       | Ty.Int, Ty.Decimal -> Printf.sprintf "sgm_dec_of_i64(%s)" s
       | (Ty.Int | Ty.Float), Ty.Double -> Printf.sprintf "((double)(%s))" s
       | Ty.Int, Ty.Float -> Printf.sprintf "((float)(%s))" s

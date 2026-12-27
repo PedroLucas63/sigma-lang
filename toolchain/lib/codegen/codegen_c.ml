@@ -38,7 +38,10 @@ let emit_fun_def (buf : Buffer.t) (fd : Typed_ast.fun_decl) : unit =
         if Hashtbl.mem current_boxed tp.tp_name then begin
           Buffer.add_string buf (Printf.sprintf "  sgm_val_t *sgm_cell_%s = sgm_cell_make(_sgm_args[%d]);\n" tp.tp_name i);
           Hashtbl.replace current_cells tp.tp_name (Printf.sprintf "(sgm_cell_%s->u.%s)" tp.tp_name (c_val_union_field tp.tp_ty))
-        end else
+        end else if tp.tp_ty = Ty.Object then
+          Buffer.add_string buf
+            (Printf.sprintf "  sgm_val_t %s = _sgm_args[%d];\n" (mangle_ident tp.tp_name) i)
+        else
           Buffer.add_string buf
             (Printf.sprintf "  %s %s = _sgm_args[%d].u.%s;\n"
                (c_type_of_ty tp.tp_ty) (mangle_ident tp.tp_name) i (c_val_union_field tp.tp_ty)))
@@ -65,7 +68,8 @@ let rec emit_toplevel_stmt (buf : Buffer.t) (indent : string) (s : Typed_ast.stm
       Hashtbl.replace current_cells v.name
         (Printf.sprintf "(sgm_cell_%s->u.%s)" v.name (c_val_union_field v.ty))
     end else
-      Buffer.add_string buf (Printf.sprintf "%s%s = %s;\n" indent (mangle_ident v.name) c_init)
+      let c_assigned = if v.ty = Ty.Object && v.init.ty <> Ty.Object then emit_box_val v.init.ty c_init else c_init in
+      Buffer.add_string buf (Printf.sprintf "%s%s = %s;\n" indent (mangle_ident v.name) c_assigned)
   | Typed_ast.TStmtDestruct d ->
     incr chain_counter;
     let tmp_obj = Printf.sprintf "_sgm_destr_%d" !chain_counter in
@@ -121,6 +125,7 @@ let emit_c_internal ?(test_mode = false) ?(as_lib = false) ?entry_name (prog : T
   Buffer.add_string buf C_rt_obj.c_runtime_obj;
   Buffer.add_string buf C_rt_mem.c_runtime_rc;
   Buffer.add_string buf C_rt_fmt.c_runtime_fmt;
+  Buffer.add_string buf C_rt_mem.c_runtime_object_root;
   Buffer.add_string buf C_rt_io.c_runtime_io;
   Buffer.add_string buf C_rt_parse.c_runtime_parse;
   Buffer.add_string buf "\n__attribute__((unused)) static int sgm_test_passed = 0;\n";
