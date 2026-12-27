@@ -14,7 +14,7 @@ let c_runtime_fmt =
 
 __attribute__((unused)) static const char* sgm_utf8_truncate(const char *s, int max_chars) {
   if (max_chars <= 0) {
-    char *empty = (char*)malloc(1);
+    char *empty = sgm_str_alloc(1);
     empty[0] = '\0';
     return empty;
   }
@@ -28,7 +28,7 @@ __attribute__((unused)) static const char* sgm_utf8_truncate(const char *s, int 
     i += clen;
     count++;
   }
-  char *out = (char*)malloc(i + 1);
+  char *out = sgm_str_alloc(i + 1);
   memcpy(out, s, i);
   out[i] = '\0';
   return out;
@@ -41,13 +41,13 @@ __attribute__((unused)) static const char* sgm_fmt_dec_prec(const char *raw, int
   size_t flen = strlen(frac);
   if ((int)flen <= p) {
     if (p == 0) {
-      char *out = (char*)malloc(ilen + 1);
+      char *out = sgm_str_alloc(ilen + 1);
       memcpy(out, raw, ilen);
       out[ilen] = '\0';
       return out;
     }
     size_t total = ilen + 1 + (size_t)p;
-    char *out = (char*)malloc(total + 1);
+    char *out = sgm_str_alloc(total + 1);
     memcpy(out, raw, ilen);
     out[ilen] = '.';
     if (flen > 0) memcpy(out + ilen + 1, frac, flen);
@@ -81,7 +81,7 @@ __attribute__((unused)) static const char* sgm_fmt_dec_prec(const char *raw, int
     }
   }
   if (p == 0) return comb;
-  char *out = (char*)malloc(clen + 2);
+  char *out = sgm_str_alloc(clen + 2);
   size_t new_ilen = clen - (size_t)p;
   memcpy(out, comb, new_ilen);
   out[new_ilen] = '.';
@@ -100,7 +100,7 @@ __attribute__((unused)) static const char* sgm_fmt_spec(sgm_val_t v, const char 
       uint64_t abs_v = (v.u.i64 == (-9223372036854775807LL - 1LL))
         ? 9223372036854775808ULL
         : (uint64_t)(is_neg ? -v.u.i64 : v.u.i64);
-      char *buf = (char*)malloc(32);
+      char *buf = sgm_str_alloc(32);
       snprintf(buf, 32, "%" PRIu64, abs_v);
       digits_str = buf;
       sign_str = is_neg ? "-" : (sign_plus ? "+" : "");
@@ -111,7 +111,7 @@ __attribute__((unused)) static const char* sgm_fmt_spec(sgm_val_t v, const char 
       float abs_f = fabsf(v.u.f32);
       if (prec >= 0) {
         int sz = snprintf(NULL, 0, "%.*f", prec, (double)abs_f);
-        char *buf = (char*)malloc((size_t)sz + 1);
+        char *buf = sgm_str_alloc((size_t)sz + 1);
         snprintf(buf, (size_t)sz + 1, "%.*f", prec, (double)abs_f);
         digits_str = buf;
       } else {
@@ -125,7 +125,7 @@ __attribute__((unused)) static const char* sgm_fmt_spec(sgm_val_t v, const char 
       double abs_d = fabs(v.u.f64);
       if (prec >= 0) {
         int sz = snprintf(NULL, 0, "%.*f", prec, abs_d);
-        char *buf = (char*)malloc((size_t)sz + 1);
+        char *buf = sgm_str_alloc((size_t)sz + 1);
         snprintf(buf, (size_t)sz + 1, "%.*f", prec, abs_d);
         digits_str = buf;
       } else {

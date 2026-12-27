@@ -31,6 +31,7 @@ typedef struct {
 } sgm_val_t;
 
 struct sgm_obj {
+  int64_t rc;
   bool is_tuple;
   int kind;
   const char *type_name;
@@ -49,6 +50,7 @@ __attribute__((unused)) static sgm_val_t sgm_val_obj(sgm_obj_t *v) { return (sgm
 __attribute__((unused)) static sgm_val_t sgm_val_ref(void *p) { return (sgm_val_t){ SGM_TAG_REF, { .ref_ptr = p } }; }
 
 struct sgm_fn {
+  int64_t rc;
   sgm_val_t (*fp)(sgm_val_t *args, sgm_fn_t *self);
   void *env;
   struct sgm_fn *orig;
@@ -61,12 +63,14 @@ __attribute__((unused)) static sgm_val_t sgm_val_fn(sgm_fn_t *v) { return (sgm_v
 
 __attribute__((unused)) static sgm_fn_t* sgm_fn_make(sgm_val_t (*fp)(sgm_val_t *, sgm_fn_t *), int64_t n, void *env) {
   sgm_fn_t *f = (sgm_fn_t*)malloc(sizeof(sgm_fn_t));
+  f->rc = 1;
   f->fp = fp;
   f->env = env;
   f->orig = f;
   f->nparams = n;
   f->has = (bool*)calloc((size_t)(n > 0 ? n : 1), sizeof(bool));
   f->vals = (sgm_val_t*)calloc((size_t)(n > 0 ? n : 1), sizeof(sgm_val_t));
+  SGM_DBG_FN_ALLOC();
   return f;
 }
 
@@ -106,21 +110,25 @@ __attribute__((unused)) static const char* sgm_fmt_fn(sgm_fn_t *f) { (void)f; re
 
 __attribute__((unused)) static sgm_obj_t* sgm_obj_alloc(bool is_tuple, int64_t len) {
   sgm_obj_t *o = (sgm_obj_t*)malloc(sizeof(sgm_obj_t));
+  o->rc = 1;
   o->is_tuple = is_tuple;
   o->kind = is_tuple ? 1 : 0;
   o->type_name = NULL;
   o->len = len;
   o->items = (len > 0) ? (sgm_val_t*)calloc((size_t)len, sizeof(sgm_val_t)) : NULL;
+  SGM_DBG_OBJ_ALLOC();
   return o;
 }
 
 __attribute__((unused)) static sgm_obj_t* sgm_user_alloc(int kind, const char *type_name, int64_t len) {
   sgm_obj_t *o = (sgm_obj_t*)malloc(sizeof(sgm_obj_t));
+  o->rc = 1;
   o->is_tuple = false;
   o->kind = kind;
   o->type_name = type_name;
   o->len = len;
   o->items = (len > 0) ? (sgm_val_t*)calloc((size_t)len, sizeof(sgm_val_t)) : NULL;
+  SGM_DBG_OBJ_ALLOC();
   return o;
 }
 
@@ -238,7 +246,7 @@ __attribute__((unused)) static const char* sgm_fmt_obj(sgm_obj_t *o) {
     total += strlen(parts[i]);
     if (i > 0) total += 2;
   }
-  char *out = (char*)malloc(total + 1);
+  char *out = sgm_str_alloc(total + 1);
   size_t pos = 0;
   if (pfx_len > 0) { memcpy(out + pos, o->type_name, pfx_len); pos += pfx_len; }
   memcpy(out + pos, open_s, strlen(open_s)); pos += strlen(open_s);

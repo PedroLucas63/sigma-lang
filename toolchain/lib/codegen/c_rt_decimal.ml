@@ -140,7 +140,7 @@ __attribute__((unused)) static sgm_decimal_t sgm_dec_rem(sgm_decimal_t a, sgm_de
 }
 
 __attribute__((unused)) static const char* sgm_fmt_dec(sgm_decimal_t d) {
-  char *out = (char*)malloc(80);
+  char *out = sgm_str_alloc(80);
   if (d.coeff == 0) {
     strcpy(out, "0");
     return out;

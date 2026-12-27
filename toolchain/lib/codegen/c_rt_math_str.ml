@@ -89,7 +89,7 @@ __attribute__((unused)) static const char* sgm_encode_utf8(int cp) {
     fprintf(stderr, "Runtime error: Invalid Unicode code point\n");
     exit(1);
   }
-  char *out = (char*)malloc(5);
+  char *out = sgm_str_alloc(5);
   if (cp < 0x80) {
     out[0] = (char)cp; out[1] = '\0';
   } else if (cp < 0x800) {
@@ -126,12 +126,12 @@ __attribute__((unused)) static int64_t sgm_char_diff(const char *a, const char *
 __attribute__((unused)) static const char* sgm_repeat_str(const char *s, int64_t n) {
   size_t len = strlen(s);
   if (n <= 0 || len == 0) {
-    char *empty = (char*)malloc(1);
+    char *empty = sgm_str_alloc(1);
     empty[0] = '\0';
     return empty;
   }
   size_t count = (size_t)n;
-  char *out = (char*)malloc(len * count + 1);
+  char *out = sgm_str_alloc(len * count + 1);
   for (size_t i = 0; i < count; i++) {
     memcpy(out + i * len, s, len);
   }
@@ -140,19 +140,19 @@ __attribute__((unused)) static const char* sgm_repeat_str(const char *s, int64_t
 }
 
 __attribute__((unused)) static const char* sgm_fmt_i64(int64_t v) {
-  char *out = (char*)malloc(32);
+  char *out = sgm_str_alloc(32);
   snprintf(out, 32, "%" PRId64, v);
   return out;
 }
 
 __attribute__((unused)) static const char* sgm_fmt_f32(float v) {
-  char *out = (char*)malloc(32);
+  char *out = sgm_str_alloc(32);
   snprintf(out, 32, "%.6g", (double)v);
   return out;
 }
 
 __attribute__((unused)) static const char* sgm_fmt_f64(double v) {
-  char *out = (char*)malloc(48);
+  char *out = sgm_str_alloc(48);
   snprintf(out, 48, "%.15g", v);
   return out;
 }
@@ -160,7 +160,7 @@ __attribute__((unused)) static const char* sgm_fmt_f64(double v) {
 __attribute__((unused)) static const char* sgm_concat(int n, const char **parts) {
   size_t total = 0;
   for (int i = 0; i < n; i++) total += strlen(parts[i]);
-  char *out = (char*)malloc(total + 1);
+  char *out = sgm_str_alloc(total + 1);
   out[0] = '\0';
   for (int i = 0; i < n; i++) strcat(out, parts[i]);
   return out;
