@@ -506,6 +506,7 @@ and stmt = {
 - `Ty.Bool`: Booleano (`bool` nativo em OCaml e `<stdbool.h>` em C99), *unboxed*.
 - `Ty.Char`: Caractere Unicode completo (1 code point UTF-8 de 1 a 4 bytes, aceitando qualquer idioma, acento, símbolo ou emoji).
 - `Ty.String`: Texto imutável UTF-8 de tamanho arbitrário, suportando interpolação `${expr}` de qualquer tipo.
+- `Ty.Object`: Tipo raiz universal (todas as estruturas e primitivos são compatíveis via boxing transparente), com métodos padrão sobrescrevíveis via `override`: `toString(): str`, `equals(other: object): bool` e `hash(): int`. Ramos heterogêneos no ternário `cond ? a : b` unificam para `object`.
 - `Ty.Tuple of t list`: Tupla ordenada heterogênea `(T1, T2, ...)` com elementos imutáveis (`E0107` ao tentar `tuple[0] = val`). Suporta indexação inteira `tuple[i]`, desempacotamento `var (a, b, _) := tuple;` e operador spread `..tuple`.
 - `Ty.Array of t * int`: Array homogêneo de tamanho estático `T[N]` com semântica de referência (objeto mutável *in-place* via `arr[i] = val`) e anotação `T[N]` ou `T[]` (quando acompanhado de inicializador). Suporta concatenação `a + b -> T[N+M]`, repetição por inteiro constante `a * k -> T[N*k]`, igualdade profunda `==`/`!=`, desempacotamento e spread `..arr`.
 - **Operadores Unários (`+x`, `-x`):** Aplicáveis a `int`, `float`, `double`, `decimal`, preservando o tipo.

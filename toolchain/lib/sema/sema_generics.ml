@@ -43,6 +43,7 @@ let rec mangle_ty (ty : Ty.t) : string =
   | Ty.Float -> "float"
   | Ty.Double -> "double"
   | Ty.Decimal -> "decimal"
+  | Ty.Object -> "object"
   | Ty.Bool -> "bool"
   | Ty.Char -> "char"
   | Ty.String -> "str"
@@ -65,6 +66,7 @@ let rec ty_to_ast_type_expr (sp : Span.t) (ty : Ty.t) : Ast.type_expr =
   | Ty.Float -> Ast.TypeNamed ("float", sp)
   | Ty.Double -> Ast.TypeNamed ("double", sp)
   | Ty.Decimal -> Ast.TypeNamed ("decimal", sp)
+  | Ty.Object -> Ast.TypeNamed ("object", sp)
   | Ty.Bool -> Ast.TypeNamed ("bool", sp)
   | Ty.Char -> Ast.TypeNamed ("char", sp)
   | Ty.String -> Ast.TypeNamed ("str", sp)

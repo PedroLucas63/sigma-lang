@@ -61,6 +61,9 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
       parts
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.iter (fun (a : Typed_ast.typed_call_arg) -> collect_used_expr used a.tca_expr) args
+  | Typed_ast.TExprObjCall { toc_recv; toc_arg; _ } ->
+    collect_used_expr used toc_recv;
+    Option.iter (collect_used_expr used) toc_arg
   | Typed_ast.TExprInt _ | Typed_ast.TExprFloat _ | Typed_ast.TExprDouble _
   | Typed_ast.TExprDecimal _ | Typed_ast.TExprBool _ | Typed_ast.TExprChar _
   | Typed_ast.TExprString _ | Typed_ast.TExprNull -> ()

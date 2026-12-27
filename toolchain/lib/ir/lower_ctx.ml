@@ -120,7 +120,7 @@ let def_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   | Ty.Bool -> Ir.OP_DEF_GLOBAL_BOOL name
   | Ty.Char -> Ir.OP_DEF_GLOBAL_CHAR name
   | Ty.String -> Ir.OP_DEF_GLOBAL_STR name
-  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> Ir.OP_DEF_GLOBAL_OBJ name
+  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Void -> Ir.OP_DEF_GLOBAL_OBJ name
 
 let get_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   match ty with
@@ -131,7 +131,7 @@ let get_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   | Ty.Bool -> Ir.OP_GET_GLOBAL_BOOL name
   | Ty.Char -> Ir.OP_GET_GLOBAL_CHAR name
   | Ty.String -> Ir.OP_GET_GLOBAL_STR name
-  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> Ir.OP_GET_GLOBAL_OBJ name
+  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Void -> Ir.OP_GET_GLOBAL_OBJ name
 
 let set_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   match ty with
@@ -142,7 +142,7 @@ let set_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   | Ty.Bool -> Ir.OP_SET_GLOBAL_BOOL name
   | Ty.Char -> Ir.OP_SET_GLOBAL_CHAR name
   | Ty.String -> Ir.OP_SET_GLOBAL_STR name
-  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> Ir.OP_SET_GLOBAL_OBJ name
+  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Void -> Ir.OP_SET_GLOBAL_OBJ name
 
 let binop_of_assign_op = function
   | Ast.AssignEq -> None
@@ -177,7 +177,7 @@ let rec emit_default_value b span (ty : Ty.t) : unit =
     done;
     ignore (emit b (Ir.OP_MAKE_ARRAY len) span)
   | Ty.DynArray _ -> ignore (emit b (Ir.OP_MAKE_ARRAY 0) span)
-  | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> ignore (emit b (Ir.OP_CONST_I64 0L) span)
+  | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Void -> ignore (emit b (Ir.OP_CONST_I64 0L) span)
 
 let emit_undef_scopes b (scopes : string list ref list) span =
   List.iter

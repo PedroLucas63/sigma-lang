@@ -12,6 +12,7 @@ let rec ty_mangle (t : Ty.t) : string =
   | Ty.Float -> "f"
   | Ty.Double -> "d"
   | Ty.Decimal -> "m"
+  | Ty.Object -> "O"
   | Ty.Bool -> "b"
   | Ty.Char -> "c"
   | Ty.String -> "s"

@@ -113,6 +113,11 @@ and expr_desc =
       tcast_expr : expr;
       tcast_target : string;
     }
+  | TExprObjCall of {
+      toc_kind : [ `ToString | `Equals | `Hash ];
+      toc_recv : expr;
+      toc_arg : expr option;
+    }
   | TExprIfaceGetProp of {
       tig_recv : expr;
       tig_iface : string;

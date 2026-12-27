@@ -17,7 +17,11 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
   | Typed_ast.TStmtVarDecl v ->
     let c_raw = emit_copy_if_struct v.init (hooks.emit_expr v.init) in
     let boxed = Hashtbl.mem current_boxed v.name in
-    let c_e = if boxed then c_raw else Codegen_c_escape.wrap_retain v.ty v.init c_raw in
+    let c_e =
+      if v.ty = Ty.Object && v.init.ty <> Ty.Object then emit_box_val v.init.ty c_raw
+      else if boxed then c_raw
+      else Codegen_c_escape.wrap_retain v.ty v.init c_raw
+    in
     emit_bound_var buf indent ~is_const:v.is_const v.ty v.name c_e (emit_box_val v.ty c_e);
     if not boxed then Codegen_c_escape.register_local v.name v.ty
   | Typed_ast.TStmtDestruct d ->
@@ -44,11 +48,17 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
   | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
     let rec collect_is_binds (e : Typed_ast.expr) =
       match e.desc with
-      | Typed_ast.TExprIs { tis_bind = Some vn; _ } -> [ vn ]
+      | Typed_ast.TExprIs { tis_target; tis_bind = Some vn; _ } ->
+        let ty = Option.value ~default:(Ty.User (Ty.KindClass, tis_target)) (Ty.of_string tis_target) in
+        [ (vn, ty) ]
       | Typed_ast.TExprBinary (Ast.BinAnd, l, r) -> collect_is_binds l @ collect_is_binds r
       | _ -> []
     in
-    List.iter (fun vn -> Buffer.add_string buf (Printf.sprintf "%ssgm_obj_t *%s = NULL;\n" indent (mangle_ident vn))) (collect_is_binds cond);
+    List.iter
+      (fun (vn, ty) ->
+        Buffer.add_string buf
+          (Printf.sprintf "%s%s %s = %s;\n" indent (c_type_of_ty ty) (mangle_ident vn) (emit_default_c_val ty)))
+      (collect_is_binds cond);
     Buffer.add_string buf (Printf.sprintf "%sif (%s) {\n" indent (hooks.emit_expr cond));
     hooks.emit_stmt buf (indent ^ "  ") then_branch;
     (match else_branch with

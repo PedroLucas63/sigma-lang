@@ -181,6 +181,9 @@ type opcode =
   | OP_REG_SUBTYPE of string * string
   | OP_IS_TYPE of string
   | OP_CAST_TYPE of string
+  | OP_OBJ_TO_STR
+  | OP_OBJ_EQUALS
+  | OP_OBJ_HASH
   | OP_RETURN
   | OP_RETURN_VOID
   | OP_PRINT_I64

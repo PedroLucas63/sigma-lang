@@ -183,7 +183,7 @@ let rec default_expr_for_type ?(visited = []) (ty : Ty.t) (span : Span.t) : Type
             info.ut_fields
       in
       { Typed_ast.desc = Typed_ast.TExprStructInit { tsi_name = name; tsi_kind = kind; tsi_args = args }; ty; span }
-  | Ty.Fun _ | Ty.Void | Ty.WildcardUser _ ->
+  | Ty.Fun _ | Ty.Object | Ty.Void | Ty.WildcardUser _ ->
     { Typed_ast.desc = Typed_ast.TExprInt 0L; ty = Ty.Int; span }
 
 let rec stmt_always_returns (s : Typed_ast.stmt) : bool =
