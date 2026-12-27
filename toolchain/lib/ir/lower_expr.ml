@@ -37,7 +37,7 @@ let lower_expr hooks b (e : Typed_ast.expr) =
           | Ty.Bool -> Ir.OP_PRINT_BOOL
           | Ty.Char -> Ir.OP_PRINT_CHAR
           | Ty.String -> Ir.OP_PRINT_STR
-          | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Void ->
+          | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Nullable _ | Ty.Null | Ty.Void ->
             Ir.OP_PRINT_OBJ
         in
         ignore (emit b op a.tca_expr.span))
@@ -291,10 +291,9 @@ let lower_expr hooks b (e : Typed_ast.expr) =
   | Typed_ast.TExprCast { tcast_expr; tcast_target } ->
     hooks.lower_expr b tcast_expr;
     ignore (emit b (Ir.OP_CAST_TYPE tcast_target) e.span)
-  | Typed_ast.TExprObjCall { toc_kind; toc_recv; toc_arg } ->
-    hooks.lower_expr b toc_recv;
-    (match toc_kind, toc_arg with
-     | `ToString, _ -> ignore (emit b Ir.OP_OBJ_TO_STR e.span)
-     | `Hash, _ -> ignore (emit b Ir.OP_OBJ_HASH e.span)
-     | `Equals, Some a -> hooks.lower_expr b a; ignore (emit b Ir.OP_OBJ_EQUALS e.span)
-     | `Equals, None -> ignore (emit b (Ir.OP_CONST_BOOL false) e.span))
+  | Typed_ast.TExprObjCall { toc_kind; toc_recv; toc_arg } -> hooks.lower_expr b toc_recv; (match toc_kind, toc_arg with `ToString, _ -> ignore (emit b Ir.OP_OBJ_TO_STR e.span) | `Hash, _ -> ignore (emit b Ir.OP_OBJ_HASH e.span) | `Equals, Some a -> hooks.lower_expr b a; ignore (emit b Ir.OP_OBJ_EQUALS e.span) | `Equals, None -> ignore (emit b (Ir.OP_CONST_BOOL false) e.span))
+  | Typed_ast.TExprCoalesce (lhs, rhs) ->
+    let tid = fresh_temp b in hooks.lower_expr b lhs; ignore (emit b (Ir.OP_SET_TEMP tid) e.span); ignore (emit b (Ir.OP_GET_TEMP tid) e.span); ignore (emit b Ir.OP_IS_NULL e.span); let jn = emit b (Ir.OP_JUMP_IF_FALSE 0) e.span in hooks.lower_expr b rhs; let je = emit b (Ir.OP_JUMP 0) e.span in patch b jn (Ir.OP_JUMP_IF_FALSE (cur_ip b)); ignore (emit b (Ir.OP_GET_TEMP tid) e.span); patch b je (Ir.OP_JUMP (cur_ip b))
+  | Typed_ast.TExprNullField { tnf_recv; tnf_idx; _ } ->
+    let tid = fresh_temp b in hooks.lower_expr b tnf_recv; ignore (emit b (Ir.OP_SET_TEMP tid) e.span); ignore (emit b (Ir.OP_GET_TEMP tid) e.span); ignore (emit b Ir.OP_IS_NULL e.span); let jn = emit b (Ir.OP_JUMP_IF_FALSE 0) e.span in ignore (emit b Ir.OP_CONST_NULL e.span); let je = emit b (Ir.OP_JUMP 0) e.span in patch b jn (Ir.OP_JUMP_IF_FALSE (cur_ip b)); ignore (emit b (Ir.OP_GET_TEMP tid) e.span); ignore (emit b (Ir.OP_GET_FIELD tnf_idx) e.span); patch b je (Ir.OP_JUMP (cur_ip b))
+  | Typed_ast.TExprAs { tas_expr; tas_target } -> hooks.lower_expr b tas_expr; ignore (emit b (Ir.OP_AS_TYPE tas_target) e.span)

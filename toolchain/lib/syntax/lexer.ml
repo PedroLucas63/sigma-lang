@@ -55,6 +55,7 @@ let keyword_or_ident st word =
     if peek st = '=' && peek_next st <> '=' then (advance st; Token.KW_XOR_EQ)
     else Token.KW_XOR
   | "not" -> Token.KW_NOT
+  | "null" -> Token.KW_NULL
   | "true" -> Token.BOOL true
   | "false" -> Token.BOOL false
   | _ -> Token.IDENT word
@@ -133,7 +134,14 @@ let read_symbol st tokens errors start_pos c =
     if peek st = '.' then (advance st; emit Token.ELLIPSIS)
     else emit Token.DOT_DOT
   | '.' -> advance st; emit Token.DOT
-  | '?' -> advance st; emit Token.QUESTION
+  | '?' ->
+    advance st;
+    if peek st = '.' then (advance st; emit Token.QUESTION_DOT)
+    else if peek st = '?' then begin
+      advance st;
+      if peek st = '=' then (advance st; emit Token.QUESTION_QUESTION_EQ)
+      else emit Token.QUESTION_QUESTION
+    end else emit Token.QUESTION
   | '|' -> advance st; emit Token.PIPE
   | ',' -> advance st; emit Token.COMMA
   | ';' -> advance st; emit Token.SEMI

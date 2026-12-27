@@ -8,7 +8,13 @@ let rec parse_type_expr st : (Ast.type_expr, Diagnostic.t) result =
   | Ok base0 ->
     (match parse_fn_suffixes st base0 with
      | Error e -> Error e
-     | Ok base -> parse_type_dims st base)
+     | Ok base ->
+       (match parse_type_dims st base with
+        | Error e -> Error e
+        | Ok ty ->
+          let t = cur st in
+          if t.kind = Token.QUESTION then (bump st; Ok (Ast.TypeNullable (ty, Span.merge (Ast.type_expr_span ty) t.span)))
+          else Ok ty))
 
 and parse_fn_suffixes st (base : Ast.type_expr) : (Ast.type_expr, Diagnostic.t) result =
   match base with

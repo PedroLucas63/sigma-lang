@@ -40,6 +40,7 @@ let escape_c_string (s : string) : string =
       match c with
       | '"' -> Buffer.add_string buf "\\\""
       | '\\' -> Buffer.add_string buf "\\\\"
+      | '?' -> Buffer.add_string buf "\\?"
       | '\n' -> Buffer.add_string buf "\\n"
       | '\r' -> Buffer.add_string buf "\\r"
       | '\t' -> Buffer.add_string buf "\\t"
@@ -68,7 +69,7 @@ let c_type_of_ty = function
   | Ty.Char | Ty.String -> "const char*"
   | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ -> "sgm_obj_t*"
   | Ty.Fun _ -> "sgm_fn_t*"
-  | Ty.Object -> "sgm_val_t"
+  | Ty.Object | Ty.Nullable _ | Ty.Null -> "sgm_val_t"
   | Ty.Void -> "void"
 
 let c_val_union_field = function
@@ -80,7 +81,7 @@ let c_val_union_field = function
   | Ty.Char | Ty.String -> "str"
   | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ -> "obj"
   | Ty.Fun _ -> "fn"
-  | Ty.Object -> "obj"
+  | Ty.Object | Ty.Nullable _ | Ty.Null -> "obj"
   | Ty.Void -> "i64"
 
 let emit_box_val (ty : Ty.t) (c_expr : string) : string =
@@ -94,7 +95,8 @@ let emit_box_val (ty : Ty.t) (c_expr : string) : string =
   | Ty.String -> Printf.sprintf "sgm_val_str(%s)" c_expr
   | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ -> Printf.sprintf "sgm_val_obj(%s)" c_expr
   | Ty.Fun _ -> Printf.sprintf "sgm_val_fn(%s)" c_expr
-  | Ty.Object -> c_expr
+  | Ty.Object | Ty.Nullable _ -> c_expr
+  | Ty.Null -> "sgm_val_null()"
   | Ty.Void -> Printf.sprintf "((void)(%s), sgm_val_i64(0))" c_expr
 
 let is_rel_op = function
@@ -115,6 +117,7 @@ let binop_of_assign_op = function
   | Ast.AssignXor -> Some Ast.BinXor
   | Ast.AssignShl -> Some Ast.BinShl
   | Ast.AssignShr -> Some Ast.BinShr
+  | Ast.AssignCoalesce -> None
 
 let emit_cmp_raw (op : Ast.binop) (lty : Ty.t) (rty : Ty.t) (cl_raw : string) (cr_raw : string) : string =
   let common_ty =
@@ -137,7 +140,7 @@ let emit_cmp_raw (op : Ast.binop) (lty : Ty.t) (rty : Ty.t) (cl_raw : string) (c
   | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ ->
     if op = Ast.BinEq then Printf.sprintf "sgm_obj_eq(%s, %s)" cl cr
     else Printf.sprintf "(!sgm_obj_eq(%s, %s))" cl cr
-  | Ty.Object ->
+  | Ty.Object | Ty.Nullable _ | Ty.Null ->
     if op = Ast.BinEq then Printf.sprintf "sgm_obj_equals(%s, %s)" (emit_box_val lty cl) (emit_box_val rty cr)
     else Printf.sprintf "(!sgm_obj_equals(%s, %s))" (emit_box_val lty cl) (emit_box_val rty cr)
   | _ -> Printf.sprintf "((%s) %s (%s))" cl c_op cr
@@ -146,7 +149,7 @@ let c_tag_of_ty = function
   | Ty.Int -> "SGM_TAG_I64" | Ty.Float -> "SGM_TAG_F32" | Ty.Double -> "SGM_TAG_F64"
   | Ty.Decimal -> "SGM_TAG_DEC" | Ty.Bool -> "SGM_TAG_BOOL" | Ty.Char -> "SGM_TAG_CHAR"
   | Ty.String -> "SGM_TAG_STR" | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ -> "SGM_TAG_OBJ"
-  | Ty.Fun _ -> "SGM_TAG_FN" | Ty.Object -> "SGM_TAG_OBJ" | Ty.Void -> "SGM_TAG_I64"
+  | Ty.Fun _ -> "SGM_TAG_FN" | Ty.Object | Ty.Nullable _ -> "SGM_TAG_OBJ" | Ty.Null -> "SGM_TAG_NULL" | Ty.Void -> "SGM_TAG_I64"
 
 let emit_fmt_c_val (ty : Ty.t) (c_val : string) : string =
   match ty with
@@ -158,7 +161,8 @@ let emit_fmt_c_val (ty : Ty.t) (c_val : string) : string =
   | Ty.Char | Ty.String -> c_val
   | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ -> Printf.sprintf "sgm_fmt_obj(%s)" c_val
   | Ty.Fun _ -> Printf.sprintf "sgm_fmt_fn(%s)" c_val
-  | Ty.Object -> Printf.sprintf "sgm_obj_to_str(%s)" c_val
+  | Ty.Object | Ty.Nullable _ -> Printf.sprintf "sgm_obj_to_str(%s)" c_val
+  | Ty.Null -> "\"null\""
   | Ty.Void -> "\"\""
 
 let emit_fmt_spec_c_val (ty : Ty.t) (c_val : string) (spec : Ast.format_spec) : string =
@@ -187,6 +191,7 @@ let emit_default_c_val = function
   | Ty.Decimal -> "sgm_dec_from_i64(INT64_C(0))" | Ty.Bool -> "false"
   | Ty.Char | Ty.String -> "\"\"" | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> "NULL"
   | Ty.Object -> "sgm_val_i64(0)"
+  | Ty.Nullable _ | Ty.Null -> "sgm_val_null()"
 
 let emit_copy_if_struct (e : Typed_ast.expr) (c_expr : string) : string =
   match e.ty, e.desc with

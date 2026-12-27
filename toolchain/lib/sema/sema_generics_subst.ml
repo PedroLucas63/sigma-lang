@@ -8,6 +8,7 @@ type subst_ctx = {
 
 let rec subst_type_expr (ctx : subst_ctx) (te : Ast.type_expr) : Ast.type_expr =
   match te with
+  | Ast.TypeNullable (t, sp) -> Ast.TypeNullable (subst_type_expr ctx t, sp)
   | Ast.TypeNamed (name, sp) ->
     (match List.assoc_opt name ctx.tmap with
      | Some repl -> repl
@@ -56,7 +57,10 @@ let rec subst_expr (ctx : subst_ctx) (e : Ast.expr) : Ast.expr =
   let desc =
     match e.desc with
     | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
-    | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprSuper -> e.desc
+    | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprNull | Ast.ExprThis | Ast.ExprSuper -> e.desc
+    | Ast.ExprCoalesce (l, r) -> Ast.ExprCoalesce (subst_expr ctx l, subst_expr ctx r)
+    | Ast.ExprNullField (b, f) -> Ast.ExprNullField (subst_expr ctx b, f)
+    | Ast.ExprAs { as_expr; as_type } -> Ast.ExprAs { as_expr = subst_expr ctx as_expr; as_type = subst_type_expr ctx as_type }
     | Ast.ExprIs { is_expr; is_type; is_bind } ->
       Ast.ExprIs { is_expr = subst_expr ctx is_expr; is_type = subst_type_expr ctx is_type; is_bind }
     | Ast.ExprCast { cast_type; cast_expr } ->

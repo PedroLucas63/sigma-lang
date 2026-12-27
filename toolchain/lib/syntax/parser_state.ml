@@ -112,6 +112,7 @@ let match_assign_op (k : Token.kind) : Ast.assign_op option =
   | Token.KW_XOR_EQ -> Some Ast.AssignXor
   | Token.LSHIFT_EQ -> Some Ast.AssignShl
   | Token.RSHIFT_EQ -> Some Ast.AssignShr
+  | Token.QUESTION_QUESTION_EQ -> Some Ast.AssignCoalesce
   | _ -> None
 
 let expr_to_lvalue (e : Ast.expr) : Ast.lvalue option =

@@ -163,6 +163,14 @@ let lower_assign hooks b (e : Typed_ast.expr) lval op rhs =
        Lower_user_types.emit_copy_if_struct b rhs;
        ignore (emit b (set_global_opcode e.ty name) e.span);
        ignore (emit b (get_global_opcode e.ty name) e.span)
+     | Ast.AssignCoalesce, _ ->
+       ignore (emit b (get_global_opcode e.ty name) e.span);
+       ignore (emit b Ir.OP_IS_NULL e.span);
+       let j_not_null = emit b (Ir.OP_JUMP_IF_FALSE 0) e.span in
+       hooks.lower_expr b rhs;
+       ignore (emit b (set_global_opcode e.ty name) e.span);
+       patch b j_not_null (Ir.OP_JUMP_IF_FALSE (cur_ip b));
+       ignore (emit b (get_global_opcode e.ty name) e.span)
      | Ast.AssignAnd, Ty.Bool ->
        ignore (emit b (Ir.OP_GET_GLOBAL_BOOL name) e.span);
        let j_false = emit b (Ir.OP_JUMP_IF_FALSE 0) e.span in

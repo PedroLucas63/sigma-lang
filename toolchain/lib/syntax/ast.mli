@@ -31,6 +31,7 @@ and expr_desc =
   | ExprBool of bool
   | ExprChar of string
   | ExprString of string
+  | ExprNull
   | ExprInterp of interp_part list
   | ExprIdent of string
   | ExprThis
@@ -50,6 +51,12 @@ and expr_desc =
   | ExprBinary of binop * expr * expr
   | ExprChainCmp of expr * binop * expr * binop * expr
   | ExprTernary of expr * expr * expr
+  | ExprCoalesce of expr * expr
+  | ExprNullField of expr * string
+  | ExprAs of {
+      as_expr : expr;
+      as_type : type_expr;
+    }
   | ExprAssign of lvalue * assign_op * expr
   | ExprIncDec of incdec_op * lvalue
 

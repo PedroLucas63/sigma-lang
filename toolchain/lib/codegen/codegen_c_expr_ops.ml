@@ -91,7 +91,12 @@ let emit_assign hooks (e : Typed_ast.expr) lval op rhs : string =
     let vname = ident_c_expr name in
     (match op, e.ty with
      | Ast.AssignEq, _ ->
-       Printf.sprintf "(%s = (%s))" vname (emit_copy_if_struct rhs (hooks.emit_expr rhs))
+       let cr = emit_copy_if_struct rhs (hooks.emit_expr rhs) in
+       let cr = match e.ty with Ty.Object | Ty.Nullable _ when rhs.ty <> e.ty -> emit_box_val rhs.ty cr | _ -> cr in
+       Printf.sprintf "(%s = (%s))" vname cr
+     | Ast.AssignCoalesce, _ ->
+       let cr = emit_box_val rhs.ty (hooks.emit_expr rhs) in
+       Printf.sprintf "__extension__ ({ if (sgm_is_null(%s)) %s = (%s); %s; })" vname vname cr vname
      | Ast.AssignAnd, Ty.Bool -> Printf.sprintf "(%s = (%s && (%s)))" vname vname (hooks.emit_expr rhs)
      | Ast.AssignOr, Ty.Bool -> Printf.sprintf "(%s = (%s || (%s)))" vname vname (hooks.emit_expr rhs)
      | _, _ ->

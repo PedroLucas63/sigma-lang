@@ -135,7 +135,7 @@
       "patterns": [
         {
           "name": "constant.language.boolean.sigma",
-          "match": "\\b(true|false)\\b"
+          "match": "\\b(true|false|null)\\b"
         }
       ]
     },

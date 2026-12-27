@@ -34,6 +34,8 @@ and t =
   | WildcardUser of user_type_kind * string
   | Fun of fun_param list * t  (** Função/procedimento: parâmetros restantes e retorno ([Void] para [act]). *)
   | Object  (** Tipo raiz universal; qualquer valor exceto [Void] é compatível via boxing transparente. *)
+  | Nullable of t  (** Tipo anulável [T?]; aceita valores de [T] ou o literal [null]. *)
+  | Null  (** Tipo interno exclusivo do literal [null]; compatível apenas com [Nullable _]. *)
   | Void  (** Retorno de [act]; só aparece como retorno de [Fun] ou como tipo de chamada de [act]. *)
 
 val iface_implements_hook : (string -> string -> bool) ref

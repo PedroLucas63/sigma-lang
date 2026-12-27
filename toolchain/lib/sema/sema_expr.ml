@@ -22,6 +22,10 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
   | Ast.ExprBool b -> Ok { Typed_ast.desc = Typed_ast.TExprBool b; ty = Ty.Bool; span = e.span }
   | Ast.ExprChar c -> Ok { Typed_ast.desc = Typed_ast.TExprChar c; ty = Ty.Char; span = e.span }
   | Ast.ExprString s -> Ok { Typed_ast.desc = Typed_ast.TExprString s; ty = Ty.String; span = e.span }
+  | Ast.ExprNull -> Ok { Typed_ast.desc = Typed_ast.TExprNull; ty = Ty.Null; span = e.span }
+  | Ast.ExprCoalesce (lhs, rhs) -> Sema_null.check_coalesce hooks env ~span:e.span lhs rhs
+  | Ast.ExprNullField (recv, field) -> Sema_null.check_null_field hooks env ~span:e.span recv field
+  | Ast.ExprAs { as_expr; as_type } -> Sema_null.check_as_expr hooks env ~span:e.span as_expr as_type
   | Ast.ExprInterp parts ->
     let rec check_parts acc = function
       | [] -> Ok (List.rev acc)

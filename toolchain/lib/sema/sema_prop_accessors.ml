@@ -22,8 +22,10 @@ let rec expr_uses_ident (target : string) (e : Ast.expr) : bool =
   | Ast.ExprAssign (lv, _, rhs) -> lval_uses_ident target lv || expr_uses_ident target rhs
   | Ast.ExprIncDec (_, lv) -> lval_uses_ident target lv
   | Ast.ExprIs { is_expr = s; _ } | Ast.ExprCast { cast_expr = s; _ } -> expr_uses_ident target s
+  | Ast.ExprCoalesce (l, r) -> expr_uses_ident target l || expr_uses_ident target r
+  | Ast.ExprNullField (b, _) | Ast.ExprAs { as_expr = b; _ } -> expr_uses_ident target b
   | Ast.ExprLambda _ | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
-  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprSuper -> false
+  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprNull | Ast.ExprThis | Ast.ExprSuper -> false
 
 and lval_uses_ident target = function
   | Ast.LValIdent (id, _) -> id = target

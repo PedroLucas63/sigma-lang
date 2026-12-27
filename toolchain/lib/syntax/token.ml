@@ -46,6 +46,7 @@ type kind =
   | KW_OR
   | KW_XOR
   | KW_NOT
+  | KW_NULL
   | IDENT of string
   | INT of int64
   | FLOAT of float
@@ -98,6 +99,9 @@ type kind =
   | DOT_DOT
   | ELLIPSIS
   | QUESTION
+  | QUESTION_DOT
+  | QUESTION_QUESTION
+  | QUESTION_QUESTION_EQ
   | PIPE
   | COMMA
   | SEMI
@@ -158,6 +162,7 @@ let kind_to_string = function
   | KW_OR -> "'or'"
   | KW_XOR -> "'xor'"
   | KW_NOT -> "'not'"
+  | KW_NULL -> "'null'"
   | IDENT s -> Printf.sprintf "identifier '%s'" s
   | INT n -> Printf.sprintf "integer '%Ld'" n
   | FLOAT f -> Printf.sprintf "float '%.6g'" f
@@ -210,6 +215,9 @@ let kind_to_string = function
   | DOT_DOT -> "'..'"
   | ELLIPSIS -> "'...'"
   | QUESTION -> "'?'"
+  | QUESTION_DOT -> "'?.'"
+  | QUESTION_QUESTION -> "'??'"
+  | QUESTION_QUESTION_EQ -> "'??='"
   | PIPE -> "'|'"
   | COMMA -> "','"
   | SEMI -> "';'"

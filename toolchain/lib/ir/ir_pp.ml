@@ -163,6 +163,8 @@ let pp_opcode fmt = function
   | OP_OBJ_TO_STR -> Format.fprintf fmt "OP_OBJ_TO_STR"
   | OP_OBJ_EQUALS -> Format.fprintf fmt "OP_OBJ_EQUALS"
   | OP_OBJ_HASH -> Format.fprintf fmt "OP_OBJ_HASH"
+  | OP_IS_NULL -> Format.fprintf fmt "OP_IS_NULL"
+  | OP_AS_TYPE t -> Format.fprintf fmt "OP_AS_TYPE %s" t
   | OP_RETURN -> Format.fprintf fmt "OP_RETURN"
   | OP_RETURN_VOID -> Format.fprintf fmt "OP_RETURN_VOID"
   | OP_PRINT_I64 -> Format.fprintf fmt "OP_PRINT_I64"
