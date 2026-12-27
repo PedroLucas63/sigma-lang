@@ -48,6 +48,8 @@ let load_source_for_target ~span ~(is_path : bool) (target : string)
              | Ok src -> Ok (normalize_path entry_path, src))))
   else if (not is_path) && target = "io" then
     Ok (Stdlib_io.module_key, Stdlib_io.get_source ())
+  else if (not is_path) && target = "math" then
+    Ok (Stdlib_math.module_key, Stdlib_math.get_source ())
   else
     match resolve_module_path ~from_file:span.Span.file ~is_path target with
     | None ->
