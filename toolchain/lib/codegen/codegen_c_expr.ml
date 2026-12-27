@@ -32,11 +32,7 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
   | Typed_ast.TExprInt n ->
     if n = Int64.min_int then "(-9223372036854775807LL - 1LL)" else Printf.sprintf "INT64_C(%Ld)" n
   | Typed_ast.TExprFloat f -> Printf.sprintf "((float)%h)" f
-  | Typed_ast.TExprDouble d ->
-    if Float.is_nan d then "((double)NAN)"
-    else if d = Float.infinity then "((double)INFINITY)"
-    else if d = Float.neg_infinity then "((double)(-INFINITY))"
-    else Printf.sprintf "((double)%h)" d
+  | Typed_ast.TExprDouble d -> if Float.is_nan d then "((double)NAN)" else if d = Float.infinity then "((double)INFINITY)" else if d = Float.neg_infinity then "((double)(-INFINITY))" else Printf.sprintf "((double)%h)" d
   | Typed_ast.TExprDecimal (m : Decimal.t) ->
     Printf.sprintf
       "((sgm_decimal_t){ %d, %d, (((sgm_u128)UINT64_C(0x%016Lx)) << 64) | ((sgm_u128)UINT64_C(0x%016Lx)) })"
@@ -178,6 +174,7 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
       if not full then bound
       else match e.ty with
         | Ty.Void -> Printf.sprintf "(void)sgm_fn_invoke_tmp(%s)" bound
+        | Ty.Object | Ty.Nullable _ | Ty.Null -> Printf.sprintf "sgm_fn_invoke_tmp(%s)" bound
         | ty -> Printf.sprintf "sgm_fn_invoke_tmp(%s).u.%s" bound (c_val_union_field ty)
     in
     Printf.sprintf "__extension__ ({ sgm_fn_t *%s = %s; sgm_val_t %s[%d]; %s %s; })"

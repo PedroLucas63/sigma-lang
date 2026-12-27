@@ -35,7 +35,11 @@ let check_return_stmt hooks (env : env) (s_span : Span.t) (eo : Ast.expr option)
          (match hooks.check_expr env e with
           | Error err -> Error [ err ]
           | Ok te ->
-            if Ty.equal te.ty ret_ty then
+            let compat =
+              Ty.equal te.ty ret_ty
+              || (match ret_ty with Ty.Nullable inner -> Ty.equal te.ty inner || te.ty = Ty.Null | _ -> false)
+            in
+            if compat then
               Ok { Typed_ast.desc = Typed_ast.TStmtReturn (Some te); span = s_span }
             else
               ret_err

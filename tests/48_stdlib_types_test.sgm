@@ -1,0 +1,45 @@
+# Test 48: Biblioteca de tipos primitivos (stdlib/types.sgm — 100% Sigma, camelCase) (#36)
+
+from io import println;
+from types import Int, Float, Double, Decimal, Bool, Char, Str;
+
+# Int
+assert(Int.parse("42"), 42, "Int.parse");
+var iv := 0;
+assert(Int.tryParse("123", out iv), true, "Int.tryParse ok");
+assert(iv, 123, "Int.tryParse valor");
+assert(Int.tryParse("abc", out iv), false, "Int.tryParse fail");
+assert(Int.parseOrNull("99") ?? -1, 99, "Int.parseOrNull ok");
+assert(Int.parseOrNull("nope") ?? -1, -1, "Int.parseOrNull null");
+assert(Int.isValid("77"), true, "Int.isValid true");
+assert(Int.isValid("7.7"), false, "Int.isValid false");
+
+# Float / Double / Decimal
+assert(Float.parse("3.5"), 3.5f, "Float.parse");
+assert(Double.parse("2.25"), 2.25d, "Double.parse");
+assert(Decimal.parse("19.90"), 19.90m, "Decimal.parse");
+assert(Double.parseOrNull("bad") ?? -1.0d, -1.0d, "Double.parseOrNull null");
+assert(Decimal.isValid("10.50"), true, "Decimal.isValid");
+
+# Bool
+assert(Bool.parse("true"), true, "Bool.parse true");
+assert(Bool.parse("false"), false, "Bool.parse false");
+assert(Bool.isValid("maybe"), false, "Bool.isValid false");
+assert(Bool.parseOrNull("true") ?? false, true, "Bool.parseOrNull ok");
+
+# Char
+assert(Char.parse("A"), 'A', "Char.parse");
+assert(Char.isDigit('5'), true, "Char.isDigit true");
+assert(Char.isDigit('a'), false, "Char.isDigit false");
+assert(Char.isAlpha('Z'), true, "Char.isAlpha true");
+assert(Char.isLower('k'), true, "Char.isLower true");
+assert(Char.isUpper('K'), true, "Char.isUpper true");
+assert(Char.isAlnum('9'), true, "Char.isAlnum true");
+assert(Char.isWhitespace(' '), true, "Char.isWhitespace true");
+
+# Str
+assert(Str.isEmpty(""), true, "Str.isEmpty true");
+assert(Str.isEmpty("sigma"), false, "Str.isEmpty false");
+assert(Str.equals("abc", "abc"), true, "Str.equals true");
+
+println("stdlib types tests passed!");
