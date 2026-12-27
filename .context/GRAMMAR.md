@@ -235,7 +235,7 @@ logical_xor   ::= logical_and ( "xor" logical_and )* ;
 logical_and   ::= logical_not ( "and" logical_not )* ;
 logical_not   ::= "not" logical_not
                 | relational ;
-relational    ::= shift ( REL_OP shift ( REL_OP shift )? | "is" type_expr ( "var" IDENT )? )? ;
+relational    ::= shift ( REL_OP shift ( REL_OP shift )? | "is" ( "not"? "null" | type_expr ( "var" IDENT )? ) | "as" type_expr )? ;
 REL_OP        ::= "==" | "!=" | "<" | ">" | "<=" | ">=" ;
 shift         ::= additive ( ( "<<" | ">>" ) additive )* ;
 additive      ::= mult ( ( "+" | "-" ) mult )* ;

@@ -59,7 +59,28 @@ assert(maybe_p != null, true, "obj_p as Pessoa retorna não-null");
 assert(maybe_p?.nome ?? "erro", "Bia", "acesso seguro após safe cast");
 assert(maybe_i == null, true, "obj_p as int retorna null");
 
-# 6. Diagnósticos estáticos esperados
+# 6. Validações idiomáticas 'is null' e 'is not null' (Issue #74)
+var q: Pessoa? = null;
+assert(q is null, true, "q is null em null");
+assert(q is not null, false, "q is not null em null");
+q = new Pessoa("Caio", 28);
+assert(q is null, false, "q is null em instância válida");
+assert(q is not null, true, "q is not null em instância válida");
+var q_nome := "";
+if (q is not null) {
+    q_nome = q.nome;
+}
+assert(q_nome, "Caio", "narrowing automático com 'if (q is not null)'");
+var q_else := "";
+if (q is null) {
+    q_else = "vazio";
+} else {
+    q_else = q.nome;
+}
+assert(q_else, "Caio", "narrowing automático no else de 'if (q is null)'");
+assert_error("E0002", "var x: int? = null; var b := x is not 42;", "'is not' exige 'null'");
+
+# 7. Diagnósticos estáticos esperados
 assert_error("E0104", "var x: int = null;", "int não aceita null");
 assert_error("E0104", "var x: object = null;", "object não aceita null sem '?'");
 assert_error("E0157", "class C { pub v: int; } var c: C? = null; var r := c.v;", "acesso direto em C? exige ?. ou narrowing");
