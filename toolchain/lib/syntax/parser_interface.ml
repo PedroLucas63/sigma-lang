@@ -121,7 +121,7 @@ let parse_iface_prop st name_tok field_name : (Ast.field_decl, Diagnostic.t) res
             else Span.merge name_tok.Token.span end_sp
           in
           Ok
-            { Ast.field_vis = Some Ast.VisPublic; field_is_positional = false; field_name;
+            { Ast.field_vis = Some Ast.VisPublic; field_is_weak = false; field_is_positional = false; field_name;
               field_span = full_span; field_type; field_accessors = Some accs; field_default = None }
   end
 

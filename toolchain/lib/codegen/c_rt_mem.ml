@@ -108,10 +108,29 @@ __attribute__((unused)) static void sgm_obj_release(sgm_obj_t *o) {
   if (!o || o->rc <= 0) return;
   o->rc--;
   if (o->rc == 0) {
-    if (o->items) free(o->items);
-    free(o);
+    o->alive = false;
+    if (o->items) { free(o->items); o->items = NULL; o->len = 0; }
+    o->weak_rc--;
+    if (o->weak_rc == 0) free(o);
     SGM_DBG_OBJ_FREE();
   }
+}
+
+__attribute__((unused)) static sgm_val_t sgm_weak_retain(sgm_val_t v) {
+  if (v.tag == SGM_TAG_OBJ && v.u.obj && v.u.obj->weak_rc > 0) v.u.obj->weak_rc++;
+  return v;
+}
+
+__attribute__((unused)) static void sgm_weak_release(sgm_val_t v) {
+  if (v.tag == SGM_TAG_OBJ && v.u.obj && v.u.obj->weak_rc > 0) {
+    v.u.obj->weak_rc--;
+    if (v.u.obj->weak_rc == 0 && !v.u.obj->alive) free(v.u.obj);
+  }
+}
+
+__attribute__((unused)) static sgm_val_t sgm_weak_read(sgm_val_t v) {
+  if (v.tag == SGM_TAG_OBJ && v.u.obj && !v.u.obj->alive) return sgm_val_null();
+  return v;
 }
 
 __attribute__((unused)) static sgm_fn_t* sgm_fn_retain(sgm_fn_t *f) {
