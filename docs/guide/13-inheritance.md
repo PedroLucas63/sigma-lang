@@ -54,7 +54,7 @@ pub sealed class Circulo : Forma {
 ## 3. Verificação de Tipo, *Smart Cast* e *Downcast*
 
 - **Verificação:** `expr is Tipo` retorna `bool`.
-- **Smart Cast:** `if (forma is Circulo var c) { ... }` vincula `c` já tipado como `Circulo` no escopo do bloco.
+- **Smart Cast:** `if (forma is Circulo c) { ... }` vincula `c` já tipado como `Circulo` no escopo do bloco.
 - **Downcast explícito:** `(Circulo) forma`.
 - **Variância em genéricos:** `<? extends Base>` e `<? super Sub>`.
 

@@ -101,6 +101,9 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
   | Token.KW_NEW ->
     bump st;
     Parser_new.parse_new_expr hooks st tok
+  | Token.KW_SWITCH ->
+    bump st;
+    Parser_switch.parse_switch_expr hooks st tok
   | Token.LPAREN ->
     bump st;
     if (cur st).kind = Token.RPAREN then begin
@@ -194,16 +197,16 @@ let parse_is_expr st (lhs : Ast.expr) : (Ast.expr, Diagnostic.t) result =
   | Ok is_type ->
     let end_sp = ref (Ast.type_expr_span is_type) in
     let bind_res =
-      if (cur st).kind = Token.KW_VAR then begin
-        bump st;
+      match (cur st).kind with
+      | Token.KW_VAR ->
+        err_at (cur st) ~hint:"write 'x is Type name' without 'var'"
+          "unexpected 'var' in 'is' pattern; omit 'var' when binding a variable"
+      | Token.IDENT vname ->
         let vt = cur st in
-        match vt.kind with
-        | Token.IDENT vname ->
-          bump st;
-          end_sp := vt.span;
-          Ok (Some (vname, vt.span))
-        | _ -> err_at vt (Printf.sprintf "expected variable name after 'var' in 'is' pattern, found %s" (Token.kind_to_string vt.kind))
-      end else Ok None
+        bump st;
+        end_sp := vt.span;
+        Ok (Some (vname, vt.span))
+      | _ -> Ok None
     in
     match bind_res with
     | Error e -> Error e

@@ -163,6 +163,7 @@ let rec parse_non_decl_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
       "visibility modifier is not allowed in this statement context"
   | Token.KW_RETURN -> bump st; parse_return_stmt hooks st tok
   | Token.KW_IF -> bump st; hooks.parse_if_stmt st tok ~stmt_parser:nd_parser
+  | Token.KW_SWITCH -> bump st; Parser_switch.parse_switch_stmt hooks st tok
   | Token.KW_WHILE -> bump st; hooks.parse_while_stmt st tok.span ~label:None ~stmt_parser:nd_parser
   | Token.KW_FOR -> bump st; hooks.parse_for_stmt st tok.span ~label:None ~stmt_parser:nd_parser
   | Token.KW_FOREACH -> bump st; hooks.parse_foreach_stmt st tok.span ~label:None ~stmt_parser:nd_parser

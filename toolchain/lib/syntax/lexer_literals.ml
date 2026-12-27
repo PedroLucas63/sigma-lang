@@ -47,7 +47,7 @@ let read_number st tokens errors start_pos =
        set_err "invalid trailing underscore '_' in numeric literal"
    | Digits_consecutive_underscore ->
      set_err "consecutive underscores '__' are not allowed in numeric literal");
-  if not (is_eof st) && peek st = '.' then begin
+  if not (is_eof st) && peek st = '.' && peek_next st <> '.' then begin
     has_dot := true;
     Buffer.add_char raw_buf '.';
     Buffer.add_char clean_buf '.';
@@ -98,7 +98,7 @@ let read_number st tokens errors start_pos =
     end else
       set_err "expected digits in exponent of floating-point literal"
   end;
-  if not (is_eof st) && peek st = '.' then begin
+  if not (is_eof st) && peek st = '.' && peek_next st <> '.' then begin
     set_err "unexpected second '.' in numeric literal";
     while not (is_eof st) && (is_alnum (peek st) || peek st = '.') do
       Buffer.add_char raw_buf (peek st);

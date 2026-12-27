@@ -52,13 +52,17 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
       | Typed_ast.TExprIs { tis_target; tis_bind = Some vn; _ } ->
         let ty = Option.value ~default:(Ty.User (Ty.KindClass, tis_target)) (Ty.of_string tis_target) in
         [ (vn, ty) ]
-      | Typed_ast.TExprBinary (Ast.BinAnd, l, r) -> collect_is_binds l @ collect_is_binds r
+      | Typed_ast.TExprBinary ((Ast.BinAnd | Ast.BinOr), l, r) -> collect_is_binds l @ collect_is_binds r
       | _ -> []
     in
+    let seen_binds = Hashtbl.create 4 in
     List.iter
       (fun (vn, ty) ->
-        Buffer.add_string buf
-          (Printf.sprintf "%s%s %s = %s;\n" indent (c_type_of_ty ty) (mangle_ident vn) (emit_default_c_val ty)))
+        if not (Hashtbl.mem seen_binds vn) then begin
+          Hashtbl.add seen_binds vn ();
+          Buffer.add_string buf
+            (Printf.sprintf "%s%s %s = %s;\n" indent (c_type_of_ty ty) (mangle_ident vn) (emit_default_c_val ty))
+        end)
       (collect_is_binds cond);
     let rec extract_null_narrow (e : Typed_ast.expr) : (string * Ty.t) list * (string * Ty.t) list =
       let single op (a : Typed_ast.expr) (b : Typed_ast.expr) =
@@ -82,7 +86,7 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
       let saved = List.map (fun (n, _) -> (n, Hashtbl.find_opt current_cells n)) narrows in
       List.iter (fun (n, ty) ->
         let base = ident_c_expr n in
-        if ty <> Ty.Object then
+        if ty <> Ty.Object && not (String.starts_with ~prefix:"_sgm_sw_" n) then
           Hashtbl.replace current_cells n (Printf.sprintf "(%s.u.%s)" base (c_val_union_field ty))) narrows;
       f ();
       List.iter (fun (n, old) -> match old with Some v -> Hashtbl.replace current_cells n v | None -> Hashtbl.remove current_cells n) saved

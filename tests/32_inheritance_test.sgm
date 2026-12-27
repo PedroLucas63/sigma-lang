@@ -95,13 +95,13 @@ assert(f2.descrever(), "Forma: Retangulo");
 var idesc : IDescrivivel = (Circulo) f1;
 assert(idesc.etiqueta(), "C:Circulo");
 
-# 3. is, is Tipo var (smart cast) e downcast explícito (Tipo) expr
+# 3. is, is Tipo (smart cast) e downcast explícito (Tipo) expr
 assert(f1 is Circulo, true);
 assert(f1 is Forma, true);
 assert(f1 is Retangulo, false);
 
 var r_smart : double = 0.0d;
-if (f1 is Circulo var c_smart) {
+if (f1 is Circulo c_smart) {
     r_smart = c_smart.raio;
 }
 assert(r_smart, 2.0d);

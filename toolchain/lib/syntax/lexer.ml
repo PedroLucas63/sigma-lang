@@ -8,6 +8,10 @@ let keyword_or_ident st word =
   | "const" -> Token.KW_CONST
   | "if" -> Token.KW_IF
   | "else" -> Token.KW_ELSE
+  | "switch" -> Token.KW_SWITCH
+  | "case" -> Token.KW_CASE
+  | "default" -> Token.KW_DEFAULT
+  | "when" -> Token.KW_WHEN
   | "while" -> Token.KW_WHILE
   | "for" -> Token.KW_FOR
   | "foreach" -> Token.KW_FOREACH

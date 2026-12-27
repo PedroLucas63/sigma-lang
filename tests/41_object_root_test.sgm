@@ -16,7 +16,7 @@ pub class Pessoa {
     }
 
     pub override fn equals(other: object): bool {
-        if (other is Pessoa var p) {
+        if (other is Pessoa p) {
             return self.nome == p.nome and self.idade == p.idade;
         }
         return false;
@@ -63,10 +63,10 @@ assert(oi is int, true, "object(int) is int");
 assert(oi is str, false, "object(int) is str");
 assert(op is Pessoa, true, "object(Pessoa) is Pessoa");
 var matched := 0;
-if (oi is int var n) {
+if (oi is int n) {
     matched = n + 1;
 }
-assert(matched, 43, "smart cast 'if (oi is int var n)'");
+assert(matched, 43, "smart cast 'if (oi is int n)'");
 var s_cast: str = (str) os;
 assert(s_cast, "Sigma", "downcast explícito (str) os");
 

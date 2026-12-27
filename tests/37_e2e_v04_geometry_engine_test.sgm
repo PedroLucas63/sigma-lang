@@ -158,7 +158,7 @@ assert(r.scale(0.5d, 0.25d), 6.0d);
 # Smart cast com is
 var s: Shape = c;
 var rad := 0.0d;
-if (s is Circle var ci) {
+if (s is Circle ci) {
     rad = ci.radius;
 }
 assert(rad, 2.0d);
