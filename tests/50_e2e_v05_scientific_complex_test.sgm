@@ -1,0 +1,83 @@
+# Test 50: E2E v0.5.0 — Computação Científica, Complexos & IEEE 754
+
+from io import println;
+import math;
+from complex import Complex;
+
+fn approx(a: double, b: double, eps: double): bool {
+    return math.abs(a - b) <= eps;
+}
+
+# 1. Identidades fundamentais de constantes e funções especiais
+assert(approx(math.INV_PI * math.PI, 1.0d, 1.0e-14d), true, "INV_PI * PI == 1");
+assert(approx(math.SQRT3 * math.SQRT3, 3.0d, 1.0e-14d), true, "SQRT3^2 == 3");
+assert(approx(math.GOLDEN_RATIO * math.GOLDEN_RATIO, math.GOLDEN_RATIO + 1.0d, 1.0e-14d), true, "phi^2 == phi + 1");
+assert(approx(math.sin(0.7d) ^ 2.0d + math.cos(0.7d) ^ 2.0d, 1.0d, 1.0e-13d), true, "sin^2 + cos^2 == 1");
+assert(approx(math.exp(math.ln(12.345d)), 12.345d, 1.0e-11d), true, "exp(ln(x)) == x");
+assert(approx(math.cosh(1.2d) ^ 2.0d - math.sinh(1.2d) ^ 2.0d, 1.0d, 1.0e-12d), true, "cosh^2 - sinh^2 == 1");
+
+# 2. Polinômios especiais em vários graus
+assert(approx(math.assocLaguerre(0, 3, 5.0d), 1.0d, 1.0e-14d), true, "L_0^3(5) == 1");
+assert(approx(math.assocLaguerre(1, 3, 2.0d), 2.0d, 1.0e-14d), true, "L_1^3(2) == 2");
+assert(approx(math.assocLaguerre(3, 0, 0.0d), 1.0d, 1.0e-14d), true, "L_3(0) == 1");
+assert(approx(math.legendre(3, 1.0d), 1.0d, 1.0e-14d), true, "P_3(1) == 1");
+assert(approx(math.hermite(3, 1.0d), -4.0d, 1.0e-14d), true, "H_3(1) == -4");
+assert(approx(math.chebyshevT(4, 1.0d), 1.0d, 1.0e-14d), true, "T_4(1) == 1");
+assert(approx(math.erf(0.0d), 0.0d, 1.0e-6d), true, "erf(0) == 0");
+assert(approx(math.erf(-1.0d), -math.erf(1.0d), 1.0e-12d), true, "erf odd symmetry");
+
+# 3. Teorema de De Moivre: (cos t + i sin t)^4 == cos(4t) + i sin(4t)
+var theta := math.PI / 6.0d;
+var z := Complex.fromPolar(1.0d, theta);
+var z4 := z * z * z * z;
+assert(approx(z4.re, math.cos(4.0d * theta), 1.0e-12d), true, "De Moivre re");
+assert(approx(z4.im, math.sin(4.0d * theta), 1.0e-12d), true, "De Moivre im");
+
+# 4. Equação quadrática com raízes complexas: x^2 + 2x + 5 = 0 -> -1 +/- 2i
+fn solveQuadRoot(a: double, b: double, c: double): Complex {
+    var disc := b * b - 4.0d * a * c;
+    var sqrtD := new Complex(disc, 0.0d).sqrt();
+    return (new Complex(-b, 0.0d) + sqrtD) / new Complex(2.0d * a, 0.0d);
+}
+var root := solveQuadRoot(1.0d, 2.0d, 5.0d);
+assert(approx(root.re, -1.0d, 1.0e-12d), true, "quad root re");
+assert(approx(root.im, 2.0d, 1.0e-12d), true, "quad root im");
+var check := root * root + Complex.real(2.0d) * root + Complex.real(5.0d);
+assert(approx(check.abs(), 0.0d, 1.0e-12d), true, "quad root satisfies eq");
+
+# 5. Propagação IEEE 754: inf, -inf, nan
+assert(math.isNan(inf - inf), true, "inf - inf is NaN");
+assert(math.isNan(0.0d * inf), true, "0 * inf is NaN");
+assert(math.isPosInf(inf + 100.0d), true, "inf + 100 is +inf");
+assert(math.isNegInf(-inf - 100.0d), true, "-inf - 100 is -inf");
+assert(math.isFinite(math.sqrt(2.0d)), true, "sqrt(2) is finite");
+assert(math.isNan(math.sqrt(-1.0d)), true, "sqrt(-1) is NaN");
+assert(math.isNegInf(math.ln(0.0d)), true, "ln(0) is -inf");
+
+# 6. Classificação de quadrante via switch expression
+fn quadrant(c: Complex): str {
+    return switch (c.isReal() or c.isImag() or c.isZero()) {
+        case true => "axis",
+        default => switch (c.re > 0.0d) {
+            case true => c.im > 0.0d ? "Q1" : "Q4",
+            default => c.im > 0.0d ? "Q2" : "Q3",
+        },
+    };
+}
+assert(quadrant(new Complex(1.0d, 1.0d)), "Q1", "Q1");
+assert(quadrant(new Complex(-1.0d, 2.0d)), "Q2", "Q2");
+assert(quadrant(new Complex(-1.0d, -3.0d)), "Q3", "Q3");
+assert(quadrant(new Complex(2.0d, -1.0d)), "Q4", "Q4");
+assert(quadrant(Complex.real(5.0d)), "axis", "axis real");
+
+# 7. Stress loop trig + combinatória
+var acc := 0.0d;
+for (var i := 0; i < 200; i++) {
+    var x := i * 0.05d;
+    acc += math.sin(x) * math.sin(x) + math.cos(x) * math.cos(x);
+}
+assert(approx(acc, 200.0d, 1.0e-10d), true, "200 trig identity iterations");
+assert(math.comb(10, 5), 252, "comb(10,5)");
+assert(math.gcd(1071, 462), 21, "gcd(1071,462)");
+
+println("E2E v0.5 scientific/complex stress test passed!");

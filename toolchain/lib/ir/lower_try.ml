@@ -1,10 +1,23 @@
+open Sigma_common
 open Sigma_sema
 open Lower_ctx
+
+let active_finally : (Typed_ast.stmt list * bool) list ref = ref []
+
+let emit_active_finally hooks b loops =
+  List.iter
+    (fun (fs, need_pop) ->
+      if need_pop then ignore (emit b Ir.OP_TRY_EXIT Span.dummy);
+      List.iter (hooks.lower_stmt b loops) fs)
+    !active_finally
 
 let lower_try_stmt hooks b (loops : loop_frame list) span ttry_body ttry_handlers ttry_finally =
   let emit_fin () = Option.iter (List.iter (hooks.lower_stmt b loops)) ttry_finally in
   let j_handler = emit b (Ir.OP_TRY_ENTER 0) span in
+  let saved_fin = !active_finally in
+  (match ttry_finally with Some fs -> active_finally := (fs, true) :: saved_fin | None -> active_finally := ([], true) :: saved_fin);
   List.iter (hooks.lower_stmt b loops) ttry_body;
+  active_finally := saved_fin;
   ignore (emit b Ir.OP_TRY_EXIT span);
   emit_fin ();
   let j_end = emit b (Ir.OP_JUMP 0) span in
@@ -34,7 +47,10 @@ let lower_try_stmt hooks b (loops : loop_frame list) span ttry_body ttry_handler
          ignore (emit b (Ir.OP_GET_TEMP t_exn) span);
          ignore (emit b (def_global_opcode bty bn) span)
        | None -> ());
+      let sf2 = !active_finally in
+      (match ttry_finally with Some fs -> active_finally := (fs, false) :: sf2 | None -> ());
       List.iter (hooks.lower_stmt b loops) h.teh_body;
+      active_finally := sf2;
       (match h.teh_bind with
        | Some (bn, _) -> ignore (emit b (Ir.OP_UNDEF_GLOBAL bn) span)
        | None -> ());

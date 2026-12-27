@@ -165,7 +165,7 @@ let check_is_expr hooks (env : env) ~span (lhs : Ast.expr) (is_type : Ast.type_e
   | Ok tlhs, Ok target_ty ->
     let target_name = Ty.to_string target_ty in
     (match tlhs.ty, target_ty with
-     | Ty.Object, (Ty.User _ | Ty.Int | Ty.Float | Ty.Double | Ty.Decimal | Ty.Bool | Ty.Char | Ty.String | Ty.Object) ->
+     | (Ty.Object | Ty.Nullable _), (Ty.User _ | Ty.Int | Ty.Float | Ty.Double | Ty.Decimal | Ty.Bool | Ty.Char | Ty.String | Ty.Object) ->
        Ok { Typed_ast.desc = Typed_ast.TExprIs { tis_expr = tlhs; tis_target = target_name; tis_bind = Option.map fst is_bind }; ty = Ty.Bool; span }
      | Ty.User _, Ty.User _ ->
        Ok { Typed_ast.desc = Typed_ast.TExprIs { tis_expr = tlhs; tis_target = target_name; tis_bind = Option.map fst is_bind }; ty = Ty.Bool; span }

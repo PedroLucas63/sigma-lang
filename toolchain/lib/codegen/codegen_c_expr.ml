@@ -233,20 +233,20 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
     incr chain_counter;
     let tmp = Printf.sprintf "_sgm_is_%d" !chain_counter in
     let ok_v = Printf.sprintf "_sgm_isok_%d" !chain_counter in
-    if tis_expr.ty = Ty.Object then
+    if tis_expr.ty = Ty.Object || (match tis_expr.ty with Ty.Nullable _ | Ty.Null -> true | _ -> false) then
       let bind_s =
         match tis_bind with
         | Some vn ->
           (match Ty.of_string tis_target with
-           | Some Ty.Object -> Printf.sprintf "if (%s) %s = %s; " ok_v (mangle_ident vn) tmp
-           | Some pty -> Printf.sprintf "if (%s) %s = %s.u.%s; " ok_v (mangle_ident vn) tmp (c_val_union_field pty)
-           | None -> Printf.sprintf "if (%s) %s = %s.u.obj; " ok_v (mangle_ident vn) tmp)
+           | Some Ty.Object -> Printf.sprintf "if (%s) %s = %s; " ok_v (ident_c_expr vn) tmp
+           | Some pty -> Printf.sprintf "if (%s) %s = %s.u.%s; " ok_v (ident_c_expr vn) tmp (c_val_union_field pty)
+           | None -> Printf.sprintf "if (%s) %s = %s.u.obj; " ok_v (ident_c_expr vn) tmp)
         | None -> ""
       in
       Printf.sprintf "__extension__ ({ sgm_val_t %s = (%s); bool %s = sgm_is_type_val(%s, %s); %s%s; })"
         tmp (hooks.emit_expr tis_expr) ok_v tmp (escape_c_string tis_target) bind_s ok_v
     else
-      let bind_s = match tis_bind with Some vn -> Printf.sprintf "if (%s) %s = %s; " ok_v (mangle_ident vn) tmp | None -> "" in
+      let bind_s = match tis_bind with Some vn -> Printf.sprintf "if (%s) %s = %s; " ok_v (ident_c_expr vn) tmp | None -> "" in
       Printf.sprintf "__extension__ ({ sgm_obj_t *%s = (%s); bool %s = (%s && %s->type_name && _sgm_is_subtype(%s->type_name, %s)); %s%s; })"
         tmp (hooks.emit_expr tis_expr) ok_v tmp tmp tmp (escape_c_string tis_target) bind_s ok_v
   | Typed_ast.TExprCast { tcast_expr; tcast_target } ->
