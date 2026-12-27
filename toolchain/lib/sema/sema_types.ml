@@ -200,6 +200,7 @@ let rec stmt_always_returns (s : Typed_ast.stmt) : bool =
   | Typed_ast.TStmtBlock ss -> List.exists stmt_always_returns ss
   | Typed_ast.TStmtIf { then_branch; else_branch = Some eb; _ } ->
     stmt_always_returns then_branch && stmt_always_returns eb
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } -> (match ttry_finally with Some fs when List.exists stmt_always_returns fs -> true | _ -> List.exists stmt_always_returns ttry_body && List.for_all (fun (h : Typed_ast.typed_exn_handler) -> h.teh_is_rethrow || List.exists stmt_always_returns h.teh_body) ttry_handlers)
   | _ -> false
 
 let resolve_fun_params (raw_params : Ast.fun_param list)

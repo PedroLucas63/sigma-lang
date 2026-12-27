@@ -1,0 +1,103 @@
+# Test 51: E2E v0.5.0 — OOP, Weak Refs, Object Root, Switch e Memória Determinística
+
+from io import println;
+
+class Node {
+    pub id: int;
+    pub label: str;
+    pub next: Node?;
+    pub weak prev: Node?;
+
+    pub Node(id: int, label: str) {
+        self.id = id;
+        self.label = label;
+        self.next = null;
+        self.prev = null;
+    }
+
+    pub override fn toString(): str {
+        return "${self.id}:${self.label}";
+    }
+
+    pub override fn equals(other: object): bool {
+        if (other is Node n) {
+            return self.id == n.id and self.label == n.label;
+        }
+        return false;
+    }
+}
+
+class SpecialNode : Node {
+    pub weight: int;
+    pub SpecialNode(id: int, label: str, weight: int) : super(id, label) {
+        self.weight = weight;
+    }
+}
+
+# 1. Lista duplamente ligada com weak prev (sem ciclo de referência)
+var head := new Node(1, "root");
+var cur := head;
+for (var i := 2; i <= 50; i++) {
+    var nxt := new Node(i, "n${i}");
+    cur.next = nxt;
+    nxt.prev = cur;
+    cur = nxt;
+}
+
+var count := 0;
+var walker: Node? = head;
+while (walker is not null) {
+    count++;
+    walker = walker?.next;
+}
+assert(count, 50, "linked list forward traversal");
+assert(cur.id, 50, "tail id");
+assert(cur.prev?.id ?? -1, 49, "weak prev traversal");
+
+# 2. Override de object.equals e toString
+var a := new Node(7, "alpha");
+var b := new Node(7, "alpha");
+var c := new Node(8, "beta");
+assert(a.equals(b), true, "object equals true");
+assert(a.equals(c), false, "object equals false");
+assert(a.equals("not a node"), false, "object equals wrong type");
+assert(a.toString(), "7:alpha", "object toString override");
+
+# 3. Switch com hierarquia, multi-pattern '|', guards 'when' e null
+fn describeNode(n: Node?): str {
+    switch (n) {
+        case null:
+            return "none";
+        case SpecialNode s when s.weight > 10:
+            return "heavy:${s.label}";
+        case SpecialNode x | Node x:
+            return "node:${x.id}";
+        default:
+            return "other";
+    }
+}
+
+assert(describeNode(null), "none", "switch null node");
+assert(describeNode(new SpecialNode(1, "boss", 50)), "heavy:boss", "switch special heavy");
+assert(describeNode(new SpecialNode(2, "lite", 3)), "node:2", "switch multi-pattern special");
+assert(describeNode(new Node(3, "std")), "node:3", "switch multi-pattern base");
+
+# 4. Safe cast 'as' com null coalescing
+var obj1: object = new SpecialNode(9, "gold", 99);
+var obj2: object = "texto";
+var sn1: SpecialNode? = obj1 as SpecialNode;
+var sn2: SpecialNode? = obj2 as SpecialNode;
+assert(sn1?.weight ?? -1, 99, "safe cast ok");
+assert(sn2?.weight ?? -1, -1, "safe cast fail -> null");
+
+# 5. Alocação e descarte em loop (arena + RC + strings dinâmicas)
+var totalLen := 0;
+for (var k := 0; k < 500; k++) {
+    var tmp := new Node(k, "item_${k}");
+    if (tmp.id % 2 == 0) {
+        totalLen++;
+    }
+}
+assert(totalLen, 250, "500 temporary node iterations");
+
+println("E2E v0.5 OOP/memory stress test passed!");
