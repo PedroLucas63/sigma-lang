@@ -141,7 +141,14 @@ let rec collect_used_stmt
         | Typed_ast.TTargetLVal ((Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _)), _) ->
           collect_used_expr used o)
       tma_targets
-  | Typed_ast.TStmtBreak _ | Typed_ast.TStmtContinue _ | Typed_ast.TStmtExtern _ -> ()
+  | Typed_ast.TStmtBreak _ | Typed_ast.TStmtContinue _ | Typed_ast.TStmtExtern _ | Typed_ast.TStmtRethrow -> ()
+  | Typed_ast.TStmtThrow e -> collect_used_expr used e
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    List.iter (collect_used_stmt declared used) ttry_body;
+    List.iter (fun (h : Typed_ast.typed_exn_handler) ->
+      Option.iter (fun (bn, _) -> Hashtbl.replace declared bn ()) h.teh_bind;
+      List.iter (collect_used_stmt declared used) h.teh_body) ttry_handlers;
+    Option.iter (List.iter (collect_used_stmt declared used)) ttry_finally
 
 let compute_captures
     (env : env)

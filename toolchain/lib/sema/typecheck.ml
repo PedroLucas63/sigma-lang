@@ -55,7 +55,7 @@ and check_program (prog : Ast.program) : (Typed_ast.program, Diagnostic.t list) 
       match hooks.check_stmt env root_scope [] next_loop_id stmt with
       | Ok ts -> tstmts := ts :: !tstmts
       | Error errs -> all_errors := List.rev_append errs !all_errors)
-    prog;
+    (Sema_try.with_exception_class prog);
   let used_mod_stmts = Sema_modules.collect_used_module_stmts () in
   let mono_stmts = List.rev !Sema_generics.pending_stmts in
   root_scope_ref := saved_root;

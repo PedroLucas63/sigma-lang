@@ -14,6 +14,11 @@
 | Palavra-chave | `KW_CASE` | `case` |
 | Palavra-chave | `KW_DEFAULT` | `default` |
 | Palavra-chave | `KW_WHEN` | `when` |
+| Palavra-chave | `KW_TRY` | `try` |
+| Palavra-chave | `KW_CATCH` | `catch` |
+| Palavra-chave | `KW_RETHROW` | `rethrow` |
+| Palavra-chave | `KW_FINALLY` | `finally` |
+| Palavra-chave | `KW_THROW` | `throw` |
 | Palavra-chave | `KW_WHILE` | `while` |
 | Palavra-chave | `KW_FOR` | `for` |
 | Palavra-chave | `KW_FOREACH` | `foreach` |
@@ -176,6 +181,9 @@ record_param  ::= visibility? IDENT ":" type_expr ( "=" expr )? ;
 
 non_decl_stmt ::= if_stmt
                 | switch_stmt
+                | try_stmt
+                | throw_stmt ";"
+                | rethrow_stmt ";"
                 | loop_stmt
                 | break_stmt ";"
                 | continue_stmt ";"
@@ -195,6 +203,12 @@ switch_stmt   ::= "switch" "(" expr ")" "{" switch_arm* "}" ;
 switch_arm    ::= ( "case" pattern_list ( "when" expr )? | "default" ) ":" stmt* ;
 switch_expr   ::= "switch" "(" expr ")" "{" switch_earm ( "," switch_earm )* ","? "}" ;
 switch_earm   ::= ( "case" pattern_list ( "when" expr )? | "default" ) "=>" expr ;
+
+try_stmt       ::= "try" block_stmt handler_clause* ( "finally" block_stmt )? ;
+handler_clause ::= "catch" ( "(" IDENT ":" type_expr ( "|" type_expr )* ")" )? block_stmt
+                 | "rethrow" "(" IDENT ":" type_expr ( "|" type_expr )* ")" block_stmt ;
+throw_stmt     ::= "throw" expr ;
+rethrow_stmt   ::= "rethrow" ;
 pattern_list  ::= pattern ( "|" pattern )* ;
 pattern       ::= "null"
                 | "var" IDENT

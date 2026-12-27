@@ -1,0 +1,117 @@
+# Test 45: Exceções try / catch / rethrow / finally / throw (#29)
+
+from io import println;
+
+class AppError : Exception {
+    pub code: int;
+    pub AppError(msg: str, code: int) : super(msg) {
+        self.code = code;
+    }
+}
+
+class NetworkError : AppError {
+    pub NetworkError(msg: str) : super(msg, 503) {}
+}
+
+class FileError : Exception {
+    pub FileError(msg: str) : super(msg) {}
+}
+
+# 1. try / catch tipado e finally
+var log1 := "";
+try {
+    log1 += "T";
+    throw new AppError("boom", 500);
+    log1 += "X";
+} catch (e: AppError) {
+    log1 += "C:${e.code}:${e.message}";
+} finally {
+    log1 += ":F";
+}
+assert(log1, "TC:500:boom:F", "try/catch tipado + finally");
+
+# 2. Propagação entre funções + multi-exception catch (e: NetworkError | FileError)
+act fail_net() {
+    throw new NetworkError("timeout");
+}
+
+act fail_file() {
+    throw new FileError("missing");
+}
+
+var log2 := "";
+try {
+    fail_net();
+} catch (e: NetworkError | FileError) {
+    log2 = "multi:${e.message}";
+}
+assert(log2, "multi:timeout", "propagacao + multi-catch (1)");
+
+try {
+    fail_file();
+} catch (e: NetworkError | FileError) {
+    log2 = "multi:${e.message}";
+}
+assert(log2, "multi:missing", "propagacao + multi-catch (2)");
+
+# 3. Bloco rethrow (e: T1 | T2) { ... } executa efeito e relança automaticamente
+var log3 := "";
+try {
+    try {
+        throw new AppError("bad", 400);
+    } rethrow (e: AppError | FileError) {
+        log3 += "R:${e.message};";
+    } finally {
+        log3 += "F1;";
+    }
+} catch (e: AppError) {
+    log3 += "C2:${e.code};";
+} finally {
+    log3 += "F2";
+}
+assert(log3, "R:bad;F1;C2:400;F2", "clausula rethrow + finally interno e externo");
+
+# 4. Catch genérico sem parênteses
+var caught_gen := false;
+try {
+    throw new Exception("ops");
+} catch {
+    caught_gen = true;
+}
+assert(caught_gen, true, "catch generico sem parenteses");
+
+# 5. rethrow; como statement dentro de catch
+var log5 := "";
+try {
+    try {
+        throw new AppError("inner", 422);
+    } catch (e: AppError) {
+        log5 += "C1;";
+        if (e.code == 422) {
+            rethrow;
+        }
+        log5 += "SKIP;";
+    }
+} catch (e: Exception) {
+    log5 += "C2:${e.message}";
+}
+assert(log5, "C1;C2:inner", "rethrow statement dentro de catch");
+
+# 6. Caminho normal executa finally
+var log6 := "";
+try {
+    log6 += "OK;";
+} catch {
+    log6 += "NO;";
+} finally {
+    log6 += "FIN";
+}
+assert(log6, "OK;FIN", "caminho normal executa finally");
+
+# 7. Diagnósticos esperados
+assert_error("E0163", "throw 42;", "throw de nao-Exception");
+assert_error("E0164", "try { var x := 1; } catch (e: str) { var y := e; }", "catch de nao-Exception");
+assert_error("E0165", "try { var x := 1; }", "try sem catch/rethrow/finally");
+assert_error("E0167", "rethrow;", "rethrow fora de catch");
+
+println("exceptions tests passed!");

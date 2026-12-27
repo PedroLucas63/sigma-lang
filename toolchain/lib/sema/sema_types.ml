@@ -196,6 +196,7 @@ let rec default_expr_for_type ?(visited = []) (ty : Ty.t) (span : Span.t) : Type
 let rec stmt_always_returns (s : Typed_ast.stmt) : bool =
   match s.desc with
   | Typed_ast.TStmtReturn _ -> true
+  | Typed_ast.TStmtThrow _ | Typed_ast.TStmtRethrow -> true
   | Typed_ast.TStmtBlock ss -> List.exists stmt_always_returns ss
   | Typed_ast.TStmtIf { then_branch; else_branch = Some eb; _ } ->
     stmt_always_returns then_branch && stmt_always_returns eb

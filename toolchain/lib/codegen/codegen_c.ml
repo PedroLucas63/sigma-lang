@@ -128,12 +128,14 @@ let emit_c_internal ?(test_mode = false) ?(as_lib = false) ?entry_name (prog : T
   Buffer.add_string buf C_rt_mem.c_runtime_object_root;
   Buffer.add_string buf C_rt_io.c_runtime_io;
   Buffer.add_string buf C_rt_parse.c_runtime_parse;
+  Buffer.add_string buf C_rt_exn.c_runtime_exn;
   Buffer.add_string buf "\n__attribute__((unused)) static int sgm_test_passed = 0;\n";
   Buffer.add_string buf "__attribute__((unused)) static int sgm_test_failed = 0;\n";
   Buffer.add_string buf (Printf.sprintf "__attribute__((unused)) static bool sgm_test_mode = %s;\n\n" (if test_mode then "true" else "false"));
   let all_funs = List.concat_map collect_all_funs prog in
   let all_exts = Codegen_c_ffi.collect_externs prog in
   Codegen_c_ffi.emit_extern_decls buf all_exts;
+  chain_counter := 0;
   Hashtbl.clear fun_c_names;
   Hashtbl.clear fun_c_names_by_name;
   let fn_counter = ref 0 in

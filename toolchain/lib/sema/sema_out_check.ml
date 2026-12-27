@@ -117,6 +117,11 @@ let check_fun
               assigned_in_expr b acc)
           c1 tma_targets
       | Typed_ast.TStmtBlock ss -> check_stmts ss curr
+      | Typed_ast.TStmtThrow e -> assigned_in_expr e curr
+      | Typed_ast.TStmtRethrow -> curr
+      | Typed_ast.TStmtTry { ttry_body; ttry_finally; _ } ->
+        let c1 = check_stmts ttry_body curr in
+        (match ttry_finally with Some fs -> check_stmts fs c1 | None -> c1)
       | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
         let curr_cond = assigned_in_expr cond curr in
         let then_out = check_stmt_flow curr_cond then_branch in

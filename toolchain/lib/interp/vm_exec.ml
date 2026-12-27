@@ -202,32 +202,18 @@ let exec_core_op ~out_buf (st : state) (instr : Ir.instr) : (unit, string) resul
      | [] -> Error "'return' outside of a call on OP_RETURN_VOID")
   | Ir.OP_POP ->
     (match st.stack with _ :: rest -> st.stack <- rest; Ok () | [] -> Error "VM stack underflow on OP_POP")
-  | Ir.OP_PRINT_I64 ->
-    (match st.stack with VInt n :: rest -> st.stack <- rest; emit_output st out_buf (Printf.sprintf "%Ld" n); Ok () | _ -> Error "VM error on OP_PRINT_I64")
-  | Ir.OP_PRINT_F32 ->
-    (match st.stack with VFloat f :: rest -> st.stack <- rest; emit_output st out_buf (Printf.sprintf "%.6g" f); Ok () | _ -> Error "VM error on OP_PRINT_F32")
-  | Ir.OP_PRINT_F64 ->
-    (match st.stack with VDouble d :: rest -> st.stack <- rest; emit_output st out_buf (Printf.sprintf "%.15g" d); Ok () | _ -> Error "VM error on OP_PRINT_F64")
-  | Ir.OP_PRINT_DEC ->
-    (match st.stack with VDecimal m :: rest -> st.stack <- rest; emit_output st out_buf (Decimal.to_string m); Ok () | _ -> Error "VM error on OP_PRINT_DEC")
-  | Ir.OP_PRINT_BOOL ->
-    (match st.stack with VBool b :: rest -> st.stack <- rest; emit_output st out_buf (if b then "true" else "false"); Ok () | _ -> Error "VM error on OP_PRINT_BOOL")
-  | Ir.OP_PRINT_CHAR ->
-    (match st.stack with VChar c :: rest -> st.stack <- rest; emit_output st out_buf c; Ok () | _ -> Error "VM error on OP_PRINT_CHAR")
-  | Ir.OP_PRINT_STR ->
-    (match st.stack with VString s :: rest -> st.stack <- rest; emit_output st out_buf s; Ok () | _ -> Error "VM error on OP_PRINT_STR")
-  | Ir.OP_PRINT_OBJ ->
-    (match st.stack with ((VTuple _ | VArray _ | VUser _ | VFun _) as v) :: rest -> st.stack <- rest; emit_output st out_buf (value_to_string v); Ok () | _ -> Error "VM error on OP_PRINT_OBJ")
+  | Ir.OP_PRINT_I64 -> (match st.stack with VInt n :: rest -> st.stack <- rest; emit_output st out_buf (Printf.sprintf "%Ld" n); Ok () | _ -> Error "VM error on OP_PRINT_I64")
+  | Ir.OP_PRINT_F32 -> (match st.stack with VFloat f :: rest -> st.stack <- rest; emit_output st out_buf (Printf.sprintf "%.6g" f); Ok () | _ -> Error "VM error on OP_PRINT_F32")
+  | Ir.OP_PRINT_F64 -> (match st.stack with VDouble d :: rest -> st.stack <- rest; emit_output st out_buf (Printf.sprintf "%.15g" d); Ok () | _ -> Error "VM error on OP_PRINT_F64")
+  | Ir.OP_PRINT_DEC -> (match st.stack with VDecimal m :: rest -> st.stack <- rest; emit_output st out_buf (Decimal.to_string m); Ok () | _ -> Error "VM error on OP_PRINT_DEC")
+  | Ir.OP_PRINT_BOOL -> (match st.stack with VBool b :: rest -> st.stack <- rest; emit_output st out_buf (if b then "true" else "false"); Ok () | _ -> Error "VM error on OP_PRINT_BOOL")
+  | Ir.OP_PRINT_CHAR -> (match st.stack with VChar c :: rest -> st.stack <- rest; emit_output st out_buf c; Ok () | _ -> Error "VM error on OP_PRINT_CHAR")
+  | Ir.OP_PRINT_STR -> (match st.stack with VString s :: rest -> st.stack <- rest; emit_output st out_buf s; Ok () | _ -> Error "VM error on OP_PRINT_STR")
+  | Ir.OP_PRINT_OBJ -> (match st.stack with ((VTuple _ | VArray _ | VUser _ | VFun _) as v) :: rest -> st.stack <- rest; emit_output st out_buf (value_to_string v); Ok () | _ -> Error "VM error on OP_PRINT_OBJ")
   | Ir.OP_PRINT_SPACE -> emit_output st out_buf " "; Ok ()
   | Ir.OP_PRINT_NEWLINE -> emit_output st out_buf "\n"; Ok ()
-  | Ir.OP_READ_LINE ->
-    (match Vm_input.read_next_line st with
-     | Ok line -> st.stack <- VString line :: st.stack; Ok ()
-     | Error msg -> Error msg)
-  | Ir.OP_READ_BLOCK ->
-    (match Vm_input.read_block st with
-     | Ok block -> st.stack <- VString block :: st.stack; Ok ()
-     | Error msg -> Error msg)
+  | Ir.OP_READ_LINE -> (match Vm_input.read_next_line st with Ok line -> st.stack <- VString line :: st.stack; Ok () | Error msg -> Error msg)
+  | Ir.OP_READ_BLOCK -> (match Vm_input.read_block st with Ok block -> st.stack <- VString block :: st.stack; Ok () | Error msg -> Error msg)
   | Ir.OP_PARSE_I64 | Ir.OP_PARSE_F32 | Ir.OP_PARSE_F64 | Ir.OP_PARSE_DEC | Ir.OP_PARSE_BOOL | Ir.OP_PARSE_CHAR ->
     let ty =
       let module Ty = Sigma_sema.Ty in
@@ -281,6 +267,18 @@ let exec_core_op ~out_buf (st : state) (instr : Ir.instr) : (unit, string) resul
          Error (Printf.sprintf "assert_error failed at %s%s: expected '%s', got %s"
                   (Span.to_string instr.span) msg_part expected_code actual_s)
      | _ -> Error "VM stack underflow or type error on OP_ASSERT_ERR")
+  | Ir.OP_TRY_ENTER h_ip ->
+    st.try_stack <- { th_ip = h_ip; th_frame_depth = List.length st.frames; th_saved_stack = st.stack } :: st.try_stack; Ok ()
+  | Ir.OP_TRY_EXIT -> (match st.try_stack with _ :: rest -> st.try_stack <- rest | [] -> ()); Ok ()
+  | Ir.OP_GET_EXN -> (match st.cur_exn with Some ex -> st.stack <- ex :: st.stack; Ok () | None -> Error "VM error: no active exception")
+  | Ir.OP_THROW -> (match st.stack with
+    | ex :: _ -> st.cur_exn <- Some ex; (match st.try_stack with
+      | h :: rest -> st.try_stack <- rest;
+        let rec unwind frs n = if List.length frs <= n then frs else match frs with _ :: t -> unwind t n | [] -> [] in
+        st.frames <- unwind st.frames h.th_frame_depth; st.stack <- ex :: h.th_saved_stack; st.ip <- h.th_ip; Ok ()
+      | [] -> let tn, msg = match ex with VUser u -> (u.uv_type, if Array.length u.uv_fields > 0 then value_to_string u.uv_fields.(0) else "") | _ -> ("Exception", value_to_string ex) in
+        Error (Printf.sprintf "Unhandled Exception: %s: %s" tn msg))
+    | [] -> Error "VM stack underflow on OP_THROW")
   | Ir.OP_HALT -> st.halted <- true; Ok ()
   | _ -> Error "VM internal error: unhandled opcode"
 

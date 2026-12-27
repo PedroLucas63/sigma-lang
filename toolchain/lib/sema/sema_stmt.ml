@@ -107,6 +107,10 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
      | errors, _, _, _ -> Error errors)
   | Ast.StmtSwitch { sw_expr; sw_arms } ->
     Sema_switch.check_switch_stmt hooks env scope_vars loop_stack next_loop_id s.span sw_expr sw_arms
+  | Ast.StmtTry { try_body; try_handlers; try_finally } ->
+    Sema_try.check_try_stmt hooks env scope_vars loop_stack next_loop_id s.span try_body try_handlers try_finally
+  | Ast.StmtThrow e -> Sema_try.check_throw_stmt hooks env s.span e
+  | Ast.StmtRethrow -> Sema_try.check_rethrow_stmt s.span
   | Ast.StmtWhile { label; cond; body } ->
     Sema_stmt_loops.check_while_stmt hooks env loop_stack next_loop_id s.span label cond body
   | Ast.StmtFor { label; init; cond; step; body } ->

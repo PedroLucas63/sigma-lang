@@ -11,6 +11,11 @@ type kind =
   | KW_CASE
   | KW_DEFAULT
   | KW_WHEN
+  | KW_TRY
+  | KW_CATCH
+  | KW_RETHROW
+  | KW_FINALLY
+  | KW_THROW
   | KW_WHILE
   | KW_FOR
   | KW_FOREACH

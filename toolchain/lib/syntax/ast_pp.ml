@@ -176,6 +176,9 @@ and pp_stmt fmt (s : stmt) =
     Format.fprintf fmt "if (%a) %a else %a" pp_expr cond pp_stmt then_branch pp_stmt eb
   | StmtSwitch { sw_expr; sw_arms } ->
     Format.fprintf fmt "switch (%a) { %d arms }" pp_expr sw_expr (List.length sw_arms)
+  | StmtTry { try_handlers; _ } -> Format.fprintf fmt "try { ... } (%d handlers)" (List.length try_handlers)
+  | StmtThrow e -> Format.fprintf fmt "throw %a;" pp_expr e
+  | StmtRethrow -> Format.fprintf fmt "rethrow;"
   | StmtWhile { label; cond; body } ->
     Format.fprintf fmt "%swhile (%a) %a" (format_label label) pp_expr cond pp_stmt body
   | StmtFor { label; init; cond; step; body } ->

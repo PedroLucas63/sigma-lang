@@ -9,6 +9,11 @@ type kind =
   | KW_CASE
   | KW_DEFAULT
   | KW_WHEN
+  | KW_TRY
+  | KW_CATCH
+  | KW_RETHROW
+  | KW_FINALLY
+  | KW_THROW
   | KW_WHILE
   | KW_FOR
   | KW_FOREACH
@@ -129,6 +134,11 @@ let kind_to_string = function
   | KW_CASE -> "'case'"
   | KW_DEFAULT -> "'default'"
   | KW_WHEN -> "'when'"
+  | KW_TRY -> "'try'"
+  | KW_CATCH -> "'catch'"
+  | KW_RETHROW -> "'rethrow'"
+  | KW_FINALLY -> "'finally'"
+  | KW_THROW -> "'throw'"
   | KW_WHILE -> "'while'"
   | KW_FOR -> "'for'"
   | KW_FOREACH -> "'foreach'"
