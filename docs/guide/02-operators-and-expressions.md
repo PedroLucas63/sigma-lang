@@ -1,6 +1,6 @@
 # 02. Operadores Aritméticos, Lógicos, Bitwise, Relacionais, Atribuições e Incremento/Decremento
 
-Neste guia você aprenderá todas as operações suportadas pela **Sigma (`.sgm`)**, incluindo aritmética de precisão mista e base-10 exata (`decimal`), manipulação de `char`/`string`, operadores lógicos e bitwise, comparações encadeadas de 3 operandos, atribuições simples/compostas e incremento/decremento (`++`/`--`).
+Neste guia você aprenderá todas as operações suportadas pela **Sigma (`.sgm`)**, incluindo aritmética de precisão mista e base-10 exata (`decimal`), manipulação de `char`/`str`, operadores lógicos e bitwise, comparações encadeadas de 3 operandos, atribuições simples/compostas e incremento/decremento (`++`/`--`).
 
 ---
 
@@ -43,7 +43,7 @@ println(p1, p2, p3, d_real, d_int, resto, resto_f, exato, parcela);
 
 ---
 
-## 3. Operações com `char` e `string`
+## 3. Operações com `char` e `str`
 
 ```sigma
 var ab := 'A' + 'B';          # "AB" (char + char -> string)

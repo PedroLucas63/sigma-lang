@@ -31,7 +31,11 @@
       "patterns": [
         {
           "name": "keyword.control.conditional.sigma",
-          "match": "\\b(if|else)\\b"
+          "match": "\\b(if|else|switch|case|default|when)\\b"
+        },
+        {
+          "name": "keyword.control.exception.sigma",
+          "match": "\\b(try|catch|rethrow|finally|throw)\\b"
         },
         {
           "name": "keyword.control.loop.sigma",
@@ -39,7 +43,7 @@
         },
         {
           "name": "keyword.declaration.function.sigma",
-          "match": "\\b(fun|act|operator)\\b"
+          "match": "\\b(fn|act|operator)\\b"
         },
         {
           "name": "keyword.declaration.type.sigma",
@@ -47,7 +51,7 @@
         },
         {
           "name": "storage.modifier.visibility.sigma",
-          "match": "\\b(public|protected|private|internal|static|abstract|sealed|virtual|override)\\b"
+          "match": "\\b(pub|prot|priv|pkg|static|abstract|sealed|virtual|override|weak)\\b"
         },
         {
           "name": "keyword.other.module.sigma",
@@ -63,7 +67,7 @@
         },
         {
           "name": "variable.language.this.sigma",
-          "match": "\\b(this|super|value|field)\\b"
+          "match": "\\b(self|super|value|field)\\b"
         },
         {
           "name": "keyword.operator.new.sigma",
@@ -83,7 +87,7 @@
         },
         {
           "name": "support.function.builtin.io.sigma",
-          "match": "\\b(println|print|input|prompt)\\b"
+          "match": "\\b(println|print|input|prompt|readLine|readBlock)\\b"
         },
         {
           "name": "support.function.builtin.test.sigma",
@@ -107,7 +111,7 @@
       "patterns": [
         {
           "name": "storage.type.primitive.sigma",
-          "match": "\\b(int|float|double|decimal|bool|char|string|void)\\b"
+          "match": "\\b(int|float|double|decimal|bool|char|str|object|void)\\b"
         }
       ]
     },
@@ -115,7 +119,7 @@
       "patterns": [
         {
           "name": "constant.language.boolean.sigma",
-          "match": "\\b(true|false)\\b"
+          "match": "\\b(true|false|null|inf|nan)\\b"
         }
       ]
     },
@@ -220,7 +224,15 @@
         },
         {
           "name": "keyword.operator.assignment.compound.sigma",
-          "match": "//=|<<=|>>=|\\+=|\\-=|\\*=|/=|%=|\\^="
+          "match": "\\?\\?=|//=|<<=|>>=|\\+=|\\-=|\\*=|/=|%=|\\^="
+        },
+        {
+          "name": "keyword.operator.null.sigma",
+          "match": "\\?\\?|\\?\\.|\\?"
+        },
+        {
+          "name": "keyword.operator.pipe.sigma",
+          "match": "\\|"
         },
         {
           "name": "storage.type.function.arrow.sigma",

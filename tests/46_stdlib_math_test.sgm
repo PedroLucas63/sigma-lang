@@ -1,0 +1,84 @@
+# Test 46: Biblioteca matemática padrão (stdlib/math.sgm — camelCase + inf/nan) (#12)
+
+from io import println;
+import math;
+from math import PI, SQRT3, INV_PI, PHI, GOLDEN_RATIO, assocLaguerre, sqrt, sin, cos;
+
+fn approx(a: double, b: double, eps: double): bool {
+    return math.abs(a - b) <= eps;
+}
+
+# 1. Palavras-chave inf / nan e predicados IEEE 754
+assert(math.isNan(nan), true, "nan literal");
+assert(math.isInf(inf), true, "inf literal");
+assert(math.isPosInf(inf), true, "isPosInf(inf)");
+assert(math.isNegInf(-inf), true, "isNegInf(-inf)");
+assert(math.isFinite(42.0d), true, "isFinite(42)");
+assert(math.isFinite(inf), false, "isFinite(inf)");
+assert(math.isFinite(nan), false, "isFinite(nan)");
+
+# 2. Constantes fundamentais
+assert(approx(PI, 3.141592653589793d, 1.0e-12d), true, "PI");
+assert(approx(math.TAU, 2.0d * PI, 1.0e-12d), true, "TAU");
+assert(approx(INV_PI, 1.0d / PI, 1.0e-12d), true, "INV_PI");
+assert(approx(SQRT3, sqrt(3.0d), 1.0e-12d), true, "SQRT3 == sqrt(3)");
+assert(approx(math.SQRT2, sqrt(2.0d), 1.0e-12d), true, "SQRT2 == sqrt(2)");
+assert(approx(PHI, (1.0d + math.SQRT5) / 2.0d, 1.0e-12d), true, "PHI == golden ratio");
+assert(approx(GOLDEN_RATIO, PHI, 1.0e-15d), true, "GOLDEN_RATIO alias");
+assert(approx(math.EULER_GAMMA, 0.5772156649015329d, 1.0e-12d), true, "EULER_GAMMA");
+assert(approx(math.CATALAN, 0.9159655941772190d, 1.0e-12d), true, "CATALAN");
+
+# 3. Básicas e arredondamento
+assert(math.absInt(-42), 42, "absInt");
+assert(math.minInt(10, 3), 3, "minInt");
+assert(math.maxInt(10, 3), 10, "maxInt");
+assert(math.clamp(15.0d, 0.0d, 10.0d), 10.0d, "clamp high");
+assert(math.lerp(0.0d, 10.0d, 0.25d), 2.5d, "lerp");
+assert(math.floor(3.9d), 3.0d, "floor pos");
+assert(math.floor(-3.1d), -4.0d, "floor neg");
+assert(math.ceil(3.1d), 4.0d, "ceil pos");
+assert(math.round(3.6d), 4.0d, "round up");
+assert(math.trunc(-3.9d), -3.0d, "trunc neg");
+
+# 4. Raízes, potências, exponenciais e logaritmos
+assert(approx(sqrt(16.0d), 4.0d, 1.0e-12d), true, "sqrt(16)");
+assert(approx(math.cbrt(27.0d), 3.0d, 1.0e-12d), true, "cbrt(27)");
+assert(approx(math.hypot(3.0d, 4.0d), 5.0d, 1.0e-12d), true, "hypot(3,4)");
+assert(approx(math.powInt(2.0d, 10), 1024.0d, 1.0e-12d), true, "powInt(2,10)");
+assert(approx(math.pow(9.0d, 0.5d), 3.0d, 1.0e-11d), true, "pow(9,0.5)");
+assert(approx(math.exp(1.0d), math.E, 1.0e-12d), true, "exp(1) == E");
+assert(approx(math.ln(math.E), 1.0d, 1.0e-12d), true, "ln(E) == 1");
+assert(approx(math.log10(1000.0d), 3.0d, 1.0e-12d), true, "log10(1000)");
+assert(approx(math.log2(64.0d), 6.0d, 1.0e-12d), true, "log2(64)");
+
+# 5. Trigonometria e hiperbólicas
+assert(approx(sin(PI / 2.0d), 1.0d, 1.0e-12d), true, "sin(pi/2)");
+assert(approx(cos(0.0d), 1.0d, 1.0e-12d), true, "cos(0)");
+assert(approx(cos(PI), -1.0d, 1.0e-12d), true, "cos(pi)");
+assert(approx(math.tan(PI / 4.0d), 1.0d, 1.0e-12d), true, "tan(pi/4)");
+assert(approx(math.atan(1.0d), PI / 4.0d, 1.0e-12d), true, "atan(1)");
+assert(approx(math.asin(1.0d), PI / 2.0d, 1.0e-12d), true, "asin(1)");
+assert(approx(math.acos(0.0d), PI / 2.0d, 1.0e-12d), true, "acos(0)");
+assert(approx(math.sinh(0.0d), 0.0d, 1.0e-12d), true, "sinh(0)");
+assert(approx(math.cosh(0.0d), 1.0d, 1.0e-12d), true, "cosh(0)");
+assert(approx(math.tanh(0.0d), 0.0d, 1.0e-12d), true, "tanh(0)");
+assert(approx(math.toDegrees(PI), 180.0d, 1.0e-12d), true, "toDegrees(PI)");
+
+# 6. Combinatória e inteiros
+assert(math.gcd(48, 18), 6, "gcd(48,18)");
+assert(math.lcm(12, 18), 36, "lcm(12,18)");
+assert(math.factorial(6), 720, "factorial(6)");
+assert(math.perm(5, 2), 20, "perm(5,2)");
+assert(math.comb(5, 2), 10, "comb(5,2)");
+assert(math.isPrime(97), true, "isPrime(97)");
+assert(math.isPrime(91), false, "isPrime(91)");
+
+# 7. Polinômios especiais e erf
+assert(approx(math.laguerre(2, 1.0d), -0.5d, 1.0e-12d), true, "L_2(1) == -0.5");
+assert(approx(assocLaguerre(2, 1, 2.0d), -1.0d, 1.0e-12d), true, "L_2^1(2) == -1");
+assert(approx(math.legendre(2, 0.5d), -0.125d, 1.0e-12d), true, "P_2(0.5) == -0.125");
+assert(approx(math.hermite(2, 2.0d), 14.0d, 1.0e-12d), true, "H_2(2) == 14");
+assert(approx(math.chebyshevT(3, 0.5d), -1.0d, 1.0e-12d), true, "T_3(0.5) == -1");
+assert(approx(math.erf(1.0d), 0.8427007929d, 1.0e-6d), true, "erf(1)");
+
+println("stdlib math tests passed!");

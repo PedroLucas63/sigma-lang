@@ -1,0 +1,87 @@
+# Teste de Null Safety: T?, null, ?., ??, ??=, narrowing e safe cast 'as' (Issue #27 — PR 1)
+
+pub class Pessoa {
+    pub nome: str;
+    pub idade: int;
+
+    pub Pessoa(nome: str, idade: int) {
+        self.nome = nome;
+        self.idade = idade;
+    }
+}
+
+# 1. Tipos anuláveis e literal null
+var a: int? = null;
+var b: str? = "Sigma";
+var o: object? = null;
+assert(a == null, true, "int? inicializado com null");
+assert(a != null, false, "a != null deve ser false");
+assert(b != null, true, "str? inicializado com valor");
+assert(o == null, true, "object? aceita null");
+
+# 2. Operador null-coalescing (??) e atribuição (??=)
+assert(a ?? 42, 42, "null ?? 42 retorna 42");
+assert(b ?? "fallback", "Sigma", "valor ?? fallback retorna valor");
+a ??= 10;
+assert(a ?? 0, 10, "??= atribui quando null");
+a ??= 99;
+assert(a ?? 0, 10, "??= não sobrescreve quando já não é null");
+
+# 3. Acesso seguro (?.) e encadeamento com ??
+var p: Pessoa? = null;
+var nome_nulo: str? = p?.nome;
+assert(nome_nulo == null, true, "p?.nome em null retorna null");
+assert(p?.nome ?? "N/A", "N/A", "p?.nome ?? 'N/A' em null");
+
+p = new Pessoa("Ana", 30);
+assert(p?.nome ?? "N/A", "Ana", "p?.nome ?? 'N/A' em instância válida");
+
+# 4. Narrowing (if (x != null) e if (x == null) ... else ...)
+var seen := "";
+if (p != null) {
+    seen = p.nome;
+}
+assert(seen, "Ana", "narrowing em if (p != null)");
+
+var seen2 := "";
+if (p == null) {
+    seen2 = "vazio";
+} else {
+    seen2 = p.nome;
+}
+assert(seen2, "Ana", "narrowing no ramo else de if (p == null)");
+
+# 5. Safe cast (expr as Tipo) retornando Tipo?
+var obj_p: object = new Pessoa("Bia", 25);
+var maybe_p: Pessoa? = obj_p as Pessoa;
+var maybe_i: int? = obj_p as int;
+assert(maybe_p != null, true, "obj_p as Pessoa retorna não-null");
+assert(maybe_p?.nome ?? "erro", "Bia", "acesso seguro após safe cast");
+assert(maybe_i == null, true, "obj_p as int retorna null");
+
+# 6. Validações idiomáticas 'is null' e 'is not null' (Issue #74)
+var q: Pessoa? = null;
+assert(q is null, true, "q is null em null");
+assert(q is not null, false, "q is not null em null");
+q = new Pessoa("Caio", 28);
+assert(q is null, false, "q is null em instância válida");
+assert(q is not null, true, "q is not null em instância válida");
+var q_nome := "";
+if (q is not null) {
+    q_nome = q.nome;
+}
+assert(q_nome, "Caio", "narrowing automático com 'if (q is not null)'");
+var q_else := "";
+if (q is null) {
+    q_else = "vazio";
+} else {
+    q_else = q.nome;
+}
+assert(q_else, "Caio", "narrowing automático no else de 'if (q is null)'");
+assert_error("E0002", "var x: int? = null; var b := x is not 42;", "'is not' exige 'null'");
+
+# 7. Diagnósticos estáticos esperados
+assert_error("E0104", "var x: int = null;", "int não aceita null");
+assert_error("E0104", "var x: object = null;", "object não aceita null sem '?'");
+assert_error("E0157", "class C { pub v: int; } var c: C? = null; var r := c.v;", "acesso direto em C? exige ?. ou narrowing");
+assert_error("E0103", "fn f(x: int): int { return x; } fn f(x: int?): int { return 0; }", "sobrecarga diferindo apenas em T vs T?");

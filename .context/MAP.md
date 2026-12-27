@@ -97,4 +97,27 @@
 - `E0154`: Metadado ausente/incompatível em variante de `enum` ou valor subjacente inválido/duplicado.
 - `E0155`: Sobrecarga ambígua (chamada ambígua, conflito de aridade com valores padrão, ou referência de primeira classe a símbolo sobrecarregado).
 - `E0156`: Assinatura de operador sobrecarregado inválida (`static`/instância incorreto, aridade errada, ausência do tipo declarante, `ref`/`out`, retorno incompatível ou mutação em `record`).
+- `E0157`: Acesso inseguro a membro/operação sobre tipo anulável `T?` sem narrowing ou operador nulo-seguro (`?.`/`??`).
+- `E0158`: Uso inválido do modificador `weak` (permitido apenas em campos anuláveis `T?` de `class`, `interface` ou `object`).
+- `E0159`: Padrão de `switch` incompatível com o tipo do escrutínio (inclui `null` em não-anulável e faixa em não-ordenável).
+- `E0160`: Bindings inconsistentes em padrão multi-pattern `|` no `switch`.
+- `E0161`: Expressão guard `when` no `switch` não avalia para `bool`.
+- `E0162`: `switch` expressão não exaustivo (ausência de braço `default =>`).
+- `E0163`: `throw` de valor que não é `Exception` nem subclasse.
+- `E0164`: Tipo em `catch`/`rethrow` que não é `Exception` nem subclasse.
+- `E0165`: Bloco `try` sem nenhuma cláusula `catch`, `rethrow` ou `finally`.
+- `E0167`: Uso de `rethrow;` fora de um bloco `catch`.
 - `W0001`: Variável declarada e não utilizada (ignorada se prefixada com `_` ou curinga `_`).
+
+## Módulos Adicionados na `v0.5.0`
+- `syntax/parser_switch.ml` — parser de `switch` (statement/expr, `..`, `when`, `|`, `default`).
+- `syntax/parser_try.ml` — parser de `try`/`catch`/`rethrow`/`finally`/`throw`.
+- `sema/sema_object.{mli,ml}` — tipo raiz `object` e validação de `override` (`toString`, `equals`, `hash`).
+- `sema/sema_null.{mli,ml}` — null safety (`T?`, `null`, `?.`, `??`, `??=`, `as`, narrowing, `weak`).
+- `sema/sema_switch.{mli,ml}` — checagem e desugaring de `switch` (statement e expressão via IIFE).
+- `sema/sema_try.{mli,ml}` — injeção de `Exception` em Sigma puro e checagem de `try`/`catch`/`rethrow`/`throw`.
+- `sema/stdlib_{math,complex,types}.ml` — carregadores dos módulos `stdlib/{math,complex,types}.sgm` (100% Sigma, `camelCase`).
+- `ir/lower_try.ml` — lowering de `try`/`catch`/`rethrow`/`finally` para `OP_TRY_ENTER`/`OP_TRY_EXIT`/`OP_THROW`/`OP_GET_EXN`.
+- `codegen/c_rt_mem.ml` — RC intrusivo, string arena com *frame mark/reset*, `weak_rc`/`alive` e `-DSIGMA_DEBUG_MEM`.
+- `codegen/c_rt_exn.ml` — exceções C99 via `setjmp`/`longjmp` (`_sgm_exn_bufs`, `sgm_throw`).
+- `codegen/codegen_c_escape.ml` — análise de escape, liberação por escopo e *move elision* em `return`.

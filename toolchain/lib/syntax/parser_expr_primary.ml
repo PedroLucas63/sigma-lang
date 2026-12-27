@@ -77,6 +77,7 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
   | Token.BOOL b -> bump st; Ok { Ast.desc = Ast.ExprBool b; span = tok.span }
   | Token.CHAR c -> bump st; Ok { Ast.desc = Ast.ExprChar c; span = tok.span }
   | Token.STRING s -> bump st; Ok { Ast.desc = Ast.ExprString s; span = tok.span }
+  | Token.KW_NULL -> bump st; Ok { Ast.desc = Ast.ExprNull; span = tok.span }
   | Token.INTERP_STRING segments ->
     bump st;
     parse_interp_parts hooks segments tok.span
@@ -100,6 +101,9 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
   | Token.KW_NEW ->
     bump st;
     Parser_new.parse_new_expr hooks st tok
+  | Token.KW_SWITCH ->
+    bump st;
+    Parser_switch.parse_switch_expr hooks st tok
   | Token.LPAREN ->
     bump st;
     if (cur st).kind = Token.RPAREN then begin
@@ -179,21 +183,30 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
 
 let parse_is_expr st (lhs : Ast.expr) : (Ast.expr, Diagnostic.t) result =
   bump st;
+  if (cur st).kind = Token.KW_NULL then
+    let nt = cur st in bump st;
+    Ok { Ast.desc = Ast.ExprBinary (Ast.BinEq, lhs, { Ast.desc = Ast.ExprNull; span = nt.span }); span = Span.merge lhs.span nt.span }
+  else if (cur st).kind = Token.KW_NOT then begin
+    bump st;
+    let nt = cur st in
+    if nt.kind = Token.KW_NULL then (bump st; Ok { Ast.desc = Ast.ExprBinary (Ast.BinNe, lhs, { Ast.desc = Ast.ExprNull; span = nt.span }); span = Span.merge lhs.span nt.span })
+    else err_at nt "expected 'null' after 'is not'"
+  end else
   match Parser_types.parse_type_expr st with
   | Error e -> Error e
   | Ok is_type ->
     let end_sp = ref (Ast.type_expr_span is_type) in
     let bind_res =
-      if (cur st).kind = Token.KW_VAR then begin
-        bump st;
+      match (cur st).kind with
+      | Token.KW_VAR ->
+        err_at (cur st) ~hint:"write 'x is Type name' without 'var'"
+          "unexpected 'var' in 'is' pattern; omit 'var' when binding a variable"
+      | Token.IDENT vname ->
         let vt = cur st in
-        match vt.kind with
-        | Token.IDENT vname ->
-          bump st;
-          end_sp := vt.span;
-          Ok (Some (vname, vt.span))
-        | _ -> err_at vt (Printf.sprintf "expected variable name after 'var' in 'is' pattern, found %s" (Token.kind_to_string vt.kind))
-      end else Ok None
+        bump st;
+        end_sp := vt.span;
+        Ok (Some (vname, vt.span))
+      | _ -> Ok None
     in
     match bind_res with
     | Error e -> Error e

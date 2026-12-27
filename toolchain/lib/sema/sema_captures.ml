@@ -61,6 +61,12 @@ let rec collect_used_expr (used : (string, unit) Hashtbl.t) (e : Typed_ast.expr)
       parts
   | Typed_ast.TExprIntrinsic (_, args) ->
     List.iter (fun (a : Typed_ast.typed_call_arg) -> collect_used_expr used a.tca_expr) args
+  | Typed_ast.TExprObjCall { toc_recv; toc_arg; _ } ->
+    collect_used_expr used toc_recv;
+    Option.iter (collect_used_expr used) toc_arg
+  | Typed_ast.TExprCoalesce (l, r) -> collect_used_expr used l; collect_used_expr used r
+  | Typed_ast.TExprNullField { tnf_recv; _ } -> collect_used_expr used tnf_recv
+  | Typed_ast.TExprAs { tas_expr; _ } -> collect_used_expr used tas_expr
   | Typed_ast.TExprInt _ | Typed_ast.TExprFloat _ | Typed_ast.TExprDouble _
   | Typed_ast.TExprDecimal _ | Typed_ast.TExprBool _ | Typed_ast.TExprChar _
   | Typed_ast.TExprString _ | Typed_ast.TExprNull -> ()
@@ -135,7 +141,14 @@ let rec collect_used_stmt
         | Typed_ast.TTargetLVal ((Typed_ast.TLValField (o, _, _) | Typed_ast.TLValIfaceProp (o, _, _)), _) ->
           collect_used_expr used o)
       tma_targets
-  | Typed_ast.TStmtBreak _ | Typed_ast.TStmtContinue _ | Typed_ast.TStmtExtern _ -> ()
+  | Typed_ast.TStmtBreak _ | Typed_ast.TStmtContinue _ | Typed_ast.TStmtExtern _ | Typed_ast.TStmtRethrow -> ()
+  | Typed_ast.TStmtThrow e -> collect_used_expr used e
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    List.iter (collect_used_stmt declared used) ttry_body;
+    List.iter (fun (h : Typed_ast.typed_exn_handler) ->
+      Option.iter (fun (bn, _) -> Hashtbl.replace declared bn ()) h.teh_bind;
+      List.iter (collect_used_stmt declared used) h.teh_body) ttry_handlers;
+    Option.iter (List.iter (collect_used_stmt declared used)) ttry_finally
 
 let compute_captures
     (env : env)

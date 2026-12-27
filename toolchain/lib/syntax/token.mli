@@ -7,6 +7,15 @@ type kind =
   | KW_CONST
   | KW_IF
   | KW_ELSE
+  | KW_SWITCH
+  | KW_CASE
+  | KW_DEFAULT
+  | KW_WHEN
+  | KW_TRY
+  | KW_CATCH
+  | KW_RETHROW
+  | KW_FINALLY
+  | KW_THROW
   | KW_WHILE
   | KW_FOR
   | KW_FOREACH
@@ -48,6 +57,7 @@ type kind =
   | KW_OR
   | KW_XOR
   | KW_NOT
+  | KW_NULL
   | IDENT of string
   | INT of int64
   | FLOAT of float
@@ -100,6 +110,9 @@ type kind =
   | DOT_DOT
   | ELLIPSIS
   | QUESTION
+  | QUESTION_DOT
+  | QUESTION_QUESTION
+  | QUESTION_QUESTION_EQ
   | PIPE
   | COMMA
   | SEMI

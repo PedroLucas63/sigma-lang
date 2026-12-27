@@ -23,6 +23,29 @@ and lambda_expr = {
   lam_body : stmt list;
 }
 
+and switch_pattern =
+  | PatNull of Span.t
+  | PatBind of string * Span.t
+  | PatRange of expr * expr * Span.t
+  | PatType of { pat_ty : type_expr; pat_bind : (string * Span.t) option; pat_span : Span.t }
+  | PatValue of expr
+
+and switch_arm = {
+  sa_is_default : bool;
+  sa_patterns : switch_pattern list;
+  sa_guard : expr option;
+  sa_body : stmt list;
+  sa_span : Span.t;
+}
+
+and switch_earm = {
+  sea_is_default : bool;
+  sea_patterns : switch_pattern list;
+  sea_guard : expr option;
+  sea_expr : expr;
+  sea_span : Span.t;
+}
+
 and expr_desc =
   | ExprInt of int64
   | ExprFloat of float
@@ -31,6 +54,7 @@ and expr_desc =
   | ExprBool of bool
   | ExprChar of string
   | ExprString of string
+  | ExprNull
   | ExprInterp of interp_part list
   | ExprIdent of string
   | ExprThis
@@ -50,6 +74,13 @@ and expr_desc =
   | ExprBinary of binop * expr * expr
   | ExprChainCmp of expr * binop * expr * binop * expr
   | ExprTernary of expr * expr * expr
+  | ExprSwitch of { sw_expr : expr; sw_earms : switch_earm list }
+  | ExprCoalesce of expr * expr
+  | ExprNullField of expr * string
+  | ExprAs of {
+      as_expr : expr;
+      as_type : type_expr;
+    }
   | ExprAssign of lvalue * assign_op * expr
   | ExprIncDec of incdec_op * lvalue
 
@@ -112,6 +143,8 @@ and extern_item = {
   ext_symbol : string option;
   ext_span : Span.t;
 }
+and exn_handler_kind = HandlerCatch | HandlerRethrow
+and exn_handler = { eh_kind : exn_handler_kind; eh_bind : (string * Span.t) option; eh_types : type_expr list; eh_body : stmt list; eh_span : Span.t }
 and stmt_desc =
   | StmtVarDecl of var_decl
   | StmtDestruct of destruct_decl
@@ -121,6 +154,10 @@ and stmt_desc =
       then_branch : stmt;
       else_branch : stmt option;
     }
+  | StmtSwitch of { sw_expr : expr; sw_arms : switch_arm list }
+  | StmtTry of { try_body : stmt list; try_handlers : exn_handler list; try_finally : stmt list option }
+  | StmtThrow of expr
+  | StmtRethrow
   | StmtWhile of {
       label : (string * Span.t) option;
       cond : expr;
@@ -186,6 +223,7 @@ and accessor_body = AccAuto | AccExpr of expr | AccBlock of stmt list
 and accessor_spec = { acc_kind : accessor_kind; acc_vis : visibility option; acc_body : accessor_body; acc_span : Span.t }
 and field_decl = {
   field_vis : visibility option;
+  field_is_weak : bool;
   field_is_positional : bool;
   field_name : string;
   field_span : Span.t;

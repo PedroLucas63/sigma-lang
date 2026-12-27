@@ -258,16 +258,16 @@ let check_general_ctor_bodies hooks (env : env) (next_loop_id : int ref) ~(info 
          current_fun := saved_fun; fn_outer := saved_outer; current_type_ctx := saved_type; in_ctor := saved_ctor;
          errs := e :: !errs
        | Ok (pre_stmts, this_init) ->
-         Hashtbl.remove outer "this";
-         Hashtbl.replace body_env "this"
+         Hashtbl.remove outer "self";
+         Hashtbl.replace body_env "self"
            { ty = self_ty; decl_span = cd.cd_span; is_const = true;
              const_kind = NotConst; is_ref_param = false; const_int = None };
          let this_decl =
            { Typed_ast.desc = Typed_ast.TStmtVarDecl
-                 { name = "this"; name_span = cd.cd_span; is_const = false; ty = self_ty;
+                 { name = "self"; name_span = cd.cd_span; is_const = false; ty = self_ty;
                    init = this_init; was_default_initialized = false }; span = cd.cd_span }
          in
-         let body_scope = ref ("this" :: List.map (fun p -> p.ucp_name) uc.uc_params) in
+         let body_scope = ref ("self" :: List.map (fun p -> p.ucp_name) uc.uc_params) in
          let berrs = ref [] and tstmts = ref [] in
          List.iter (fun s -> match hooks.check_stmt body_env body_scope [] next_loop_id s with
             | Ok ts -> tstmts := ts :: !tstmts | Error es -> berrs := List.rev_append es !berrs) cd.cd_body;
@@ -277,7 +277,7 @@ let check_general_ctor_bodies hooks (env : env) (next_loop_id : int ref) ~(info 
          | [] ->
            let ret_this =
              { Typed_ast.desc = Typed_ast.TStmtReturn
-                   (Some { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = self_ty; span = cd.cd_span }); span = cd.cd_span }
+                   (Some { Typed_ast.desc = Typed_ast.TExprIdent "self"; ty = self_ty; span = cd.cd_span }); span = cd.cd_span }
            in
            let tparams = List.map (fun p -> { Typed_ast.tp_name = p.ucp_name; tp_ty = p.ucp_ty; tp_mode = Ty.ParamVal }) uc.uc_params in
            funs := { Typed_ast.tf_name = uc.uc_mangled; tf_name_span = cd.cd_name_span; tf_params = tparams;

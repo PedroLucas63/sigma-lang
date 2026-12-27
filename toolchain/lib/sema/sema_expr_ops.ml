@@ -33,8 +33,11 @@ let check_binary_expr hooks (env : env) (e_span : Span.t) op lhs rhs : (Typed_as
                span = e_span;
              }
        in
-       match op, tlhs.ty, trhs.ty with
-       | Ast.BinMul, Ty.Array (elem_ty, n), Ty.Int -> check_array_repeat elem_ty n trhs
+       (match op, tlhs.ty, trhs.ty with
+        | (Ast.BinEq | Ast.BinNe), (Ty.Nullable _ | Ty.Null), (Ty.Nullable _ | Ty.Null) -> Ok { Typed_ast.desc = Typed_ast.TExprBinary (op, tlhs, trhs); ty = Ty.Bool; span = e_span }
+        | (Ast.BinEq | Ast.BinNe), Ty.Nullable inner, other when Ty.is_compatible ~expected:inner ~actual:other -> Ok { Typed_ast.desc = Typed_ast.TExprBinary (op, tlhs, trhs); ty = Ty.Bool; span = e_span }
+        | (Ast.BinEq | Ast.BinNe), other, Ty.Nullable inner when Ty.is_compatible ~expected:inner ~actual:other -> Ok { Typed_ast.desc = Typed_ast.TExprBinary (op, tlhs, trhs); ty = Ty.Bool; span = e_span }
+        | Ast.BinMul, Ty.Array (elem_ty, n), Ty.Int -> check_array_repeat elem_ty n trhs
        | Ast.BinMul, Ty.Int, Ty.Array (elem_ty, n) -> check_array_repeat elem_ty n tlhs
        | _ ->
          (match Sema_operator.resolve_binary_op ~span:e_span op tlhs trhs with
@@ -62,7 +65,7 @@ let check_binary_expr hooks (env : env) (e_span : Span.t) op lhs rhs : (Typed_as
                 (Diagnostic.error ~code:"E0105" ~span:e_span
                    (Printf.sprintf "division or modulo by zero in '%s' operation" (Ast.binop_to_string op)))
             else
-              Ok { Typed_ast.desc = Typed_ast.TExprBinary (op, tlhs, trhs); ty = res_ty; span = e_span })))
+              Ok { Typed_ast.desc = Typed_ast.TExprBinary (op, tlhs, trhs); ty = res_ty; span = e_span }))))
 
 let check_chain_cmp hooks (env : env) (e_span : Span.t) e1 op1 e2 op2 e3
     : (Typed_ast.expr, Diagnostic.t) result =
@@ -94,24 +97,20 @@ let unify_ternary_types (tty : Ty.t) (fty : Ty.t) : Ty.t option =
   else
     match tty, fty with
     | (Ty.Decimal, Ty.Int) | (Ty.Int, Ty.Decimal) -> Some Ty.Decimal
+    | (Ty.Decimal, (Ty.Float | Ty.Double)) | ((Ty.Float | Ty.Double), Ty.Decimal) -> None
     | (Ty.Int | Ty.Float | Ty.Double), (Ty.Int | Ty.Float | Ty.Double) ->
       if tty = Ty.Double || fty = Ty.Double then Some Ty.Double
       else if tty = Ty.Float || fty = Ty.Float then Some Ty.Float
       else Some Ty.Int
-    | _ -> None
+    | Ty.Void, _ | _, Ty.Void -> None
+    | _ -> Some Ty.Object
 
 let check_ternary_expr hooks (env : env) (e_span : Span.t) cond then_e else_e
     : (Typed_ast.expr, Diagnostic.t) result =
   match hooks.check_expr env cond with
   | Error err -> Error err
   | Ok tcond ->
-    if tcond.ty <> Ty.Bool then
-      Error
-        (Diagnostic.error
-           ~hint:"ternary condition must evaluate to 'bool'"
-           ~code:"E0104" ~span:tcond.span
-           (Printf.sprintf "ternary condition must have type 'bool', found '%s'"
-              (Ty.to_string tcond.ty)))
+    if tcond.ty <> Ty.Bool then Error (Diagnostic.error ~hint:"ternary condition must evaluate to 'bool'" ~code:"E0104" ~span:tcond.span (Printf.sprintf "ternary condition must have type 'bool', found '%s'" (Ty.to_string tcond.ty)))
     else
       match hooks.check_expr env then_e with
       | Error err -> Error err
@@ -159,12 +158,14 @@ let check_assign_expr hooks (env : env) (e_span : Span.t) lval op rhs
     (match hooks.check_expr env rhs with
      | Error err -> Error err
      | Ok trhs ->
-       (match binop_of_assign_op op with
+       (match op with
+        | Ast.AssignCoalesce -> (match lval_ty with Ty.Nullable inner when Ty.is_compatible ~expected:inner ~actual:trhs.ty || trhs.ty = Ty.Null || Ty.is_compatible ~expected:lval_ty ~actual:trhs.ty -> Ok { Typed_ast.desc = Typed_ast.TExprAssign (tlval, op, trhs); ty = lval_ty; span = e_span } | Ty.Nullable _ -> Error (Diagnostic.error ~code:"E0104" ~span:e_span (Printf.sprintf "cannot '??=' assign '%s' to '%s'" (Ty.to_string trhs.ty) (Ty.to_string lval_ty))) | _ -> Error (Diagnostic.error ~code:"E0157" ~span:e_span (Printf.sprintf "operator '??=' requires a nullable target (T?), found '%s'" (Ty.to_string lval_ty))))
+        | _ -> match binop_of_assign_op op with
         | None ->
           (match Sema_operator.resolve_assign_user ~span:e_span tlval lval_ty op trhs with
            | Some res -> res
            | None ->
-          if Ty.equal lval_ty trhs.ty then begin
+          if Ty.is_compatible ~expected:lval_ty ~actual:trhs.ty then begin
             (match tlval with
              | Typed_ast.TLValIdent target_name -> copy_var_call_meta env ~from_expr:rhs ~to_name:target_name
              | _ -> ());
@@ -283,7 +284,7 @@ let check_incdec_expr hooks (env : env) (e_span : Span.t) inc_op lval
                     ty = lval_ty; span = e_span })
              | None -> { Typed_ast.desc = Typed_ast.TExprIncDec (inc_op, tlval); ty = lval_ty; span = e_span })
           | _ -> { Typed_ast.desc = Typed_ast.TExprIncDec (inc_op, tlval); ty = lval_ty; span = e_span })
-     | Ty.Bool | Ty.String | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void ->
+     | Ty.Bool | Ty.String | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Nullable _ | Ty.Null | Ty.Void ->
        Error
          (Diagnostic.error
             ~hint:"'++' and '--' are supported on numeric types ('int', 'float', 'double', 'decimal') and 'char'"

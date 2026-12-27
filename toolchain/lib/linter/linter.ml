@@ -12,6 +12,12 @@ let current_decl_order : var_usage list ref ref = ref (ref [])
 
 let rec mark_expr_usage tbl (e : Typed_ast.expr) =
   match e.desc with
+  | Typed_ast.TExprObjCall { toc_recv; toc_arg; _ } ->
+    mark_expr_usage tbl toc_recv;
+    Option.iter (mark_expr_usage tbl) toc_arg
+  | Typed_ast.TExprCoalesce (l, r) -> mark_expr_usage tbl l; mark_expr_usage tbl r
+  | Typed_ast.TExprNullField { tnf_recv; _ } -> mark_expr_usage tbl tnf_recv
+  | Typed_ast.TExprAs { tas_expr; _ } -> mark_expr_usage tbl tas_expr
   | Typed_ast.TExprInt _
   | Typed_ast.TExprFloat _
   | Typed_ast.TExprDouble _
@@ -138,6 +144,12 @@ and lint_stmt tbl decl_order (s : Typed_ast.stmt) =
     mark_expr_usage tbl cond;
     lint_stmt tbl decl_order then_branch;
     Option.iter (lint_stmt tbl decl_order) else_branch
+  | Typed_ast.TStmtThrow e -> mark_expr_usage tbl e
+  | Typed_ast.TStmtRethrow -> ()
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    List.iter (lint_stmt tbl decl_order) ttry_body;
+    List.iter (fun (h : Typed_ast.typed_exn_handler) -> List.iter (lint_stmt tbl decl_order) h.teh_body) ttry_handlers;
+    Option.iter (List.iter (lint_stmt tbl decl_order)) ttry_finally
   | Typed_ast.TStmtWhile { cond; body; _ } ->
     mark_expr_usage tbl cond;
     lint_stmt tbl decl_order body

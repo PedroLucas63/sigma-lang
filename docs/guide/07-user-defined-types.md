@@ -18,7 +18,7 @@ A Sigma oferece três construções de tipos definidos pelo usuário, cada uma c
 
 ```sigma
 class Conta {
-    titular: string;
+    titular: str;
     saldo: decimal = 0.0m;
 }
 

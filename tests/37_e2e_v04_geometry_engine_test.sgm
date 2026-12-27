@@ -2,132 +2,132 @@
 # Integra: struct + operator overloading, abstract/sealed/virtual/override/super,
 # interfaces, smart cast (is), nested types, enums, overloading e default params.
 
-public enum Color(hex: string) {
+pub enum Color(hex: str) {
     RED("#FF0000"),
     GREEN("#00FF00"),
     BLUE("#0000FF")
 }
 
-public struct Vec2 {
-    public x: double;
-    public y: double;
+pub struct Vec2 {
+    pub x: double;
+    pub y: double;
 
-    public Vec2(x: double = 0.0d, y: double = 0.0d) {
-        this.x = x;
-        this.y = y;
+    pub Vec2(x: double = 0.0d, y: double = 0.0d) {
+        self.x = x;
+        self.y = y;
     }
 
-    public static operator +(a: Vec2, b: Vec2): Vec2 {
+    pub static operator +(a: Vec2, b: Vec2): Vec2 {
         return new Vec2(a.x + b.x, a.y + b.y);
     }
 
-    public static operator -(a: Vec2, b: Vec2): Vec2 {
+    pub static operator -(a: Vec2, b: Vec2): Vec2 {
         return new Vec2(a.x - b.x, a.y - b.y);
     }
 
-    public static operator *(v: Vec2, s: double): Vec2 {
+    pub static operator *(v: Vec2, s: double): Vec2 {
         return new Vec2(v.x * s, v.y * s);
     }
 
-    public static operator ==(a: Vec2, b: Vec2): bool {
+    pub static operator ==(a: Vec2, b: Vec2): bool {
         return a.x == b.x and a.y == b.y;
     }
 
-    public operator [](i: int): double {
+    pub operator [](i: int): double {
         if (i == 0) {
-            return this.x;
+            return self.x;
         }
-        return this.y;
+        return self.y;
     }
 
-    public operator []=(i: int, v: double) {
+    pub operator []=(i: int, v: double) {
         if (i == 0) {
-            this.x = v;
+            self.x = v;
         } else {
-            this.y = v;
+            self.y = v;
         }
     }
 }
 
-public interface Measurable {
-    fun area(): double;
+pub interface Measurable {
+    fn area(): double;
 }
 
-public interface Movable {
+pub interface Movable {
     act translate(delta: Vec2);
 }
 
-public abstract class Shape : Measurable, Movable {
-    public origin: Vec2;
-    public color: Color;
+pub abstract class Shape : Measurable, Movable {
+    pub origin: Vec2;
+    pub color: Color;
 
-    public Shape(origin: Vec2, color: Color = Color.RED) {
-        this.origin = origin;
-        this.color = color;
+    pub Shape(origin: Vec2, color: Color = Color.RED) {
+        self.origin = origin;
+        self.color = color;
     }
 
-    public abstract fun area(): double;
+    pub abstract fn area(): double;
 
-    public virtual fun describe(): string {
-        return "Shape(" + this.color.name() + ")";
+    pub virtual fn describe(): str {
+        return "Shape(" + self.color.name() + ")";
     }
 
-    public act translate(delta: Vec2) {
-        this.origin += delta;
+    pub act translate(delta: Vec2) {
+        self.origin += delta;
     }
 }
 
-public class Circle : Shape {
-    public radius: double;
+pub class Circle : Shape {
+    pub radius: double;
 
-    public Circle(origin: Vec2, radius: double, color: Color = Color.BLUE) : super(origin, color) {
-        this.radius = radius;
+    pub Circle(origin: Vec2, radius: double, color: Color = Color.BLUE) : super(origin, color) {
+        self.radius = radius;
     }
 
-    public override fun area(): double {
-        return 3.0d * this.radius * this.radius;
+    pub override fn area(): double {
+        return 3.0d * self.radius * self.radius;
     }
 
-    public override fun describe(): string {
+    pub override fn describe(): str {
         return super.describe() + "::Circle";
     }
 }
 
-public class Rect : Shape {
-    public w: double;
-    public h: double;
+pub class Rect : Shape {
+    pub w: double;
+    pub h: double;
 
-    public Rect(origin: Vec2, w: double, h: double, color: Color = Color.GREEN) : super(origin, color) {
-        this.w = w;
-        this.h = h;
+    pub Rect(origin: Vec2, w: double, h: double, color: Color = Color.GREEN) : super(origin, color) {
+        self.w = w;
+        self.h = h;
     }
 
-    public override fun area(): double {
-        return this.w * this.h;
+    pub override fn area(): double {
+        return self.w * self.h;
     }
 
-    public fun scale(factor: double) : double {
-        this.w = this.w * factor;
-        this.h = this.h * factor;
-        return this.area();
+    pub fn scale(factor: double) : double {
+        self.w = self.w * factor;
+        self.h = self.h * factor;
+        return self.area();
     }
 
-    public fun scale(fx: double, fy: double) : double {
-        this.w = this.w * fx;
-        this.h = this.h * fy;
-        return this.area();
-    }
-}
-
-public sealed class Square : Rect {
-    public Square(origin: Vec2, side: double) : super(origin, side, side, Color.RED) {}
-
-    public sealed override fun describe(): string {
-        return "Square(" + this.color.hex() + ")";
+    pub fn scale(fx: double, fy: double) : double {
+        self.w = self.w * fx;
+        self.h = self.h * fy;
+        return self.area();
     }
 }
 
-fun area_of<T>(x: T): double where T is Measurable {
+pub sealed class Square : Rect {
+    pub Square(origin: Vec2, side: double) : super(origin, side, side, Color.RED) {}
+
+    pub sealed override fn describe(): str {
+        return "Square(" + self.color.hex() + ")";
+    }
+}
+
+fn area_of<T>(x: T): double where T is Measurable {
     return x.area();
 }
 
@@ -158,7 +158,7 @@ assert(r.scale(0.5d, 0.25d), 6.0d);
 # Smart cast com is
 var s: Shape = c;
 var rad := 0.0d;
-if (s is Circle var ci) {
+if (s is Circle ci) {
     rad = ci.radius;
 }
 assert(rad, 2.0d);

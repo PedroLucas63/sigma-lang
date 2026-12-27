@@ -9,7 +9,7 @@ let kind_kw = function
   | Ast.KindInterface -> "interface"
   | Ast.KindEnum -> "enum"
 
-let parse_field_spec hooks st ~vis_opt ~stop_kind ~require_semi ~ctx_name : (Ast.field_decl, Diagnostic.t) result =
+let parse_field_spec ?(field_is_weak = false) hooks st ~vis_opt ~stop_kind ~require_semi ~ctx_name : (Ast.field_decl, Diagnostic.t) result =
   let vis_opt = match vis_opt with Some v -> Some v | None -> Parser_accessors.parse_opt_visibility st in
   let name_tok = cur st in
   let start_sp = match vis_opt with Some (_, sp) -> sp | None -> name_tok.span in
@@ -59,13 +59,13 @@ let parse_field_spec hooks st ~vis_opt ~stop_kind ~require_semi ~ctx_name : (Ast
                       Span.merge start_sp semi_tok.span
                     else Span.merge start_sp end_sp
                   in
-                  Ok { Ast.field_vis; field_is_positional; field_name; field_span = full_span;
+                  Ok { Ast.field_vis; field_is_weak; field_is_positional; field_name; field_span = full_span;
                        field_type; field_accessors; field_default }
                 | _ ->
                   (match expect_semi st start_sp with
                    | Error e -> Error e
                    | Ok full_span ->
-                     Ok { Ast.field_vis; field_is_positional; field_name; field_span = full_span;
+                     Ok { Ast.field_vis; field_is_weak; field_is_positional; field_name; field_span = full_span;
                           field_type; field_accessors; field_default })
               end else
                 let end_sp =
@@ -74,7 +74,7 @@ let parse_field_spec hooks st ~vis_opt ~stop_kind ~require_semi ~ctx_name : (Ast
                   | None -> Ast.type_expr_span field_type
                 in
                 if (cur st).kind = stop_kind || (cur st).kind = Token.COMMA then
-                  Ok { Ast.field_vis; field_is_positional; field_name;
+                  Ok { Ast.field_vis; field_is_weak; field_is_positional; field_name;
                        field_span = Span.merge start_sp end_sp;
                        field_type; field_accessors; field_default }
                 else
@@ -159,12 +159,12 @@ let rec parse_member hooks st ~ctx_name
      | Ok c -> Ok (`Ctor c))
   | _ ->
     if is_static || md_mod <> Ast.MModNone then
-      err_at kw_tok ~hint:"modifiers can only precede 'fun', 'act', or a nested 'class'"
+      err_at kw_tok ~hint:"modifiers can only precede 'fn', 'act', or a nested 'class'"
         (Printf.sprintf "unexpected %s after member modifier" (Token.kind_to_string kw_tok.kind))
     else
-      (match parse_field_spec hooks st ~vis_opt ~stop_kind:Token.RBRACE ~require_semi:true ~ctx_name with
-       | Error e -> Error e
-       | Ok f -> Ok (`Field f))
+      let field_is_weak = match (cur st).kind, (peek_next st).kind with Token.IDENT "weak", Token.IDENT _ -> bump st; true | _ -> false in
+      (match parse_field_spec ~field_is_weak hooks st ~vis_opt ~stop_kind:Token.RBRACE ~require_semi:true ~ctx_name with
+       | Error e -> Error e | Ok f -> Ok (`Field f))
 
 and parse_class_or_struct hooks st ~td_vis ~td_mod ~start_span ~kind ~td_type_params name name_tok : (Ast.stmt, Diagnostic.t) result =
   let kw = kind_kw kind in

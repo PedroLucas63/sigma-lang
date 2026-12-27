@@ -16,7 +16,7 @@ t = (25, 75);
 assert(t, (25, 75), "Sobrescrita completa da variável tupla mutável");
 assert(t[0] + t[1], 100, "Soma dos elementos da tupla");
 
-var t_nested : ((int, string), bool);
+var t_nested : ((int, str), bool);
 assert(t_nested, ((0, ""), false), "Zero-init de tupla aninhada");
 
 # 3. Desempacotamento (Destructuring) de Tuplas e Arrays com curinga '_'
@@ -26,7 +26,7 @@ assert(b, 200, "Segundo elemento desempacotado da tupla");
 a += 50;
 assert(a, 150, "Variável desempacotada com 'var' é mutável");
 
-const (cx, _, cz) : (int, double, string) = (7, 3.14d, "sigma");
+const (cx, _, cz) : (int, double, str) = (7, 3.14d, "sigma");
 assert(cx, 7, "Constante desempacotada cx");
 assert(cz, "sigma", "Constante desempacotada cz");
 

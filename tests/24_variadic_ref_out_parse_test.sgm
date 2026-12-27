@@ -13,7 +13,7 @@ act encaminhar_dobrar<Ts...>(ref vars: Ts...) {
 
 var a: int = 5;
 var b: double = 1.5d;
-var c: string = "oi";
+var c: str = "oi";
 dobrar_todos(ref a, ref b, ref c);
 assert(a, 10, "variadico ref int dobrado");
 assert(b, 3.0d, "variadico ref double dobrado");
@@ -24,14 +24,14 @@ assert(a, 20, "repasse variadico ref int");
 assert(b, 6.0d, "repasse variadico ref double");
 
 # 2. Variádicos com out Ts... (inferência via out var: T e tipos explícitos <...>)
-act parse_todos<Ts...>(raws: string[], out vars: Ts...) {
+act parse_todos<Ts...>(raws: str[], out vars: Ts...) {
     # Exemplo simples de atribuição via foreach em out Ts...
     foreach (var v in vars) {
         v = __PARSE_INT(raws[0]);
     }
 }
 
-var nums: string[1] = ["42"];
+var nums: str[1] = ["42"];
 parse_todos(nums, out var o1: int, out var o2: int);
 assert(o1, 42, "out var inferido #1");
 assert(o2, 42, "out var inferido #2");

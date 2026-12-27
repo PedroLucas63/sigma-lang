@@ -5,6 +5,15 @@ type kind =
   | KW_CONST
   | KW_IF
   | KW_ELSE
+  | KW_SWITCH
+  | KW_CASE
+  | KW_DEFAULT
+  | KW_WHEN
+  | KW_TRY
+  | KW_CATCH
+  | KW_RETHROW
+  | KW_FINALLY
+  | KW_THROW
   | KW_WHILE
   | KW_FOR
   | KW_FOREACH
@@ -46,6 +55,7 @@ type kind =
   | KW_OR
   | KW_XOR
   | KW_NOT
+  | KW_NULL
   | IDENT of string
   | INT of int64
   | FLOAT of float
@@ -98,6 +108,9 @@ type kind =
   | DOT_DOT
   | ELLIPSIS
   | QUESTION
+  | QUESTION_DOT
+  | QUESTION_QUESTION
+  | QUESTION_QUESTION_EQ
   | PIPE
   | COMMA
   | SEMI
@@ -117,13 +130,22 @@ let kind_to_string = function
   | KW_CONST -> "'const'"
   | KW_IF -> "'if'"
   | KW_ELSE -> "'else'"
+  | KW_SWITCH -> "'switch'"
+  | KW_CASE -> "'case'"
+  | KW_DEFAULT -> "'default'"
+  | KW_WHEN -> "'when'"
+  | KW_TRY -> "'try'"
+  | KW_CATCH -> "'catch'"
+  | KW_RETHROW -> "'rethrow'"
+  | KW_FINALLY -> "'finally'"
+  | KW_THROW -> "'throw'"
   | KW_WHILE -> "'while'"
   | KW_FOR -> "'for'"
   | KW_FOREACH -> "'foreach'"
   | KW_IN -> "'in'"
   | KW_BREAK -> "'break'"
   | KW_CONTINUE -> "'continue'"
-  | KW_FUN -> "'fun'"
+  | KW_FUN -> "'fn'"
   | KW_ACT -> "'act'"
   | KW_RETURN -> "'return'"
   | KW_REF -> "'ref'"
@@ -134,17 +156,17 @@ let kind_to_string = function
   | KW_INTERFACE
   | KW_ENUM -> "'interface'"
   | KW_NEW -> "'new'"
-  | KW_PUBLIC -> "'public'"
-  | KW_PROTECTED -> "'protected'"
-  | KW_PRIVATE -> "'private'"
-  | KW_INTERNAL -> "'internal'"
+  | KW_PUBLIC -> "'pub'"
+  | KW_PROTECTED -> "'prot'"
+  | KW_PRIVATE -> "'priv'"
+  | KW_INTERNAL -> "'pkg'"
   | KW_STATIC -> "'static'"
   | KW_ABSTRACT -> "'abstract'"
   | KW_SEALED -> "'sealed'"
   | KW_VIRTUAL -> "'virtual'"
   | KW_OVERRIDE -> "'override'"
   | KW_OPERATOR -> "'operator'"
-  | KW_THIS -> "'this'"
+  | KW_THIS -> "'self'"
   | KW_SUPER -> "'super'"
   | KW_IS -> "'is'"
   | KW_EXTENDS -> "'extends'"
@@ -158,6 +180,7 @@ let kind_to_string = function
   | KW_OR -> "'or'"
   | KW_XOR -> "'xor'"
   | KW_NOT -> "'not'"
+  | KW_NULL -> "'null'"
   | IDENT s -> Printf.sprintf "identifier '%s'" s
   | INT n -> Printf.sprintf "integer '%Ld'" n
   | FLOAT f -> Printf.sprintf "float '%.6g'" f
@@ -210,6 +233,9 @@ let kind_to_string = function
   | DOT_DOT -> "'..'"
   | ELLIPSIS -> "'...'"
   | QUESTION -> "'?'"
+  | QUESTION_DOT -> "'?.'"
+  | QUESTION_QUESTION -> "'??'"
+  | QUESTION_QUESTION_EQ -> "'??='"
   | PIPE -> "'|'"
   | COMMA -> "','"
   | SEMI -> "';'"

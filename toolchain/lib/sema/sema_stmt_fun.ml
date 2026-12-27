@@ -11,7 +11,7 @@ let check_return_stmt hooks (env : env) (s_span : Span.t) (eo : Ast.expr option)
   match !current_fun with
   | RetNone ->
     ret_err "'return' used outside of a function"
-      "'return' can only appear inside the body of a 'fun' or 'act'" s_span
+      "'return' can only appear inside the body of a 'fn' or 'act'" s_span
   | RetExplicit ret_ty ->
     (match eo with
      | None ->
@@ -19,7 +19,7 @@ let check_return_stmt hooks (env : env) (s_span : Span.t) (eo : Ast.expr option)
          (match !current_type_ctx with
           | Some (tname, kind, false) ->
             let this_e =
-              { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (kind, tname); span = s_span }
+              { Typed_ast.desc = Typed_ast.TExprIdent "self"; ty = Ty.User (kind, tname); span = s_span }
             in
             Ok { Typed_ast.desc = Typed_ast.TStmtReturn (Some this_e); span = s_span }
           | _ -> Ok { Typed_ast.desc = Typed_ast.TStmtReturn None; span = s_span })
@@ -30,12 +30,16 @@ let check_return_stmt hooks (env : env) (s_span : Span.t) (eo : Ast.expr option)
            "provide a value, e.g. 'return <expr>;'" s_span
      | Some e ->
        if ret_ty = Ty.Void then
-         ret_err "an 'act' cannot return a value" "use 'return;' or declare a 'fun' with a return type" e.span
+         ret_err "an 'act' cannot return a value" "use 'return;' or declare a 'fn' with a return type" e.span
        else
          (match hooks.check_expr env e with
           | Error err -> Error [ err ]
           | Ok te ->
-            if Ty.equal te.ty ret_ty then
+            let compat =
+              Ty.equal te.ty ret_ty
+              || (match ret_ty with Ty.Nullable inner -> Ty.equal te.ty inner || te.ty = Ty.Null | _ -> false)
+            in
+            if compat then
               Ok { Typed_ast.desc = Typed_ast.TStmtReturn (Some te); span = s_span }
             else
               ret_err
@@ -45,7 +49,7 @@ let check_return_stmt hooks (env : env) (s_span : Span.t) (eo : Ast.expr option)
   | RetInferred r_ref ->
     (match eo with
      | None ->
-       ret_err "'return' without a value in an anonymous 'fun'"
+       ret_err "'return' without a value in an anonymous 'fn'"
          "provide a value, e.g. 'return <expr>;', or use 'act(...) => ...' for a void procedure" s_span
      | Some e ->
        (match hooks.check_expr env e with
@@ -62,7 +66,7 @@ let check_return_stmt hooks (env : env) (s_span : Span.t) (eo : Ast.expr option)
                ret_err
                  (Printf.sprintf "type mismatch in 'return': expected '%s', found '%s'"
                     (Ty.to_string prev_ty) (Ty.to_string te.ty))
-                 "all 'return' branches in an anonymous 'fun' must return the exact same type" te.span)))
+                 "all 'return' branches in an anonymous 'fn' must return the exact same type" te.span)))
 
 let check_fun_decl hooks (env : env) (scope_vars : string list ref) (next_loop_id : int ref)
     (s_span : Span.t) (fd : Ast.fun_decl) : (Typed_ast.stmt, Diagnostic.t list) result =

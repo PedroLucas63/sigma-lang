@@ -12,6 +12,9 @@ let rec ty_mangle (t : Ty.t) : string =
   | Ty.Float -> "f"
   | Ty.Double -> "d"
   | Ty.Decimal -> "m"
+  | Ty.Object -> "O"
+  | Ty.Null -> "n"
+  | Ty.Nullable inner -> "Q_" ^ ty_mangle inner
   | Ty.Bool -> "b"
   | Ty.Char -> "c"
   | Ty.String -> "s"
@@ -41,15 +44,14 @@ let method_mangled (type_name : string) (mname : string) (params : Ty.fun_param 
   Printf.sprintf "__sgm_m_%s_%s" type_name (method_dispatch_key mname params)
 
 let params_sig_equal (ps1 : Ty.fun_param list) (ps2 : Ty.fun_param list) : bool =
-  List.length ps1 = List.length ps2
-  && List.for_all2 (fun (p1 : Ty.fun_param) (p2 : Ty.fun_param) -> p1.pmode = p2.pmode && Ty.equal p1.pty p2.pty) ps1 ps2
+  Sema_null.params_differ_only_by_nullability ps1 ps2
 
 let mode_conflicts (m1 : Ty.param_mode) (m2 : Ty.param_mode) : bool =
   (m1 = Ty.ParamVal) = (m2 = Ty.ParamVal)
 
-(* Prepared for #27 (Null Safety): T vs T? will also be treated as conflicting here. *)
 let types_conflict (t1 : Ty.t) (t2 : Ty.t) : bool =
-  Ty.equal t1 t2
+  let strip = function Ty.Nullable t -> t | t -> t in
+  Ty.equal (strip t1) (strip t2)
 
 let rec take_n n lst =
   if n <= 0 then []
@@ -270,7 +272,7 @@ let check_super_method_call hooks (env : env) ~span ~call_expr ~(mname : string)
                (match hooks.check_call env call_expr callee_e m.um_params m.um_ret ({ Ast.desc = Ast.ExprIdent m.um_mangled; span } : Ast.expr) args with
                 | Error e -> Error e
                 | Ok ({ Typed_ast.desc = Typed_ast.TExprCall { callee = c; args = targs; full }; ty; span = csp } : Typed_ast.expr) ->
-                  let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (Ty.KindClass, cur_t); span } in
+                  let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "self"; ty = Ty.User (Ty.KindClass, cur_t); span } in
                   let this_arg = { Typed_ast.tca_idx = 0; tca_mode = Ty.ParamVal; tca_is_out_var = false; tca_is_this = true; tca_expr = this_e } in
                   let shifted = List.map (fun a -> { a with Typed_ast.tca_idx = a.Typed_ast.tca_idx + 1 }) targs in
                   Ok { Typed_ast.desc = Typed_ast.TExprCall { callee = c; args = this_arg :: shifted; full }; ty; span = csp }

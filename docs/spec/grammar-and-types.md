@@ -9,7 +9,7 @@ Arquivos de código-fonte Sigma utilizam a extensão **`.sgm`** (codificação U
 - **Comentários:**
   - Comentário de linha: `# ...` até o final da linha.
   - Comentário de bloco (multi-linha): `/* ... */` (erro `E0001` se não fechado antes do fim do arquivo).
-- **Palavras-chave:** `var`, `const`, `fun`, `act`, `return`, `ref`, `out`, `void`, `class`, `struct`, `record`, `new`, `if`, `else`, `while`, `for`, `foreach`, `in`, `break`, `continue`, `print`, `println`, `input`, `prompt`, `assert`, `assert_error`, `and`, `or`, `xor`, `not`
+- **Palavras-chave:** `var`, `const`, `fn`, `act`, `return`, `ref`, `out`, `void`, `class`, `struct`, `record`, `new`, `if`, `else`, `while`, `for`, `foreach`, `in`, `break`, `continue`, `print`, `println`, `input`, `prompt`, `assert`, `assert_error`, `and`, `or`, `xor`, `not`
 - **Literais Booleanos (`bool`):** `true`, `false`
 - **Literais Inteiros (`int64`):** Sequências de dígitos decimais que podem conter `_` como separador visual **estritamente entre dois dígitos**:
   - Válidos: `10`, `1000000`, `1_000_000`, `10_00_00_00`
@@ -19,7 +19,7 @@ Arquivos de código-fonte Sigma utilizam a extensão **`.sgm`** (codificação U
   - `double` (64 bits IEEE 754): literais com sufixo `d` (`10d`, `10.5d`, `1.0e-5d`).
   - `decimal` (128 bits Base-10 Exato até 38 dígitos): literais com sufixo `m` (`10m`, `10.9m`, `123_456.789_012_345_678_901_234_567_89m`).
 - **Literais de Caractere (`char`):** Aspas simples `'...'`, contendo **1 code point Unicode UTF-8** (`'A'`, `'ç'`, `'Σ'`, `'🚀'`) ou escape (`\n`, `\r`, `\t`, `\\`, `\'`, `\"`, `\0`, `\$`).
-- **Literais de Texto (`string` e Interpolação Formatada):** Aspas duplas `"..."`, suportando UTF-8, escapes e interpolação de expressões arbitrárias com especificadores opcionais de formatação `${expr : [fill][<|>|^][+][0][width][.precision]}`.
+- **Literais de Texto (`str` e Interpolação Formatada):** Aspas duplas `"..."`, suportando UTF-8, escapes e interpolação de expressões arbitrárias com especificadores opcionais de formatação `${expr : [fill][<|>|^][+][0][width][.precision]}`.
 - **Operadores e Delimitadores:** `:`, `=`, `:=`, `=>`, `+=`, `-=`, `*=`, `/=`, `//=`, `%=`, `^=`, `and=`, `or=`, `xor=`, `<<=`, `>>=`, `++`, `--`, `..`, `+`, `-`, `*`, `/`, `//`, `^`, `%`, `<<`, `>>`, `==`, `!=`, `<`, `>`, `<=`, `>=`, `(`, `)`, `[`, `]`, `{`, `}`, `,`, `;`
 
 ---
@@ -151,7 +151,7 @@ format_spec   ::= ( fill? ( "<" | ">" | "^" ) )? "+"? "0"? width? ( "." precisio
    - **IEEE 754 (`int < float < double`):** Operações entre `int`, `float` e `double` promovem para o tipo mais amplo (em `/`, `int / int -> float`; em `//`, qualquer combinação retorna `int` truncado em direção a zero).
    - **Base-10 Exata (`int` e `decimal`):** `int` promove para `decimal`. **Isolamento estrito:** `float` e `double` nunca se misturam com `decimal` (`E0104`).
    - **Módulo Euclidiano (`%`):** Sempre retorna resultado não-negativo ($0 \le a \bmod |b| < |b|$), ex: `-7 % 2 == 1` e `-7.5 % 2.0 == 0.5`.
-2. **Operações em `char` e `string`:**
+2. **Operações em `char` e `str`:**
    - `char + char -> string`, `char + string -> string`, `string + char -> string`, `string + string -> string`.
    - `char - char -> int` (distância entre code points Unicode, ex: `'z' - 'a' == 25`).
    - `char + int -> char` e `char - int -> char` (deslocamento de code point Unicode).
@@ -193,18 +193,18 @@ format_spec   ::= ( fill? ( "<" | ">" | "^" ) )? "+"? "0"? width? ( "." precisio
     - `for (<init>; <bool-expr>; <step>) <stmt>`: aceita declaração local (`var`/`const` simples ou desempacotamento `(a, b)`) ou expressão em `<init>`, condição booleana `<bool-expr>` (`E0104`) e expressão de passo `<step>`. Variáveis declaradas em `<init>` pertencem exclusivamente ao escopo do laço (`E0102` fora dele, `E0103` se colidirem com variável externa).
     - `foreach (var/const <binding> [: <type>] in <array-expr>) <stmt>`: itera sobre um array estático `T[N]` (`E0104` caso a coleção não seja array). Suporta variável simples (`var x in arr`), constante (`const x in arr`) e desempacotamento de tuplas/sub-arrays com curinga `_` (`var (a, b) in [(10, 20), (20, 30)]`).
     - **Laços Rotulados e `break`/`continue` Direcionados:** Qualquer laço pode receber um rótulo `<label>: while/for/foreach ...` (`E0103` se o rótulo já estiver ativo em um laço externo). `break [<label>];` encerra o laço alvo e `continue [<label>];` avança para a próxima iteração/passo do laço alvo (`E0109` se usado fora de laço ou com rótulo inexistente).
-11. **Entrada Tipada (`input(...)` e `prompt(<msg>, ...)`) e Formatação em Interpolação (`${expr : spec}`):**
+11. **Entrada Tipada (`readLine`, `readBlock`, `input(...)` e `prompt(<msg>, ...)`) e Formatação em Interpolação (`${expr : spec}`):**
+    - **`readLine()` / `readBlock()`:** lê uma linha (`str`) ou todo o bloco restante do `stdin`.
     - **`input(...)` (Leitura sem prompt):**
-      - `input() -> string`: lê uma linha inteira do `stdin`.
-      - `input(T) -> T`: lê uma linha e converte para o tipo primitivo `T` (`int`, `float`, `double`, `decimal`, `bool`, `char`, `string`; erro `E0101` se tipo desconhecido).
-      - `input(T1, T2, ...) -> (T1, T2, ...)`: lê múltiplos tokens separados por espaço/tab na linha e retorna uma tupla tipada.
-      - `input("...${T1}...${Tn}...") -> T1 | (T1, ..., Tn)`: valida os delimitadores literais da máscara na linha lida e extrai 1 valor escalar `T1` ou uma tupla `(T1, ..., Tn)` para $n \ge 2$ placeholders (`E0002` se string sem `${type}` ou com placeholders adjacentes sem delimitador).
+      - `input(out var x: T)` / `input(out x)`: lê uma linha e converte para o tipo do alvo `out` (`int`, `float`, `double`, `decimal`, `bool`, `char`, `str`).
+      - `input(out v1, out v2, ...)`: lê múltiplos tokens separados por espaço/tab na linha para cada alvo `out`.
+      - `input("...{}...", out ...)` / `input("...{0}...", out ...)`: valida os delimitadores literais da máscara na linha lida e extrai os valores para os alvos `out` (`E0108` se máscara inválida ou mistura de `{}` e `{0}`).
     - **`prompt(<msg-expr>, ...)` (Leitura com prompt obrigatório):**
-      - Exige o 1º argumento `<msg-expr>` do tipo `string` (`E0002` se vazio `prompt()`; `E0104` se `<msg-expr>` não for `string`), imprime `<msg-expr>` em `stdout` sem quebra de linha e executa os mesmos modos de leitura (`prompt(msg)`, `prompt(msg, T)`, `prompt(msg, T1, T2, ...)`, `prompt(msg, "...${T}...")`).
+      - Exige o 1º argumento `<msg-expr>` do tipo `str` (`E0104` se não for `str`), imprime `<msg-expr>` em `stdout` sem quebra de linha e executa os mesmos modos de leitura (`prompt(msg, out ...)`, `prompt(msg, mask, out ...)`).
     - **Formatação em Strings Interpoladas (`"${expr : [fill][<|>|^][+][0][width][.prec]}"`):**
       - Alinhamento: `<` (esquerda), `>` (direita), `^` (centralizado), precedido opcionalmente por 1 caractere UTF-8 de preenchimento `fill` (padrão `' '`).
       - Sinais e Zero-Padding: `+` (sinal explícito) e `0` antes de `width` (preenchimento com zeros após o sinal); restritos a tipos numéricos (`int`, `float`, `double`, `decimal`, caso contrário `E0104`).
-      - Precisão `.N`: define $N$ casas decimais em `float`, `double` e `decimal` (arredondamento *half-away-from-zero*) ou truncamento máximo de $N$ caracteres UTF-8 em `string` (`E0104` em `int`, `bool`, `char`, tuplas ou arrays).
+      - Precisão `.N`: define $N$ casas decimais em `float`, `double` e `decimal` (arredondamento *half-away-from-zero*) ou truncamento máximo de $N$ caracteres UTF-8 em `str` (`E0104` em `int`, `bool`, `char`, tuplas ou arrays).
 
 ---
 
@@ -212,7 +212,7 @@ format_spec   ::= ( fill? ( "<" | ">" | "^" ) )? "+"? "0"? width? ( "." precisio
 
 | Código | Fase | Severidade | Descrição |
 | :--- | :--- | :--- | :--- |
-| `E0001` | Lexer | Erro | Caractere inesperado, overflow numérico, separador `_` malformado, comentário `/*` não fechado ou literal `char`/`string` inválido. |
+| `E0001` | Lexer | Erro | Caractere inesperado, overflow numérico, separador `_` malformado, comentário `/*` não fechado ou literal `char`/`str` inválido. |
 | `E0002` | Parser | Erro | Erro de sintaxe em expressão/declaração ou encadeamento relacional com 4+ operandos. |
 | `E0003` | Parser | Erro | Ausência de ponto-e-vírgula `;` obrigatório ao final da instrução. |
 | `E0101` | Sema | Erro | Tipo desconhecido ou ainda não suportado. |
@@ -224,10 +224,10 @@ format_spec   ::= ( fill? ( "<" | ">" | "^" ) )? "+"? "0"? width? ( "." precisio
 | `E0107` | Sema | Erro | Tentativa de modificação, atribuição ou incremento/decremento em símbolo constante imutável ou elemento de tupla. |
 | `E0108` | Sema | Erro | Índice constante fora dos limites, índice de tupla não-constante, tamanho de array `<= 0` ou repetição de array por fator `<= 0`. |
 | `E0109` | Sema | Erro | Uso de `break` ou `continue` fora de um laço de repetição ou referenciando um rótulo de laço inexistente/inativo. |
-| `E0110` | Sema | Erro | Função `fun` sem `return` em todos os caminhos ou incompatibilidade de retorno/argumentos. |
-| `E0111` | Sema | Erro | `return` fora de `fun`/`act` ou retorno com valor dentro de `act`. |
+| `E0110` | Sema | Erro | Função `fn` sem `return` em todos os caminhos ou incompatibilidade de retorno/argumentos. |
+| `E0111` | Sema | Erro | `return` fora de `fn`/`act` ou retorno com valor dentro de `act`. |
 | `E0112` | Sema | Erro | Parâmetro duplicado ou argumento nomeado repetido. |
-| `E0113` | Sema | Erro | Uso ilegal de `void` como tipo de valor/variável/retorno de `fun`. |
+| `E0113` | Sema | Erro | Uso ilegal de `void` como tipo de valor/variável/retorno de `fn`. |
 | `E0114` | Sema | Erro | Parâmetro nomeado desconhecido ou excesso de argumentos na chamada. |
 | `E0115` | Sema | Erro | Argumento para `ref` ou `out` não é um lvalue mutável. |
 | `E0116` | Sema | Erro | Incompatibilidade no modo de passagem (`ref`/`out`/valor). |

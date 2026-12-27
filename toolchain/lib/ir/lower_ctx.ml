@@ -62,7 +62,9 @@ let emit_promote b (from_ty : Ty.t) (to_ty : Ty.t) (span : Span.t) =
     | _ -> ()
 
 let common_cmp_ty (lty : Ty.t) (rty : Ty.t) : Ty.t =
-  if lty = Ty.Decimal || rty = Ty.Decimal then Ty.Decimal
+  if lty = Ty.Object || rty = Ty.Object || lty = Ty.Null || rty = Ty.Null
+     || (match lty, rty with Ty.Nullable _, _ | _, Ty.Nullable _ -> true | _ -> false) then Ty.Object
+  else if lty = Ty.Decimal || rty = Ty.Decimal then Ty.Decimal
   else if lty = Ty.Double || rty = Ty.Double then Ty.Double
   else if lty = Ty.Float || rty = Ty.Float then Ty.Float
   else lty
@@ -76,7 +78,7 @@ let cmp_opcode (op : Ast.binop) (ty : Ty.t) : Ir.opcode =
   | Ast.BinEq, Ty.Bool -> Ir.OP_EQ_BOOL
   | Ast.BinEq, Ty.Char -> Ir.OP_EQ_CHAR
   | Ast.BinEq, Ty.String -> Ir.OP_EQ_STR
-  | Ast.BinEq, (Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _) -> Ir.OP_EQ_OBJ
+  | Ast.BinEq, (Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Object | Ty.Nullable _ | Ty.Null) -> Ir.OP_EQ_OBJ
   | Ast.BinNe, Ty.Int -> Ir.OP_NE_I64
   | Ast.BinNe, Ty.Float -> Ir.OP_NE_F32
   | Ast.BinNe, Ty.Double -> Ir.OP_NE_F64
@@ -84,7 +86,7 @@ let cmp_opcode (op : Ast.binop) (ty : Ty.t) : Ir.opcode =
   | Ast.BinNe, Ty.Bool -> Ir.OP_NE_BOOL
   | Ast.BinNe, Ty.Char -> Ir.OP_NE_CHAR
   | Ast.BinNe, Ty.String -> Ir.OP_NE_STR
-  | Ast.BinNe, (Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _) -> Ir.OP_NE_OBJ
+  | Ast.BinNe, (Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Object | Ty.Nullable _ | Ty.Null) -> Ir.OP_NE_OBJ
   | Ast.BinLt, Ty.Int -> Ir.OP_LT_I64
   | Ast.BinLt, Ty.Float -> Ir.OP_LT_F32
   | Ast.BinLt, Ty.Double -> Ir.OP_LT_F64
@@ -120,7 +122,7 @@ let def_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   | Ty.Bool -> Ir.OP_DEF_GLOBAL_BOOL name
   | Ty.Char -> Ir.OP_DEF_GLOBAL_CHAR name
   | Ty.String -> Ir.OP_DEF_GLOBAL_STR name
-  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> Ir.OP_DEF_GLOBAL_OBJ name
+  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Nullable _ | Ty.Null | Ty.Void -> Ir.OP_DEF_GLOBAL_OBJ name
 
 let get_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   match ty with
@@ -131,7 +133,7 @@ let get_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   | Ty.Bool -> Ir.OP_GET_GLOBAL_BOOL name
   | Ty.Char -> Ir.OP_GET_GLOBAL_CHAR name
   | Ty.String -> Ir.OP_GET_GLOBAL_STR name
-  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> Ir.OP_GET_GLOBAL_OBJ name
+  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Nullable _ | Ty.Null | Ty.Void -> Ir.OP_GET_GLOBAL_OBJ name
 
 let set_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   match ty with
@@ -142,7 +144,7 @@ let set_global_opcode (ty : Ty.t) (name : string) : Ir.opcode =
   | Ty.Bool -> Ir.OP_SET_GLOBAL_BOOL name
   | Ty.Char -> Ir.OP_SET_GLOBAL_CHAR name
   | Ty.String -> Ir.OP_SET_GLOBAL_STR name
-  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> Ir.OP_SET_GLOBAL_OBJ name
+  | Ty.Tuple _ | Ty.Array _ | Ty.DynArray _ | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Nullable _ | Ty.Null | Ty.Void -> Ir.OP_SET_GLOBAL_OBJ name
 
 let binop_of_assign_op = function
   | Ast.AssignEq -> None
@@ -158,6 +160,7 @@ let binop_of_assign_op = function
   | Ast.AssignXor -> Some Ast.BinXor
   | Ast.AssignShl -> Some Ast.BinShl
   | Ast.AssignShr -> Some Ast.BinShr
+  | Ast.AssignCoalesce -> None
 
 let rec emit_default_value b span (ty : Ty.t) : unit =
   match ty with
@@ -177,7 +180,8 @@ let rec emit_default_value b span (ty : Ty.t) : unit =
     done;
     ignore (emit b (Ir.OP_MAKE_ARRAY len) span)
   | Ty.DynArray _ -> ignore (emit b (Ir.OP_MAKE_ARRAY 0) span)
-  | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Void -> ignore (emit b (Ir.OP_CONST_I64 0L) span)
+  | Ty.Nullable _ | Ty.Null -> ignore (emit b Ir.OP_CONST_NULL span)
+  | Ty.User _ | Ty.WildcardUser _ | Ty.Fun _ | Ty.Object | Ty.Void -> ignore (emit b (Ir.OP_CONST_I64 0L) span)
 
 let emit_undef_scopes b (scopes : string list ref list) span =
   List.iter

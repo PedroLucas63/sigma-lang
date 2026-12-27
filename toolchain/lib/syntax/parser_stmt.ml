@@ -152,7 +152,7 @@ let rec parse_non_decl_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
     err_at tok ~hint:(Printf.sprintf "wrap the declaration in braces, e.g. 'if (cond) { %s x := ...; }'" kw_name)
       (Printf.sprintf "%s is not allowed directly inside an unbraced branch" kw_str)
   | (Token.KW_FUN | Token.KW_ACT) when (peek_next st).kind <> Token.LPAREN ->
-    let kw = if tok.kind = Token.KW_FUN then "fun" else "act" in
+    let kw = if tok.kind = Token.KW_FUN then "fn" else "act" in
     err_at tok ~hint:(Printf.sprintf "wrap the declaration in braces, e.g. 'if (cond) { %s f(...) ... }'" kw)
       (Printf.sprintf "'%s' declaration is not allowed directly inside an unbraced branch" kw)
   | Token.KW_CLASS | Token.KW_STRUCT | Token.KW_RECORD ->
@@ -163,6 +163,8 @@ let rec parse_non_decl_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
       "visibility modifier is not allowed in this statement context"
   | Token.KW_RETURN -> bump st; parse_return_stmt hooks st tok
   | Token.KW_IF -> bump st; hooks.parse_if_stmt st tok ~stmt_parser:nd_parser
+  | Token.KW_SWITCH -> bump st; Parser_switch.parse_switch_stmt hooks st tok
+  | Token.KW_TRY -> bump st; Parser_try.parse_try_stmt ~parse_block:parse_block_stmt hooks st tok | Token.KW_THROW -> bump st; Parser_try.parse_throw_stmt hooks st tok | Token.KW_RETHROW -> bump st; Parser_try.parse_rethrow_stmt st tok
   | Token.KW_WHILE -> bump st; hooks.parse_while_stmt st tok.span ~label:None ~stmt_parser:nd_parser
   | Token.KW_FOR -> bump st; hooks.parse_for_stmt st tok.span ~label:None ~stmt_parser:nd_parser
   | Token.KW_FOREACH -> bump st; hooks.parse_foreach_stmt st tok.span ~label:None ~stmt_parser:nd_parser

@@ -1,9 +1,9 @@
 # `record` (Semântica de Valor Imutável)
 
-`record` modela dados **imutáveis** por valor com sintaxe concisa de parâmetros posicionais (`public` por padrão) e igualdade estrutural profunda.
+`record` modela dados **imutáveis** por valor com sintaxe concisa de parâmetros posicionais (`pub` por padrão) e igualdade estrutural profunda.
 
 ```sigma
-public record Ponto(x: int, y: int);
+pub record Ponto(x: int, y: int);
 
 var p1 := new Ponto(10, 20);
 var p2 := new Ponto(10, 20);
@@ -15,10 +15,10 @@ assert(p1.x, 10, "leitura de campo posicional");
 ### `record` com corpo, propriedades computadas e métodos
 
 ```sigma
-public record Retangulo(largura: double, altura: double) {
-    public area: double { get => largura * altura; }
+pub record Retangulo(largura: double, altura: double) {
+    pub area: double { get => largura * altura; }
 
-    public fun eh_quadrado(): bool {
+    pub fn eh_quadrado(): bool {
         return largura == altura;
     }
 }

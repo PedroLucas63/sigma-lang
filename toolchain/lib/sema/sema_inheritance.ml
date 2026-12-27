@@ -112,8 +112,12 @@ let check_and_merge_methods ~span ~(type_name : string) ~(td_mod : Ast.type_modi
         in
         match m.um_mod, base_opt with
         | (Ast.MModOverride | Ast.MModSealedOverride), None ->
-          errs := Diagnostic.error ~code:"E0151" ~span
-                    (Printf.sprintf "method '%s.%s' marked 'override' has no matching method in base class" type_name m.um_name) :: !errs
+          (match Sema_object.check_object_override ~span ~type_name m with
+           | Some (Ok ()) -> ()
+           | Some (Error diag) -> errs := diag :: !errs
+           | None ->
+             errs := Diagnostic.error ~code:"E0151" ~span
+                       (Printf.sprintf "method '%s.%s' marked 'override' has no matching method in base class" type_name m.um_name) :: !errs)
         | (Ast.MModOverride | Ast.MModSealedOverride), Some bm ->
           if bm.um_mod <> Ast.MModVirtual && bm.um_mod <> Ast.MModAbstract && bm.um_mod <> Ast.MModOverride then
             errs := Diagnostic.error ~code:"E0148" ~span
@@ -158,47 +162,56 @@ let build_vtable (methods : user_method list) : (string * string) list =
 let check_is_expr hooks (env : env) ~span (lhs : Ast.expr) (is_type : Ast.type_expr) (is_bind : (string * Span.t) option) : (Typed_ast.expr, Diagnostic.t) result =
   match hooks.check_expr env lhs, Sema_types.resolve_type_expr is_type None with
   | Error e, _ | _, Error e -> Error e
-  | Ok tlhs, Ok (Ty.User (_, target_name)) ->
-    (match tlhs.ty with
-     | Ty.User _ ->
+  | Ok tlhs, Ok target_ty ->
+    let target_name = Ty.to_string target_ty in
+    (match tlhs.ty, target_ty with
+     | (Ty.Object | Ty.Nullable _), (Ty.User _ | Ty.Int | Ty.Float | Ty.Double | Ty.Decimal | Ty.Bool | Ty.Char | Ty.String | Ty.Object) ->
        Ok { Typed_ast.desc = Typed_ast.TExprIs { tis_expr = tlhs; tis_target = target_name; tis_bind = Option.map fst is_bind }; ty = Ty.Bool; span }
-     | other -> Error (Diagnostic.error ~code:"E0104" ~span (Printf.sprintf "'is' requires a class/interface expression, found '%s'" (Ty.to_string other))))
-  | Ok _, Ok other -> Error (Diagnostic.error ~code:"E0104" ~span (Printf.sprintf "'is' target must be a user-defined type, found '%s'" (Ty.to_string other)))
+     | Ty.User _, Ty.User _ ->
+       Ok { Typed_ast.desc = Typed_ast.TExprIs { tis_expr = tlhs; tis_target = target_name; tis_bind = Option.map fst is_bind }; ty = Ty.Bool; span }
+     | Ty.User _, Ty.Object ->
+       Ok { Typed_ast.desc = Typed_ast.TExprIs { tis_expr = tlhs; tis_target = "object"; tis_bind = Option.map fst is_bind }; ty = Ty.Bool; span }
+     | other, _ -> Error (Diagnostic.error ~code:"E0104" ~span (Printf.sprintf "'is' requires a class/interface/object expression, found '%s'" (Ty.to_string other))))
 
 let check_cast_expr hooks (env : env) ~span (cast_type : Ast.type_expr) (expr : Ast.expr)
     : (Typed_ast.expr, Diagnostic.t) result =
   match hooks.check_expr env expr, Sema_types.resolve_type_expr cast_type None with
   | Error e, _ | _, Error e -> Error e
-  | Ok te, Ok (Ty.User (_, target_name) as target_ty) ->
-    (match te.ty with
-     | Ty.User (_, src_name) ->
+  | Ok te, Ok target_ty ->
+    let target_name = Ty.to_string target_ty in
+    (match te.ty, target_ty with
+     | _, Ty.Object ->
+       Ok { Typed_ast.desc = Typed_ast.TExprCast { tcast_expr = te; tcast_target = "object" }; ty = Ty.Object; span }
+     | Ty.Object, (Ty.User _ | Ty.Int | Ty.Float | Ty.Double | Ty.Decimal | Ty.Bool | Ty.Char | Ty.String) ->
+       Ok { Typed_ast.desc = Typed_ast.TExprCast { tcast_expr = te; tcast_target = target_name }; ty = target_ty; span }
+     | Ty.User (_, src_name), Ty.User (_, tname) ->
        let valid =
-         src_name = target_name
-         || is_class_subtype src_name target_name
-         || is_class_subtype target_name src_name
-         || Sema_interfaces.type_implements_iface src_name target_name
-         || Sema_interfaces.type_implements_iface target_name src_name
+         src_name = tname
+         || is_class_subtype src_name tname
+         || is_class_subtype tname src_name
+         || Sema_interfaces.type_implements_iface src_name tname
+         || Sema_interfaces.type_implements_iface tname src_name
        in
        if not valid then
          Error (Diagnostic.error ~code:"E0104" ~span
-                  (Printf.sprintf "cannot cast '%s' to unrelated type '%s'" src_name target_name))
+                  (Printf.sprintf "cannot cast '%s' to unrelated type '%s'" src_name tname))
        else
-         Ok { Typed_ast.desc = Typed_ast.TExprCast { tcast_expr = te; tcast_target = target_name }; ty = target_ty; span }
-     | other ->
+         Ok { Typed_ast.desc = Typed_ast.TExprCast { tcast_expr = te; tcast_target = tname }; ty = target_ty; span }
+     | other, _ ->
        Error (Diagnostic.error ~code:"E0104" ~span
                 (Printf.sprintf "cannot cast '%s' to '%s'" (Ty.to_string other) target_name)))
-  | Ok _, Ok other ->
-    Error (Diagnostic.error ~code:"E0104" ~span
-             (Printf.sprintf "cast target must be a user-defined type, found '%s'" (Ty.to_string other)))
 
 let check_super_method_call = Sema_overload.check_super_method_call
 
 let rec extract_smart_casts (e : Typed_ast.expr) : (string * Ty.t) list =
   match e.desc with
   | Typed_ast.TExprIs { tis_target; tis_bind = Some vname; _ } ->
-    (match Hashtbl.find_opt user_types tis_target with
-     | Some info -> [ (vname, Ty.User (info.ut_kind, tis_target)) ]
-     | None -> [])
+    (match Ty.of_string tis_target with
+     | Some pty -> [ (vname, pty) ]
+     | None ->
+       (match Hashtbl.find_opt user_types tis_target with
+        | Some info -> [ (vname, Ty.User (info.ut_kind, tis_target)) ]
+        | None -> []))
   | Typed_ast.TExprBinary (Ast.BinAnd, l, r) ->
     extract_smart_casts l @ extract_smart_casts r
   | _ -> []

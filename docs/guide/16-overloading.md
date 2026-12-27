@@ -1,6 +1,6 @@
 # 16. Sobrecarga de Métodos e Funções (*Overloading*)
 
-A Sigma permite declarar múltiplas funções (`fun`/`act`), métodos de instância/`static`, construtores e métodos `virtual`/`override` com o mesmo nome, desde que suas assinaturas sejam distinguíveis.
+A Sigma permite declarar múltiplas funções (`fn`/`act`), métodos de instância/`static`, construtores e métodos `virtual`/`override` com o mesmo nome, desde que suas assinaturas sejam distinguíveis.
 
 ---
 
@@ -11,9 +11,9 @@ A Sigma permite declarar múltiplas funções (`fun`/`act`), métodos de instân
 - **Modo de passagem** (`val` vs `ref`/`out`).
 
 ```sigma
-public class Logger {
-    public act log(msg: string) { println(msg); }
-    public act log(code: int, msg: string) { println("[${code}] ${msg}"); }
+pub class Logger {
+    pub act log(msg: str) { println(msg); }
+    pub act log(code: int, msg: str) { println("[${code}] ${msg}"); }
 }
 ```
 

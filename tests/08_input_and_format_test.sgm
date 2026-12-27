@@ -40,9 +40,9 @@ assert("${txt:-^9}", "--Sigma--", "String centralizada com fill '-'");
 assert("${txt:.3}", "Sig", "Truncamento de string com .prec");
 assert("${txt:>6.3}", "   Sig", "Truncamento de string combinado com largura e alinhamento");
 
-# 2. Leitura estática sem prompt via read_line() e input(out ...)
-var s_line : string = read_line();
-assert(s_line, "Linha de teste Sigma", "read_line() lê linha inteira como string");
+# 2. Leitura estática sem prompt via readLine() e input(out ...)
+var s_line : str = readLine();
+assert(s_line, "Linha de teste Sigma", "readLine() lê linha inteira como string");
 
 input(out var n_in: int);
 assert(n_in, 42, "input(out var n: int) lê e converte int");
@@ -58,7 +58,7 @@ input("id={}", out var only_id: int);
 assert(only_id, 99, "input com máscara de 1 placeholder");
 
 # 3. Leitura estática com prompt obrigatório via prompt(<msg>, ...)
-prompt("Nome: ", out var p_name: string);
+prompt("Nome: ", out var p_name: str);
 assert(p_name, "Pedro", "prompt(msg, out var s: string) retorna string lida");
 
 prompt("Preço: ", out var p_val: decimal);

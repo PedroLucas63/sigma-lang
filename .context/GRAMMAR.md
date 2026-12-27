@@ -10,13 +10,22 @@
 | Palavra-chave | `KW_CONST` | `const` |
 | Palavra-chave | `KW_IF` | `if` |
 | Palavra-chave | `KW_ELSE` | `else` |
+| Palavra-chave | `KW_SWITCH` | `switch` |
+| Palavra-chave | `KW_CASE` | `case` |
+| Palavra-chave | `KW_DEFAULT` | `default` |
+| Palavra-chave | `KW_WHEN` | `when` |
+| Palavra-chave | `KW_TRY` | `try` |
+| Palavra-chave | `KW_CATCH` | `catch` |
+| Palavra-chave | `KW_RETHROW` | `rethrow` |
+| Palavra-chave | `KW_FINALLY` | `finally` |
+| Palavra-chave | `KW_THROW` | `throw` |
 | Palavra-chave | `KW_WHILE` | `while` |
 | Palavra-chave | `KW_FOR` | `for` |
 | Palavra-chave | `KW_FOREACH` | `foreach` |
 | Palavra-chave | `KW_IN` | `in` |
 | Palavra-chave | `KW_BREAK` | `break` |
 | Palavra-chave | `KW_CONTINUE` | `continue` |
-| Palavra-chave | `KW_FUN` | `fun` |
+| Palavra-chave | `KW_FUN` | `fn` |
 | Palavra-chave | `KW_ACT` | `act` |
 | Palavra-chave | `KW_RETURN` | `return` |
 | Palavra-chave | `KW_REF` | `ref` |
@@ -27,17 +36,17 @@
 | Palavra-chave | `KW_INTERFACE` | `interface` |
 | Palavra-chave | `KW_ENUM` | `enum` |
 | Palavra-chave | `KW_NEW` | `new` |
-| Palavra-chave | `KW_PUBLIC` | `public` |
-| Palavra-chave | `KW_PROTECTED` | `protected` |
-| Palavra-chave | `KW_PRIVATE` | `private` |
-| Palavra-chave | `KW_INTERNAL` | `internal` |
+| Palavra-chave | `KW_PUBLIC` | `pub` |
+| Palavra-chave | `KW_PROTECTED` | `prot` |
+| Palavra-chave | `KW_PRIVATE` | `priv` |
+| Palavra-chave | `KW_INTERNAL` | `pkg` |
 | Palavra-chave | `KW_STATIC` | `static` |
 | Palavra-chave | `KW_ABSTRACT` | `abstract` |
 | Palavra-chave | `KW_SEALED` | `sealed` |
 | Palavra-chave | `KW_VIRTUAL` | `virtual` |
 | Palavra-chave | `KW_OVERRIDE` | `override` |
 | Palavra-chave | `KW_OPERATOR` | `operator` |
-| Palavra-chave | `KW_THIS` | `this` |
+| Palavra-chave | `KW_THIS` | `self` |
 | Palavra-chave | `KW_SUPER` | `super` |
 | Palavra-chave | `KW_IS` | `is` |
 | Palavra-chave | `KW_EXTENDS` | `extends` |
@@ -126,7 +135,7 @@ import_target ::= IDENT | STRING ;
 import_item   ::= IDENT ( "as" IDENT )? ;
 import_stmt   ::= "import" import_target ( "as" IDENT )?
                 | "from" import_target "import" import_item ( "," import_item )* ","? ;
-extern_item   ::= ( "fun" | "act" ) IDENT "(" [ param_list ] ")" [ ":" type_expr ] [ "as" STRING ] ";" ;
+extern_item   ::= ( "fn" | "act" ) IDENT "(" [ param_list ] ")" [ ":" type_expr ] [ "as" STRING ] ";" ;
 type_params   ::= "<" type_param ( "," type_param )* ">" ;
 type_param    ::= IDENT "..."? ;
 where_clause  ::= "where" IDENT "is" type_constr ( "," IDENT "is" type_constr )* ;
@@ -135,7 +144,7 @@ type_args     ::= "<" type_arg ( "," type_arg )* ">" ;
 type_arg      ::= "?" ( ( "extends" | "super" ) type_expr )? | type_expr ;
 extern_decl   ::= [ visibility ] "extern" STRING [ "from" STRING ] ( "{" { extern_item } "}" | extern_item ) ;
 
-visibility    ::= "public" | "protected" | "private" | "internal" ;
+visibility    ::= "pub" | "prot" | "priv" | "pkg" ;
 
 ctor_param    ::= IDENT ":" type_expr ( "=" expr )? ;
 ctor_params   ::= "(" ( ctor_param ( "," ctor_param )* ","? )? ")" ;
@@ -148,15 +157,15 @@ enum_decl     ::= visibility? "enum" IDENT ( ":" type_expr )? ( "(" record_param
                   "{" enum_member ( "," enum_member )* ","? ";"? "}" ;
 enum_member   ::= IDENT ( "=" expr )? ( "(" call_args? ")" )? ;
 type_list     ::= type_expr ( "," type_expr )* ;
-iface_member  ::= ( "fun" IDENT type_params? "(" params? ")" ":" type_expr where_clause*
+iface_member  ::= ( "fn" IDENT type_params? "(" params? ")" ":" type_expr where_clause*
                   | "act" IDENT type_params? "(" params? ")" where_clause* ) ";"
                 | IDENT ":" type_expr "{" ( ( "get" | "set" | "init" ) ";" )+ "}" ";"? ;
 member_decl      ::= field_decl | ctor_decl | method_decl | operator_decl | nested_type_decl ;
 nested_type_decl ::= visibility? "static"? type_decl ;
 field_decl    ::= visibility? IDENT ":" type_expr ( accessor_blk ( "=" expr )? ";"? | ( "=" expr )? ";" ) ;
-ctor_decl     ::= visibility? IDENT "(" params? ")" ( ":" ( "this" | "super" ) "(" call_args? ")" )? block_stmt ;
+ctor_decl     ::= visibility? IDENT "(" params? ")" ( ":" ( "self" | "super" ) "(" call_args? ")" )? block_stmt ;
 method_decl   ::= visibility? ( "static" | "abstract" | "virtual" | "sealed"? "override" )?
-                  ( "fun" IDENT "(" params? ")" ":" type_expr ( ";" | block_stmt )
+                  ( "fn" IDENT "(" params? ")" ":" type_expr ( ";" | block_stmt )
                   | "act" IDENT "(" params? ")" ( ";" | block_stmt ) ) ;
 operator_decl ::= visibility? "static"? "operator" overloadable_op "(" params? ")" ( ":" type_expr )? block_stmt ;
 overloadable_op ::= "+" | "-" | "*" | "/" | "//" | "%" | "^"
@@ -171,6 +180,10 @@ record_params ::= record_param ( "," record_param )* ","? ;
 record_param  ::= visibility? IDENT ":" type_expr ( "=" expr )? ;
 
 non_decl_stmt ::= if_stmt
+                | switch_stmt
+                | try_stmt
+                | throw_stmt ";"
+                | rethrow_stmt ";"
                 | loop_stmt
                 | break_stmt ";"
                 | continue_stmt ";"
@@ -185,6 +198,23 @@ multi_lhs     ::= "(" lval_target ( "," lval_target )+ ","? ")" ;
 multi_assign  ::= multi_lhs "=" expr ;
 
 if_stmt       ::= "if" "(" expr ")" non_decl_stmt ( "else" non_decl_stmt )? ;
+
+switch_stmt   ::= "switch" "(" expr ")" "{" switch_arm* "}" ;
+switch_arm    ::= ( "case" pattern_list ( "when" expr )? | "default" ) ":" stmt* ;
+switch_expr   ::= "switch" "(" expr ")" "{" switch_earm ( "," switch_earm )* ","? "}" ;
+switch_earm   ::= ( "case" pattern_list ( "when" expr )? | "default" ) "=>" expr ;
+
+try_stmt       ::= "try" block_stmt handler_clause* ( "finally" block_stmt )? ;
+handler_clause ::= "catch" ( "(" IDENT ":" type_expr ( "|" type_expr )* ")" )? block_stmt
+                 | "rethrow" "(" IDENT ":" type_expr ( "|" type_expr )* ")" block_stmt ;
+throw_stmt     ::= "throw" expr ;
+rethrow_stmt   ::= "rethrow" ;
+pattern_list  ::= pattern ( "|" pattern )* ;
+pattern       ::= "null"
+                | "var" IDENT
+                | expr ".." expr
+                | type_expr IDENT?
+                | expr ;
 
 loop_stmt     ::= ( IDENT ":" )? ( while_stmt | for_stmt | foreach_stmt ) ;
 while_stmt    ::= "while" "(" expr ")" non_decl_stmt ;
@@ -202,7 +232,7 @@ return_stmt   ::= "return" expr? ;
 
 block_stmt    ::= "{" stmt* "}" ;
 
-fun_decl      ::= "fun" IDENT "(" params? ")" ":" type_expr block_stmt ;
+fun_decl      ::= "fn" IDENT "(" params? ")" ":" type_expr block_stmt ;
 act_decl      ::= "act" IDENT "(" params? ")" block_stmt ;
 params        ::= param ( "," param )* ","? ;
 param         ::= ( "ref" | "out" )? IDENT ":" type_expr ( "=" expr )? ;
@@ -235,7 +265,7 @@ logical_xor   ::= logical_and ( "xor" logical_and )* ;
 logical_and   ::= logical_not ( "and" logical_not )* ;
 logical_not   ::= "not" logical_not
                 | relational ;
-relational    ::= shift ( REL_OP shift ( REL_OP shift )? | "is" type_expr ( "var" IDENT )? )? ;
+relational    ::= shift ( REL_OP shift ( REL_OP shift )? | "is" ( "not"? "null" | type_expr IDENT? ) | "as" type_expr )? ;
 REL_OP        ::= "==" | "!=" | "<" | ">" | "<=" | ">=" ;
 shift         ::= additive ( ( "<<" | ">>" ) additive )* ;
 additive      ::= mult ( ( "+" | "-" ) mult )* ;
@@ -256,14 +286,15 @@ primary       ::= INT
                 | STRING
                 | INTERP_STRING
                 | IDENT
-                | "this"
+                | "self"
                 | new_expr
+                | switch_expr
                 | lambda_expr
                 | "(" expr ")"
                 | "(" elem_or_spread ( "," elem_or_spread )* ","? ")"
                 | "[" ( elem_or_spread ( "," elem_or_spread )* ","? )? "]" ;
 
-lambda_expr   ::= "fun" "(" params? ")" ( ":" type_expr )? "=>" lambda_body
+lambda_expr   ::= "fn" "(" params? ")" ( ":" type_expr )? "=>" lambda_body
                 | "act" "(" params? ")" "=>" lambda_body ;
 new_expr      ::= "new" IDENT ( "." IDENT )* type_args? "(" call_args? ")" ( "{" call_args? "}" )?
                 | "new" IDENT ( "." IDENT )* type_args? "{" call_args? "}" ;
@@ -506,6 +537,8 @@ and stmt = {
 - `Ty.Bool`: Booleano (`bool` nativo em OCaml e `<stdbool.h>` em C99), *unboxed*.
 - `Ty.Char`: Caractere Unicode completo (1 code point UTF-8 de 1 a 4 bytes, aceitando qualquer idioma, acento, símbolo ou emoji).
 - `Ty.String`: Texto imutável UTF-8 de tamanho arbitrário, suportando interpolação `${expr}` de qualquer tipo.
+- `Ty.Object`: Tipo raiz universal (todas as estruturas e primitivos são compatíveis via boxing transparente), com métodos padrão sobrescrevíveis via `override`: `toString(): str`, `equals(other: object): bool` e `hash(): int`. Ramos heterogêneos no ternário `cond ? a : b` unificam para `object`.
+- `Ty.Nullable of t` (`T?`) & `Ty.Null` (`null`): Todos os tipos (incluindo `object`) são não-anuláveis por padrão. Suporta `?.`, `??`, `??=`, narrowing em `if (x != null)` / `if (x == null) ... else ...`, e safe cast `expr as Tipo` retornando `Tipo?`. Sobrecargas diferindo apenas entre `T` e `T?` são proibidas (`E0103`).
 - `Ty.Tuple of t list`: Tupla ordenada heterogênea `(T1, T2, ...)` com elementos imutáveis (`E0107` ao tentar `tuple[0] = val`). Suporta indexação inteira `tuple[i]`, desempacotamento `var (a, b, _) := tuple;` e operador spread `..tuple`.
 - `Ty.Array of t * int`: Array homogêneo de tamanho estático `T[N]` com semântica de referência (objeto mutável *in-place* via `arr[i] = val`) e anotação `T[N]` ou `T[]` (quando acompanhado de inicializador). Suporta concatenação `a + b -> T[N+M]`, repetição por inteiro constante `a * k -> T[N*k]`, igualdade profunda `==`/`!=`, desempacotamento e spread `..arr`.
 - **Operadores Unários (`+x`, `-x`):** Aplicáveis a `int`, `float`, `double`, `decimal`, preservando o tipo.

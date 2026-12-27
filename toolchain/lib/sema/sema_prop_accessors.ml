@@ -22,8 +22,15 @@ let rec expr_uses_ident (target : string) (e : Ast.expr) : bool =
   | Ast.ExprAssign (lv, _, rhs) -> lval_uses_ident target lv || expr_uses_ident target rhs
   | Ast.ExprIncDec (_, lv) -> lval_uses_ident target lv
   | Ast.ExprIs { is_expr = s; _ } | Ast.ExprCast { cast_expr = s; _ } -> expr_uses_ident target s
+  | Ast.ExprCoalesce (l, r) -> expr_uses_ident target l || expr_uses_ident target r
+  | Ast.ExprNullField (b, _) | Ast.ExprAs { as_expr = b; _ } -> expr_uses_ident target b
+  | Ast.ExprSwitch { sw_expr; sw_earms } ->
+    expr_uses_ident target sw_expr
+    || List.exists (fun (a : Ast.switch_earm) ->
+         expr_uses_ident target a.sea_expr
+         || (match a.sea_guard with Some g -> expr_uses_ident target g | None -> false)) sw_earms
   | Ast.ExprLambda _ | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
-  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprSuper -> false
+  | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprNull | Ast.ExprThis | Ast.ExprSuper -> false
 
 and lval_uses_ident target = function
   | Ast.LValIdent (id, _) -> id = target
@@ -182,7 +189,7 @@ let find_custom_prop_field (tbase : Typed_ast.expr) (field : string) : (Sema_env
   | Ty.User (_, tname) ->
     let is_self_backing =
       match !Sema_env.in_prop_accessor, tbase.desc with
-      | Some (at, ap, _, _), Typed_ast.TExprIdent "this" -> at = tname && ap = field
+      | Some (at, ap, _, _), Typed_ast.TExprIdent "self" -> at = tname && ap = field
       | _ -> false
     in
     if is_self_backing then None

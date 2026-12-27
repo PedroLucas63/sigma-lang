@@ -4,10 +4,10 @@ open Sigma_syntax
 open Sema_env
 
 let vis_str = function
-  | Ast.VisPublic -> "public"
-  | Ast.VisInternal -> "internal"
-  | Ast.VisProtected -> "protected"
-  | Ast.VisPrivate -> "private"
+  | Ast.VisPublic -> "pub"
+  | Ast.VisInternal -> "pkg"
+  | Ast.VisProtected -> "prot"
+  | Ast.VisPrivate -> "priv"
 
 let ty_kind_of_ast = function
   | Ast.KindClass -> Ty.KindClass

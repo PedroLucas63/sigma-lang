@@ -1,0 +1,126 @@
+# Sigma Standard Library — Primitive Type Wrappers (100% Pure Sigma, camelCase)
+
+pub class Int {
+    pub static fn parse(s: str): int {
+        return __PARSE_INT(s);
+    }
+    pub static fn tryParse(s: str, out result: int): bool {
+        result = 0;
+        return __TRY_PARSE_INT(s, out result);
+    }
+    pub static fn parseOrNull(s: str): int? {
+        var v := 0;
+        if (__TRY_PARSE_INT(s, out v)) { return v; }
+        return null;
+    }
+    pub static fn isValid(s: str): bool {
+        var v := 0;
+        return __TRY_PARSE_INT(s, out v);
+    }
+}
+
+pub class Float {
+    pub static fn parse(s: str): float {
+        return __PARSE_FLOAT(s);
+    }
+    pub static fn tryParse(s: str, out result: float): bool {
+        result = 0.0f;
+        return __TRY_PARSE_FLOAT(s, out result);
+    }
+    pub static fn parseOrNull(s: str): float? {
+        var v := 0.0f;
+        if (__TRY_PARSE_FLOAT(s, out v)) { return v; }
+        return null;
+    }
+    pub static fn isValid(s: str): bool {
+        var v := 0.0f;
+        return __TRY_PARSE_FLOAT(s, out v);
+    }
+}
+
+pub class Double {
+    pub static fn parse(s: str): double {
+        return __PARSE_DOUBLE(s);
+    }
+    pub static fn tryParse(s: str, out result: double): bool {
+        result = 0.0d;
+        return __TRY_PARSE_DOUBLE(s, out result);
+    }
+    pub static fn parseOrNull(s: str): double? {
+        var v := 0.0d;
+        if (__TRY_PARSE_DOUBLE(s, out v)) { return v; }
+        return null;
+    }
+    pub static fn isValid(s: str): bool {
+        var v := 0.0d;
+        return __TRY_PARSE_DOUBLE(s, out v);
+    }
+}
+
+pub class Decimal {
+    pub static fn parse(s: str): decimal {
+        return __PARSE_DECIMAL(s);
+    }
+    pub static fn tryParse(s: str, out result: decimal): bool {
+        result = 0.0m;
+        return __TRY_PARSE_DECIMAL(s, out result);
+    }
+    pub static fn parseOrNull(s: str): decimal? {
+        var v := 0.0m;
+        if (__TRY_PARSE_DECIMAL(s, out v)) { return v; }
+        return null;
+    }
+    pub static fn isValid(s: str): bool {
+        var v := 0.0m;
+        return __TRY_PARSE_DECIMAL(s, out v);
+    }
+}
+
+pub class Bool {
+    pub static fn parse(s: str): bool {
+        return __PARSE_BOOL(s);
+    }
+    pub static fn tryParse(s: str, out result: bool): bool {
+        result = false;
+        return __TRY_PARSE_BOOL(s, out result);
+    }
+    pub static fn parseOrNull(s: str): bool? {
+        var v := false;
+        if (__TRY_PARSE_BOOL(s, out v)) { return v; }
+        return null;
+    }
+    pub static fn isValid(s: str): bool {
+        var v := false;
+        return __TRY_PARSE_BOOL(s, out v);
+    }
+}
+
+pub class Char {
+    pub static fn parse(s: str): char {
+        return __PARSE_CHAR(s);
+    }
+    pub static fn tryParse(s: str, out result: char): bool {
+        result = ' ';
+        return __TRY_PARSE_CHAR(s, out result);
+    }
+    pub static fn parseOrNull(s: str): char? {
+        var v := ' ';
+        if (__TRY_PARSE_CHAR(s, out v)) { return v; }
+        return null;
+    }
+    pub static fn isValid(s: str): bool {
+        var v := ' ';
+        return __TRY_PARSE_CHAR(s, out v);
+    }
+    pub static fn isDigit(c: char): bool { return c >= '0' and c <= '9'; }
+    pub static fn isLower(c: char): bool { return c >= 'a' and c <= 'z'; }
+    pub static fn isUpper(c: char): bool { return c >= 'A' and c <= 'Z'; }
+    pub static fn isAlpha(c: char): bool { return (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z'); }
+    pub static fn isAlnum(c: char): bool { return Char.isAlpha(c) or Char.isDigit(c); }
+    pub static fn isWhitespace(c: char): bool { return c == ' ' or c == '\t' or c == '\n' or c == '\r'; }
+}
+
+pub class Str {
+    pub static fn isEmpty(s: str): bool { return s == ""; }
+    pub static fn equals(a: str, b: str): bool { return a == b; }
+}

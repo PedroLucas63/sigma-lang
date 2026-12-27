@@ -37,7 +37,7 @@ let sigma_ty_str = function
   | Ty.Double -> "double"
   | Ty.Bool -> "bool"
   | Ty.Char -> "char"
-  | Ty.String -> "string"
+  | Ty.String -> "str"
   | Ty.Void -> "void"
   | Ty.Array (e, _) | Ty.DynArray e ->
     (match e with
@@ -113,7 +113,7 @@ let emit_c_header (exports : Typed_ast.fun_decl list) : string =
 
 let emit_sgm_stub ~(lib_ref : string) (exports : Typed_ast.fun_decl list) : string =
   let buf = Buffer.create 256 in
-  Buffer.add_string buf (Printf.sprintf "public extern \"C\" from %S {\n" lib_ref);
+  Buffer.add_string buf (Printf.sprintf "pub extern \"C\" from %S {\n" lib_ref);
   List.iter
     (fun (fd : Typed_ast.fun_decl) ->
       let ps =
@@ -123,7 +123,7 @@ let emit_sgm_stub ~(lib_ref : string) (exports : Typed_ast.fun_decl list) : stri
       if fd.tf_ret = Ty.Void then
         Buffer.add_string buf (Printf.sprintf "  act %s(%s);\n" fd.tf_name ps)
       else
-        Buffer.add_string buf (Printf.sprintf "  fun %s(%s): %s;\n" fd.tf_name ps (sigma_ty_str fd.tf_ret)))
+        Buffer.add_string buf (Printf.sprintf "  fn %s(%s): %s;\n" fd.tf_name ps (sigma_ty_str fd.tf_ret)))
     exports;
   Buffer.add_string buf "}\n";
   Buffer.contents buf

@@ -22,12 +22,24 @@ jobs:
         uses: ocaml/setup-ocaml@v3.9.1
         with:
           ocaml-compiler: 5.2.x
+          dune-cache: true
 
-      - name: Instalar Dependências do Sistema & Dune
+      - name: Cache do Dune e Dependências
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.opam
+          key: opam-dune-${{ runner.os }}-5.2-v1
+
+      - name: Instalar Dependências do Sistema & Dune (se ausentes)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc make
-          opam install -y dune
+          if ! command -v gcc >/dev/null 2>&1 || ! command -v make >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y gcc make
+          fi
+          if ! opam exec -- command -v dune >/dev/null 2>&1; then
+            opam install -y dune
+          fi
 
       - name: Verificar Limite Modular de Linhas (<= 300)
         run: ./toolchain/scripts/check_file_sizes.sh --strict-ideal
@@ -64,6 +76,8 @@ jobs:
         uses: actions/setup-node@v7.1.0
         with:
           node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
 
       - name: Validar JSONs da Extensão VSCode
         run: |

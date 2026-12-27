@@ -198,12 +198,12 @@ let parse_ctor_decl hooks st ~vis_opt name_tok cd_name : (Ast.ctor_decl, Diagnos
         let chain_tok = cur st in
         if chain_tok.kind <> Token.KW_THIS && chain_tok.kind <> Token.KW_SUPER then
           err_at chain_tok ~hint:"delegate using ': this(...)' or ': super(...)'"
-            (Printf.sprintf "expected 'this' or 'super' after ':' in constructor '%s'" cd_name)
+            (Printf.sprintf "expected 'self' or 'super' after ':' in constructor '%s'" cd_name)
         else begin
           let is_super = chain_tok.kind = Token.KW_SUPER in
           bump st;
           if (cur st).kind <> Token.LPAREN then
-            err_at (cur st) (Printf.sprintf "expected '(' after ': %s' in constructor '%s'" (if is_super then "super" else "this") cd_name)
+            err_at (cur st) (Printf.sprintf "expected '(' after ': %s' in constructor '%s'" (if is_super then "super" else "self") cd_name)
           else
             match parse_call_arg_list hooks st ~close_kind:Token.RPAREN ~close_str:")" ~ctx_label:(if is_super then "super(...)" else "this(...)") with
             | Error e -> Error e

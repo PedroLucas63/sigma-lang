@@ -71,6 +71,14 @@ let lower_stmt hooks b (loops : loop_frame list) (s : Typed_ast.stmt) =
        patch b j_false (Ir.OP_JUMP_IF_FALSE (cur_ip b));
        hooks.lower_stmt b loops eb;
        patch b j_end (Ir.OP_JUMP (cur_ip b)))
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    Lower_try.lower_try_stmt hooks b loops s.span ttry_body ttry_handlers ttry_finally
+  | Typed_ast.TStmtThrow e ->
+    hooks.lower_expr b e;
+    ignore (emit b Ir.OP_THROW s.span)
+  | Typed_ast.TStmtRethrow ->
+    ignore (emit b Ir.OP_GET_EXN s.span);
+    ignore (emit b Ir.OP_THROW s.span)
   | Typed_ast.TStmtWhile { loop_id; cond; body; _ } ->
     let cond_ip = cur_ip b in
     hooks.lower_expr b cond;
@@ -221,10 +229,18 @@ let lower_stmt hooks b (loops : loop_frame list) (s : Typed_ast.stmt) =
     end
   | Typed_ast.TStmtMultiAssign { tma_targets; tma_rhs } ->
     Lower_user_types.lower_multi_assign hooks b s.span tma_targets tma_rhs
-  | Typed_ast.TStmtReturn None -> ignore (emit b Ir.OP_RETURN_VOID s.span)
+  | Typed_ast.TStmtReturn None ->
+    Lower_try.emit_active_finally hooks b loops;
+    ignore (emit b Ir.OP_RETURN_VOID s.span)
   | Typed_ast.TStmtReturn (Some e) ->
     hooks.lower_expr b e;
     Lower_user_types.emit_copy_if_struct b e;
+    if !Lower_try.active_finally <> [] then begin
+      let tr = fresh_temp b in
+      ignore (emit b (Ir.OP_SET_TEMP tr) s.span);
+      Lower_try.emit_active_finally hooks b loops;
+      ignore (emit b (Ir.OP_GET_TEMP tr) s.span)
+    end;
     ignore (emit b Ir.OP_RETURN s.span)
   | Typed_ast.TStmtExpr e ->
     hooks.lower_expr b e;

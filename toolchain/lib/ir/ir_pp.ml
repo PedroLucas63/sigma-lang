@@ -160,6 +160,11 @@ let pp_opcode fmt = function
   | OP_REG_SUBTYPE (s, p) -> Format.fprintf fmt "OP_REG_SUBTYPE %s -> %s" s p
   | OP_IS_TYPE t -> Format.fprintf fmt "OP_IS_TYPE %s" t
   | OP_CAST_TYPE t -> Format.fprintf fmt "OP_CAST_TYPE %s" t
+  | OP_OBJ_TO_STR -> Format.fprintf fmt "OP_OBJ_TO_STR"
+  | OP_OBJ_EQUALS -> Format.fprintf fmt "OP_OBJ_EQUALS"
+  | OP_OBJ_HASH -> Format.fprintf fmt "OP_OBJ_HASH"
+  | OP_IS_NULL -> Format.fprintf fmt "OP_IS_NULL"
+  | OP_AS_TYPE t -> Format.fprintf fmt "OP_AS_TYPE %s" t
   | OP_RETURN -> Format.fprintf fmt "OP_RETURN"
   | OP_RETURN_VOID -> Format.fprintf fmt "OP_RETURN_VOID"
   | OP_PRINT_I64 -> Format.fprintf fmt "OP_PRINT_I64"
@@ -189,6 +194,10 @@ let pp_opcode fmt = function
   | OP_ASSERT_EQ -> Format.fprintf fmt "OP_ASSERT_EQ"
   | OP_ASSERT_ERR { expected_code; passed; _ } ->
     Format.fprintf fmt "OP_ASSERT_ERR %s (%B)" expected_code passed
+  | OP_TRY_ENTER ip -> Format.fprintf fmt "OP_TRY_ENTER %d" ip
+  | OP_TRY_EXIT -> Format.fprintf fmt "OP_TRY_EXIT"
+  | OP_THROW -> Format.fprintf fmt "OP_THROW"
+  | OP_GET_EXN -> Format.fprintf fmt "OP_GET_EXN"
   | OP_HALT -> Format.fprintf fmt "OP_HALT"
 
 let pp_program fmt prog =

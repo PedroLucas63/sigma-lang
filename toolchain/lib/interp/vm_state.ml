@@ -58,6 +58,12 @@ type type_vtable = {
   vt_methods : (string, string) Hashtbl.t;
 }
 
+type try_handler = {
+  th_ip : int;
+  th_frame_depth : int;
+  th_saved_stack : value list;
+}
+
 type state = {
   mutable ip : int;
   mutable stack : value list;
@@ -72,6 +78,8 @@ type state = {
   mutable args : string list;
   mutable exit_code : int;
   mutable frames : frame list;
+  mutable try_stack : try_handler list;
+  mutable cur_exn : value option;
 }
 
 let max_call_depth = 100_000
@@ -91,6 +99,8 @@ let create_state ?(collect_assertions = false) ?stdin_lines ?(stream_stdout = fa
     args;
     exit_code = 0;
     frames = [];
+    try_stack = [];
+    cur_exn = None;
   }
 
 let rec value_to_string = function

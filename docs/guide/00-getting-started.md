@@ -34,7 +34,7 @@ dune exec sigma -- --help
 Crie um arquivo `hello.sgm`:
 
 ```sigma
-act main(args: string[]) {
+act main(args: str[]) {
     println("Olá, Sigma!");
     println("Executando:", args[0]);
 }
@@ -73,7 +73,7 @@ Isso cria a estrutura padrão:
 
 ## 4. Extensão Oficial para VSCode (`sigma-lang`)
 
-A extensão oficial fornece realce de sintaxe completo para arquivos `.sgm`, fechamento automático de blocos/comentários (`#` e `/* ... */`) e *snippets* de produtividade (`var`, `const`, `class`, `struct`, `record`, `new`, `fun`, `act`, `maina`, `mainf`, `assert`).
+A extensão oficial fornece realce de sintaxe completo para arquivos `.sgm`, fechamento automático de blocos/comentários (`#` e `/* ... */`) e *snippets* de produtividade (`var`, `const`, `class`, `struct`, `record`, `new`, `fn`, `act`, `maina`, `mainf`, `assert`).
 
 ### Instalação via Pacote `.vsix` (Releases do GitHub)
 

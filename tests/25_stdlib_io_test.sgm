@@ -10,11 +10,11 @@
 
 # 1. Auto-import e imports explícitos de `io`
 import io;
-from io import println as pln, read_line;
+from io import println as pln, readLine;
 from io import *;
 
-const rl := read_line();
-assert(rl, "linha completa", "read_line() auto-importada");
+const rl := readLine();
+assert(rl, "linha completa", "readLine() auto-importada");
 
 # 2. input(out ...) sem máscara
 input(out var i1: int, out var f1: float, out var b1: bool);
@@ -33,7 +33,7 @@ assert(second_arg, 200, "input posicional {1} mapeado para arg 1");
 
 # 5. input para lvalues existentes (array e campo de class)
 class Box {
-    public v: int;
+    pub v: int;
 }
 var arr: int[1] = [0];
 var box := new Box { v = 0 };
@@ -46,15 +46,15 @@ assert(box.v, 88, "io.input out para campo de class");
 prompt("Par: ", "{}-{}", out var p0: int, out var p1: int);
 assert((p0, p1), (11, 22), "prompt com máscara automática");
 
-const rb := io.read_block();
-assert(rb == "restante A" or rb == "restante A\n", true, "io.read_block() qualificado");
+const rb := io.readBlock();
+assert(rb == "restante A" or rb == "restante A\n", true, "io.readBlock() qualificado");
 
 # 7. print / println para primitivos e tipos compostos (tuple, array, class, struct, record)
 struct Vec2 {
-    public x: int;
-    public y: int;
+    pub x: int;
+    pub y: int;
 }
-record Pair(a: int, b: string);
+record Pair(a: int, b: str);
 
 pln("Compostos:", [1, 2], (10, "ok"), new Box { v = 5 }, new Vec2 { x = 1, y = 2 }, new Pair(3, "hi"));
 io.print("sem-quebra ");

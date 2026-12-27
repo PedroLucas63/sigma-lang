@@ -76,19 +76,139 @@ let rec is_subtype_visited (st : state) visited actual target =
     | None -> false
     | Some ps -> List.exists (fun p -> is_subtype_visited st (actual :: visited) p target) ps
 
+let value_matches_type (st : state) (v : value) (target : string) : bool =
+  if target = "object" then true
+  else
+    match v, target with
+    | VInt _, "int"
+    | VFloat _, "float"
+    | VDouble _, "double"
+    | VDecimal _, "decimal"
+    | VBool _, "bool"
+    | VChar _, "char"
+    | VString _, "str" -> true
+    | VUser u, t -> is_subtype_visited st [] u.uv_type t
+    | _ -> false
+
+let exec_is_null (st : state) : (unit, string) result =
+  match st.stack with
+  | VNull :: rest -> st.stack <- VBool true :: rest; Ok ()
+  | _ :: rest -> st.stack <- VBool false :: rest; Ok ()
+  | [] -> Error "VM stack underflow on OP_IS_NULL"
+
+let exec_as_type (st : state) (target : string) : (unit, string) result =
+  match st.stack with
+  | v :: rest ->
+    st.stack <- (if value_matches_type st v target then v else VNull) :: rest;
+    Ok ()
+  | [] -> Error "VM stack underflow on OP_AS_TYPE"
+
 let exec_is_type (st : state) (target : string) : (unit, string) result =
   match st.stack with
-  | VUser u :: rest ->
-    st.stack <- VBool (is_subtype_visited st [] u.uv_type target) :: rest;
-    Ok ()
-  | _ :: rest ->
-    st.stack <- VBool false :: rest;
+  | v :: rest ->
+    st.stack <- VBool (value_matches_type st v target) :: rest;
     Ok ()
   | [] -> Error "VM stack underflow on OP_IS_TYPE"
 
 let exec_cast_type (st : state) (target : string) : (unit, string) result =
   match st.stack with
-  | VUser u :: _ ->
-    if is_subtype_visited st [] u.uv_type target then Ok ()
-    else Error (Printf.sprintf "Runtime error: cannot cast '%s' to '%s'" u.uv_type target)
-  | _ -> Error "VM stack underflow or type error on OP_CAST_TYPE"
+  | v :: _ ->
+    if value_matches_type st v target then Ok ()
+    else
+      let actual =
+        match v with
+        | VInt _ -> "int" | VFloat _ -> "float" | VDouble _ -> "double"
+        | VDecimal _ -> "decimal" | VBool _ -> "bool" | VChar _ -> "char"
+        | VString _ -> "str" | VUser u -> u.uv_type | VNull -> "null"
+        | VTuple _ -> "tuple" | VArray _ -> "array" | VFun _ -> "fn" | VRef _ -> "ref"
+      in
+      Error (Printf.sprintf "Runtime error: cannot cast '%s' to '%s'" actual target)
+  | [] -> Error "VM stack underflow on OP_CAST_TYPE"
+
+let hash_mix h x =
+  let h1 = Int64.logxor h x in
+  Int64.mul h1 0x100000001b3L
+
+let hash_string (s : string) : int64 =
+  let h = ref 0xcbf29ce484222325L in
+  String.iter (fun c -> h := hash_mix !h (Int64.of_int (Char.code c))) s;
+  !h
+
+let rec value_hash (v : value) : int64 =
+  match v with
+  | VInt i -> hash_mix 0x9e3779b97f4a7c15L i
+  | VFloat f -> hash_mix 0x9e3779b97f4a7c15L (Int64.bits_of_float f)
+  | VDouble d -> hash_mix 0x9e3779b97f4a7c15L (Int64.bits_of_float d)
+  | VDecimal m -> hash_string (Sigma_common.Decimal.to_string m)
+  | VBool b -> if b then 1231L else 1237L
+  | VChar c -> hash_string c
+  | VString s -> hash_string s
+  | VNull -> 0L
+  | VTuple arr | VArray arr ->
+    Array.fold_left (fun acc x -> hash_mix acc (value_hash x)) 0xcbf29ce484222325L arr
+  | VUser u ->
+    if u.uv_kind = Sigma_sema.Ty.KindClass then
+      Int64.of_int (Hashtbl.hash u)
+    else
+      let h0 = hash_string u.uv_type in
+      Array.fold_left (fun acc x -> hash_mix acc (value_hash x)) h0 u.uv_fields
+  | VFun f -> Int64.of_int (Hashtbl.hash f)
+  | VRef r -> value_hash !r
+
+let find_obj_override (st : state) (u : user_value) (keys : string list) : value option =
+  match Hashtbl.find_opt st.type_vtables u.uv_type with
+  | None -> None
+  | Some vt ->
+    let rec go = function
+      | [] -> None
+      | k :: ks ->
+        (match Hashtbl.find_opt vt.vt_methods k with
+         | Some fn_name -> find_var st fn_name
+         | None -> go ks)
+    in
+    go keys
+
+let exec_obj_to_str (st : state) exec_call : (unit, string) result =
+  match st.stack with
+  | VUser u :: rest ->
+    (match find_obj_override st u [ "toString()"; "toString" ] with
+     | Some fv ->
+       st.stack <- VUser u :: fv :: rest;
+       exec_call st [ 0 ]
+     | None ->
+       st.stack <- VString (value_to_string (VUser u)) :: rest;
+       Ok ())
+  | v :: rest ->
+    st.stack <- VString (value_to_string v) :: rest;
+    Ok ()
+  | [] -> Error "VM stack underflow on OP_OBJ_TO_STR"
+
+let exec_obj_hash (st : state) exec_call : (unit, string) result =
+  match st.stack with
+  | VUser u :: rest ->
+    (match find_obj_override st u [ "hash()"; "hash" ] with
+     | Some fv ->
+       st.stack <- VUser u :: fv :: rest;
+       exec_call st [ 0 ]
+     | None ->
+       st.stack <- VInt (value_hash (VUser u)) :: rest;
+       Ok ())
+  | v :: rest ->
+    st.stack <- VInt (value_hash v) :: rest;
+    Ok ()
+  | [] -> Error "VM stack underflow on OP_OBJ_HASH"
+
+let exec_obj_equals (st : state) exec_call : (unit, string) result =
+  match st.stack with
+  | rhs :: VUser u :: rest ->
+    (match find_obj_override st u [ "equals(object)"; "equals" ] with
+     | Some fv ->
+       st.stack <- rhs :: VUser u :: fv :: rest;
+       exec_call st [ 0; 1 ]
+     | None ->
+       st.stack <- VBool (value_equal (VUser u) rhs) :: rest;
+       Ok ())
+  | rhs :: lhs :: rest ->
+    st.stack <- VBool (value_equal lhs rhs) :: rest;
+    Ok ()
+  | _ -> Error "VM stack underflow on OP_OBJ_EQUALS"

@@ -117,6 +117,14 @@ and rename_stmt_inner prefix top_vals top_types locals deps (s : Typed_ast.stmt)
       Typed_ast.TStmtBlock (List.map (rename_stmt_inner prefix top_vals top_types bl deps) ss)
     | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
       Typed_ast.TStmtIf { cond = re cond; then_branch = rs then_branch; else_branch = Option.map rs else_branch }
+    | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+      Typed_ast.TStmtTry {
+        ttry_body = List.map rs ttry_body;
+        ttry_handlers = List.map (fun (h : Typed_ast.typed_exn_handler) ->
+          { h with teh_body = List.map rs h.teh_body }) ttry_handlers;
+        ttry_finally = Option.map (List.map rs) ttry_finally }
+    | Typed_ast.TStmtThrow e -> Typed_ast.TStmtThrow (re e)
+    | Typed_ast.TStmtRethrow -> Typed_ast.TStmtRethrow
     | Typed_ast.TStmtWhile w -> Typed_ast.TStmtWhile { w with cond = re w.cond; body = rs w.body }
     | Typed_ast.TStmtFor f ->
       let bl = Hashtbl.copy locals in

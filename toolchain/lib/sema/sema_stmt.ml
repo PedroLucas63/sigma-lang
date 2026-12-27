@@ -60,16 +60,33 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
           None
         end else Some tc
     in
+    let then_narrow, else_narrow =
+      match tcond_opt with Some tc -> Sema_null.extract_null_narrowings env tc | None -> ([], [])
+    in
     let then_env =
       match tcond_opt with
       | Some tc ->
         let scs = Sema_inheritance.extract_smart_casts tc in
-        if scs = [] then env
+        if scs = [] && then_narrow = [] then env
         else
           let e = Hashtbl.copy env in
           List.iter (fun (n, ty) -> Hashtbl.replace e n { ty; decl_span = tc.span; is_const = true; const_kind = ShallowConst; is_ref_param = false; const_int = None }) scs;
+          List.iter (fun (n, ty) ->
+            match Hashtbl.find_opt env n with
+            | Some old -> Hashtbl.replace e n { old with ty }
+            | None -> ()) then_narrow;
           e
       | None -> env
+    in
+    let else_env =
+      if else_narrow = [] then env
+      else
+        let e = Hashtbl.copy env in
+        List.iter (fun (n, ty) ->
+          match Hashtbl.find_opt env n with
+          | Some old -> Hashtbl.replace e n { old with ty }
+          | None -> ()) else_narrow;
+        e
     in
     let tthen_opt =
       match hooks.check_stmt then_env scope_vars loop_stack next_loop_id then_branch with
@@ -80,7 +97,7 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
       match else_branch with
       | None -> Some None
       | Some eb ->
-        (match hooks.check_stmt env scope_vars loop_stack next_loop_id eb with
+        (match hooks.check_stmt else_env scope_vars loop_stack next_loop_id eb with
          | Ok teb -> Some (Some teb)
          | Error sub_errs -> errs := List.rev_append sub_errs !errs; None)
     in
@@ -88,6 +105,12 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
      | [], Some tc, Some tthen, Some telse ->
        Ok { Typed_ast.desc = Typed_ast.TStmtIf { cond = tc; then_branch = tthen; else_branch = telse }; span = s.span }
      | errors, _, _, _ -> Error errors)
+  | Ast.StmtSwitch { sw_expr; sw_arms } ->
+    Sema_switch.check_switch_stmt hooks env scope_vars loop_stack next_loop_id s.span sw_expr sw_arms
+  | Ast.StmtTry { try_body; try_handlers; try_finally } ->
+    Sema_try.check_try_stmt hooks env scope_vars loop_stack next_loop_id s.span try_body try_handlers try_finally
+  | Ast.StmtThrow e -> Sema_try.check_throw_stmt hooks env s.span e
+  | Ast.StmtRethrow -> Sema_try.check_rethrow_stmt s.span
   | Ast.StmtWhile { label; cond; body } ->
     Sema_stmt_loops.check_while_stmt hooks env loop_stack next_loop_id s.span label cond body
   | Ast.StmtFor { label; init; cond; step; body } ->
@@ -124,7 +147,7 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
                Diagnostic.error
                  ~hint:"the optional 3rd argument of 'assert' is a diagnostic description string"
                  ~code:"E0104" ~span:tm.span
-                 (Printf.sprintf "type mismatch in 'assert' message: expected 'string', found '%s'"
+                 (Printf.sprintf "type mismatch in 'assert' message: expected 'str', found '%s'"
                     (Ty.to_string tm.ty))
                :: !errs;
              None
@@ -173,7 +196,7 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
                Diagnostic.error
                  ~hint:"the optional 3rd argument of 'assert_error' is a diagnostic description string"
                  ~code:"E0104" ~span:tm.span
-                 (Printf.sprintf "type mismatch in 'assert_error' message: expected 'string', found '%s'"
+                 (Printf.sprintf "type mismatch in 'assert_error' message: expected 'str', found '%s'"
                     (Ty.to_string tm.ty))
                :: !errs;
              None
@@ -212,7 +235,7 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
     in
     if not is_top_level then
       Error [ Diagnostic.error ~code:"E0002" ~span:s.span
-                "visibility modifiers on 'fun', 'act', 'var', and 'const' are only allowed at top level" ]
+                "visibility modifiers on 'fn', 'act', 'var', and 'const' are only allowed at top level" ]
     else
       (match hooks.check_stmt env scope_vars loop_stack next_loop_id inner with
        | Error es -> Error es

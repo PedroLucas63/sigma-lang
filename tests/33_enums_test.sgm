@@ -1,30 +1,30 @@
 # Suíte 33: Enumerações (enum com metadados como método, values() e tipos aninhados)
 
-public enum Status {
+pub enum Status {
     PENDENTE,
     ATIVO,
     CANCELADO
 }
 
-public enum HttpCode : int {
+pub enum HttpCode : int {
     OK = 200,
     NOT_FOUND = 404,
     SERVER_ERROR = 500
 }
 
-public enum Planeta(massa : double, raio : double) {
+pub enum Planeta(massa : double, raio : double) {
     MERCURIO(3.303e23d, 2.4397e6d),
     TERRA(5.976e24d, 6.37814e6d),
     MARTE(6.421e23d, 3.3972e6d)
 }
 
-public enum Role : int (label : string, nivel : int) {
+pub enum Role : int (label : str, nivel : int) {
     GUEST = 0 ("Convidado", 1),
     ADMIN = 99 ("Administrador", 10)
 }
 
-public class Http {
-    public enum Method {
+pub class Http {
+    pub enum Method {
         GET,
         POST,
         DELETE
@@ -58,7 +58,7 @@ assert(Role.ADMIN.nivel(), 10);
 
 # 4. Percorrer todas as variantes com .values()
 var count : int = 0;
-var nomes : string = "";
+var nomes : str = "";
 foreach (var pl in Planeta.values()) {
     count++;
     nomes = nomes + pl.name() + ",";
@@ -75,8 +75,8 @@ assert(m_list[0] == Http.Method.GET, true);
 assert(m_list[2] == Http.Method.DELETE, true);
 
 # 6. Diagnósticos esperados
-assert_error("E0153", "enum Cor { A; fun f() : int { return 1; } }", "methods not allowed in enum");
-assert_error("E0153", "enum Cor { A; static fun f() : int { return 1; } }", "static not allowed in enum");
+assert_error("E0153", "enum Cor { A; fn f() : int { return 1; } }", "methods not allowed in enum");
+assert_error("E0153", "enum Cor { A; static fn f() : int { return 1; } }", "static not allowed in enum");
 assert_error("E0153", "enum Cor { A } var c := new Cor {};", "new not allowed on enum");
 assert_error("E0153", "enum P(x : int) { A(1) } var v := P.A.x;", "metadata must be called as method");
 assert_error("E0154", "enum P(x : int) { A }", "missing metadata argument");

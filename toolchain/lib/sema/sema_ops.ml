@@ -100,6 +100,7 @@ let binop_of_assign_op (op : Ast.assign_op) : Ast.binop option =
   | Ast.AssignXor -> Some Ast.BinXor
   | Ast.AssignShl -> Some Ast.BinShl
   | Ast.AssignShr -> Some Ast.BinShr
+  | Ast.AssignCoalesce -> None
 
 let validate_format_spec (spec : Ast.format_spec) (ty : Ty.t) : (unit, Diagnostic.t) result =
   let is_numeric =
@@ -127,7 +128,7 @@ let validate_format_spec (spec : Ast.format_spec) (ty : Ty.t) : (unit, Diagnosti
   else if spec.precision <> None && not supports_prec then
     Error
       (Diagnostic.error
-         ~hint:"precision '.N' is only supported on 'float', 'double', 'decimal' (decimal places) and 'string' (max characters)"
+         ~hint:"precision '.N' is only supported on 'float', 'double', 'decimal' (decimal places) and 'str' (max characters)"
          ~code:"E0104" ~span:spec.span
          (Printf.sprintf "precision specifier cannot be applied to value of type '%s'" (Ty.to_string ty)))
   else Ok ()

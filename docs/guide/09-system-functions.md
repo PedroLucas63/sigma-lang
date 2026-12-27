@@ -18,18 +18,19 @@ println(); # apenas quebra de linha
 
 ---
 
-## 2. Entrada Padrão (`input` e `prompt`)
+## 2. Entrada Padrão (`readLine`, `readBlock`, `input` e `prompt`)
 
-- `input()` — lê uma linha inteira do `stdin` como `string` (sem `\n` final).
-- `input(T)` / `input(T1, T2, ...)` — lê uma linha e faz parsing estático para o(s) tipo(s) especificado(s), retornando um escalar ou uma tupla `(T1, T2, ...)`.
-- `input("...${T}...")` — extrai valores delimitados por máscara literal.
-- `prompt(msg, ...)` — exibe `msg` (sem `\n`) antes de realizar a leitura com as mesmas regras de `input`.
+- `readLine()` — lê uma linha inteira do `stdin` como `str` (sem `\n` final).
+- `readBlock()` — lê todo o restante do `stdin` como `str`.
+- `input(out var x: T, ...)` — lê uma linha e faz parsing estático para os alvos `out` especificados.
+- `input("...{}...", out ...)` / `input("...{0}...", out ...)` — extrai valores delimitados por máscara literal (`{}` sequencial ou `{0}` posicional).
+- `prompt(msg, out ...)` — exibe `msg` (sem `\n`) antes de realizar a leitura com as mesmas regras de `input`.
 
 ```sigma
-var linha := input();
-var idade := input(int);
-var (a, b) := prompt("Dois números: ", int, double);
-var (h, m) := input("${int}:${int}");
+var linha := readLine();
+input(out var idade: int);
+prompt("Dois números: ", out var a: int, out var b: double);
+input("{}:{}", out var h: int, out var m: int);
 ```
 
 ---
@@ -57,7 +58,7 @@ Disponíveis no escopo global para chamadas diretas (não podem ser redeclarados
 
 | Intrínseco | Assinatura | Descrição |
 | :--- | :--- | :--- |
-| `__PRINT_STRING` | `(value: string): void` | Imprime `string` UTF-8 com *flush* imediato |
+| `__PRINT_STRING` | `(value: string): void` | Imprime `str` UTF-8 com *flush* imediato |
 | `__PRINT_INT` | `(value: int): void` | Imprime inteiro 64-bit com *flush* |
 | `__PRINT_FLOAT` | `(value: float): void` | Imprime `float` 32-bit com *flush* |
 | `__PRINT_DOUBLE` | `(value: double): void` | Imprime `double` 64-bit com *flush* |
@@ -66,7 +67,7 @@ Disponíveis no escopo global para chamadas diretas (não podem ser redeclarados
 | `__PRINT_CHAR` | `(value: char): void` | Imprime code point UTF-8 com *flush* |
 | `__PRINT_NEWLINE` | `(): void` | Imprime `\n` com *flush* |
 
-### Leitura (`string`)
+### Leitura (`str`)
 
 | Intrínseco | Assinatura | Descrição |
 | :--- | :--- | :--- |

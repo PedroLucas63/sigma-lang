@@ -8,13 +8,22 @@ let keyword_or_ident st word =
   | "const" -> Token.KW_CONST
   | "if" -> Token.KW_IF
   | "else" -> Token.KW_ELSE
+  | "switch" -> Token.KW_SWITCH
+  | "case" -> Token.KW_CASE
+  | "default" -> Token.KW_DEFAULT
+  | "when" -> Token.KW_WHEN
+  | "try" -> Token.KW_TRY
+  | "catch" -> Token.KW_CATCH
+  | "rethrow" -> Token.KW_RETHROW
+  | "finally" -> Token.KW_FINALLY
+  | "throw" -> Token.KW_THROW
   | "while" -> Token.KW_WHILE
   | "for" -> Token.KW_FOR
   | "foreach" -> Token.KW_FOREACH
   | "in" -> Token.KW_IN
   | "break" -> Token.KW_BREAK
   | "continue" -> Token.KW_CONTINUE
-  | "fun" -> Token.KW_FUN
+  | "fn" -> Token.KW_FUN
   | "act" -> Token.KW_ACT
   | "return" -> Token.KW_RETURN
   | "ref" -> Token.KW_REF
@@ -25,17 +34,17 @@ let keyword_or_ident st word =
   | "interface" -> Token.KW_INTERFACE
   | "enum" -> Token.KW_ENUM
   | "new" -> Token.KW_NEW
-  | "public" -> Token.KW_PUBLIC
-  | "protected" -> Token.KW_PROTECTED
-  | "private" -> Token.KW_PRIVATE
-  | "internal" -> Token.KW_INTERNAL
+  | "pub" -> Token.KW_PUBLIC
+  | "prot" -> Token.KW_PROTECTED
+  | "priv" -> Token.KW_PRIVATE
+  | "pkg" -> Token.KW_INTERNAL
   | "static" -> Token.KW_STATIC
   | "abstract" -> Token.KW_ABSTRACT
   | "sealed" -> Token.KW_SEALED
   | "virtual" -> Token.KW_VIRTUAL
   | "override" -> Token.KW_OVERRIDE
   | "operator" -> Token.KW_OPERATOR
-  | "this" -> Token.KW_THIS
+  | "self" -> Token.KW_THIS
   | "super" -> Token.KW_SUPER
   | "is" -> Token.KW_IS
   | "extends" -> Token.KW_EXTENDS
@@ -55,8 +64,11 @@ let keyword_or_ident st word =
     if peek st = '=' && peek_next st <> '=' then (advance st; Token.KW_XOR_EQ)
     else Token.KW_XOR
   | "not" -> Token.KW_NOT
+  | "null" -> Token.KW_NULL
   | "true" -> Token.BOOL true
   | "false" -> Token.BOOL false
+  | "inf" -> Token.DOUBLE Float.infinity
+  | "nan" -> Token.DOUBLE Float.nan
   | _ -> Token.IDENT word
 
 let read_ident st tokens start_pos =
@@ -133,7 +145,14 @@ let read_symbol st tokens errors start_pos c =
     if peek st = '.' then (advance st; emit Token.ELLIPSIS)
     else emit Token.DOT_DOT
   | '.' -> advance st; emit Token.DOT
-  | '?' -> advance st; emit Token.QUESTION
+  | '?' ->
+    advance st;
+    if peek st = '.' then (advance st; emit Token.QUESTION_DOT)
+    else if peek st = '?' then begin
+      advance st;
+      if peek st = '=' then (advance st; emit Token.QUESTION_QUESTION_EQ)
+      else emit Token.QUESTION_QUESTION
+    end else emit Token.QUESTION
   | '|' -> advance st; emit Token.PIPE
   | ',' -> advance st; emit Token.COMMA
   | ';' -> advance st; emit Token.SEMI

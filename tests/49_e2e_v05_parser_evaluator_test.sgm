@@ -1,0 +1,127 @@
+# Test 49: E2E v0.5.0 — Pipeline de Parsing, Switch, Null Safety e Exceções
+
+from io import println;
+from types import Int, Double, Bool, Char, Str;
+
+class EvalError : Exception {
+    pub code: int;
+    pub EvalError(msg: str, code: int) : super(msg) {
+        self.code = code;
+    }
+}
+
+class ParseError : EvalError {
+    pub ParseError(msg: str) : super(msg, 400) {}
+}
+
+class DivZeroError : EvalError {
+    pub DivZeroError(msg: str) : super(msg, 422) {}
+}
+
+class UnknownOpError : EvalError {
+    pub UnknownOpError(msg: str) : super(msg, 404) {}
+}
+
+fn evalBinary(lhsStr: str?, op: str?, rhsStr: str?): double {
+    if (lhsStr is null or op is null or rhsStr is null) {
+        throw new ParseError("missing operand or operator");
+    }
+    var a := Double.parseOrNull(lhsStr ?? "");
+    var b := Double.parseOrNull(rhsStr ?? "");
+    if (a is null or b is null) {
+        throw new ParseError("invalid number");
+    }
+    var av := a ?? 0.0d;
+    var bv := b ?? 0.0d;
+    switch (op) {
+        case "+":
+            return av + bv;
+        case "-":
+            return av - bv;
+        case "*":
+            return av * bv;
+        case "/":
+            if (bv == 0.0d) { throw new DivZeroError("division by zero"); }
+            return av / bv;
+        case "^":
+            return av ^ bv;
+        default:
+            throw new UnknownOpError("unknown op: ${op}");
+    }
+}
+
+var audit := "";
+fn safeEval(a: str?, op: str?, b: str?): str {
+    try {
+        try {
+            var res := evalBinary(a, op, b);
+            return "OK:${res}";
+        } rethrow (e: DivZeroError | UnknownOpError) {
+            audit += "R${e.code};";
+        }
+    } catch (e: ParseError) {
+        return "PARSE:${e.code}";
+    } catch (e: DivZeroError | UnknownOpError) {
+        return "MATH:${e.code}";
+    } catch {
+        return "OTHER";
+    } finally {
+        audit += "F;";
+    }
+    return "UNREACH";
+}
+
+assert(safeEval("10", "+", "5"), "OK:15", "eval soma");
+assert(safeEval("2", "^", "8"), "OK:256", "eval pow");
+assert(safeEval("9", "/", "0"), "MATH:422", "eval div zero + rethrow");
+assert(safeEval("9", "%", "2"), "MATH:404", "eval unknown op + rethrow");
+assert(safeEval(null, "+", "1"), "PARSE:400", "eval null arg");
+assert(safeEval("abc", "+", "1"), "PARSE:400", "eval invalid number");
+assert(Str.equals(audit, "F;F;R422;F;R404;F;F;F;"), true, "audit rethrow + finally");
+
+# Conditional rethrow + generic catch + switch expression com object
+fn classifyValue(v: object): str {
+    if (v is int n) {
+        return switch (n) {
+            case 0 => "zero",
+            case 1..9 => "small:${n}",
+            case 10 | 20 | 30 => "dec:${n}",
+            case var x when x < 0 => "neg:${x}",
+            default => "big:${n}",
+        };
+    } else if (v is str s) {
+        return Str.isEmpty(s) ? "empty" : "str:${s}";
+    }
+    return "other";
+}
+
+assert(classifyValue(0), "zero", "obj switch zero");
+assert(classifyValue(5), "small:5", "obj switch range");
+assert(classifyValue(20), "dec:20", "obj switch multi-val");
+assert(classifyValue(-7), "neg:-7", "obj switch var+when");
+assert(classifyValue(99), "big:99", "obj switch default");
+assert(classifyValue(""), "empty", "obj str empty");
+assert(classifyValue("sigma"), "str:sigma", "obj str value");
+
+# Nested exception propagation across recursive calls
+fn boomAt(depth: int): int {
+    if (depth <= 0) {
+        throw new EvalError("leaf", 999);
+    }
+    try {
+        return boomAt(depth - 1);
+    } catch (e: EvalError) {
+        if (depth == 3) {
+            return e.code + depth;
+        }
+        rethrow;
+    }
+}
+assert(boomAt(5), 1002, "recursive rethrow unwind");
+
+# Bool & Char utilities
+assert(Bool.parseOrNull("true") ?? false, true, "Bool.parseOrNull");
+assert(Int.parseOrNull("not-int") ?? -99, -99, "Int.parseOrNull fallback");
+assert(Char.isAlnum('7') and Char.isAlpha('Q') and Char.isWhitespace('\t'), true, "Char checks");
+
+println("E2E v0.5 parser/evaluator stress test passed!");

@@ -31,6 +31,10 @@ and pp_expr fmt (e : expr) =
   | ExprBool b -> Format.fprintf fmt "%B" b
   | ExprChar c -> Format.fprintf fmt "'%s'" c
   | ExprString s -> Format.fprintf fmt "%S" s
+  | ExprNull -> Format.fprintf fmt "null"
+  | ExprCoalesce (l, r) -> Format.fprintf fmt "(%a ?? %a)" pp_expr l pp_expr r
+  | ExprNullField (b, f) -> Format.fprintf fmt "%a?.%s" pp_expr b f
+  | ExprAs { as_expr; as_type } -> Format.fprintf fmt "(%a as %s)" pp_expr as_expr (type_expr_to_string as_type)
   | ExprInterp parts ->
     Format.fprintf fmt "\"";
     List.iter
@@ -40,11 +44,11 @@ and pp_expr fmt (e : expr) =
       parts;
     Format.fprintf fmt "\""
   | ExprIdent id -> Format.fprintf fmt "%s" id
-  | ExprThis -> Format.fprintf fmt "this"
+  | ExprThis -> Format.fprintf fmt "self"
   | ExprSuper -> Format.fprintf fmt "super"
   | ExprIs { is_expr; is_type; is_bind } ->
     Format.fprintf fmt "(%a is %s%s)" pp_expr is_expr (type_expr_to_string is_type)
-      (match is_bind with Some (n, _) -> " var " ^ n | None -> "")
+      (match is_bind with Some (n, _) -> " " ^ n | None -> "")
   | ExprCast { cast_type; cast_expr } ->
     Format.fprintf fmt "((%s) %a)" (type_expr_to_string cast_type) pp_expr cast_expr
   | ExprTuple items ->
@@ -103,7 +107,7 @@ and pp_expr fmt (e : expr) =
       (Format.pp_print_list ~pp_sep:(fun fmt () -> Format.fprintf fmt ", ") pp_arg)
       args
   | ExprLambda lam ->
-    let kw = if lam.lam_is_act then "act" else "fun" in
+    let kw = if lam.lam_is_act then "act" else "fn" in
     let params_s = format_params lam.lam_params in
     let ret_s =
       match lam.lam_ret with
@@ -124,6 +128,8 @@ and pp_expr fmt (e : expr) =
       pp_expr e3
   | ExprTernary (c, t, f) ->
     Format.fprintf fmt "(%a ? %a : %a)" pp_expr c pp_expr t pp_expr f
+  | ExprSwitch { sw_expr; sw_earms } ->
+    Format.fprintf fmt "switch (%a) { %d arms }" pp_expr sw_expr (List.length sw_earms)
   | ExprAssign (lval, op, rhs) ->
     Format.fprintf fmt "(%a %s %a)" pp_lvalue lval (assign_op_to_string op) pp_expr rhs
   | ExprIncDec (PreInc, lval) ->
@@ -168,6 +174,11 @@ and pp_stmt fmt (s : stmt) =
     Format.fprintf fmt "if (%a) %a" pp_expr cond pp_stmt then_branch
   | StmtIf { cond; then_branch; else_branch = Some eb } ->
     Format.fprintf fmt "if (%a) %a else %a" pp_expr cond pp_stmt then_branch pp_stmt eb
+  | StmtSwitch { sw_expr; sw_arms } ->
+    Format.fprintf fmt "switch (%a) { %d arms }" pp_expr sw_expr (List.length sw_arms)
+  | StmtTry { try_handlers; _ } -> Format.fprintf fmt "try { ... } (%d handlers)" (List.length try_handlers)
+  | StmtThrow e -> Format.fprintf fmt "throw %a;" pp_expr e
+  | StmtRethrow -> Format.fprintf fmt "rethrow;"
   | StmtWhile { label; cond; body } ->
     Format.fprintf fmt "%swhile (%a) %a" (format_label label) pp_expr cond pp_stmt body
   | StmtFor { label; init; cond; step; body } ->

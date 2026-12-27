@@ -27,9 +27,9 @@ let test_url_import_parity () =
     let h = Digest.to_hex (Digest.string url) in
     write_file (Filename.concat tmp_dir (h ^ ".sgm")) code
   in
-  write_cached helper_url "public fun triplo(x: int): int { return x * 3; }\n";
+  write_cached helper_url "pub fn triplo(x: int): int { return x * 3; }\n";
   write_cached lib_raw_url
-    "import \"helper.sgm\";\npublic fun calc(x: int): int { return helper.triplo(x) + 1; }\n";
+    "import \"helper.sgm\";\npub fn calc(x: int): int { return helper.triplo(x) + 1; }\n";
   let prog_src =
     Source.of_string ~filename:"<url_test>"
       ~content:

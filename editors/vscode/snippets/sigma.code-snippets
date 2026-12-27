@@ -120,21 +120,21 @@
   "Typed Input (No Prompt)": {
     "prefix": "input",
     "body": [
-      "var ${1:val} := input(${2|int,float,double,decimal,bool,char,string|});"
+      "input(out var ${1:val}: ${2|int,float,double,decimal,bool,char,string|});"
     ],
-    "description": "Read a statically-typed value from stdin without a prompt"
+    "description": "Read a statically-typed value from stdin into an out variable"
   },
   "Structured Mask Input": {
     "prefix": "inputm",
     "body": [
-      "var (${1:a}, ${2:b}) := input(\"\\${${3:int}}-\\${${4:int}}\");"
+      "input(\"${1:{}-{}}\", out var ${2:a}: ${3:int}, out var ${4:b}: ${5:int});"
     ],
     "description": "Read multiple typed values from stdin using a structured mask"
   },
   "Prompt Input": {
     "prefix": "prompt",
     "body": [
-      "var ${1:val} := prompt(\"${2:Enter value: }\", ${3|int,float,double,decimal,bool,char,string|});"
+      "prompt(\"${1:Enter value: }\", out var ${2:val}: ${3|int,float,double,decimal,bool,char,string|});"
     ],
     "description": "Display a prompt message and read a statically-typed value from stdin"
   },
@@ -180,16 +180,16 @@
   "Main Procedure (act main)": {
     "prefix": "maina",
     "body": [
-      "act main(${1:args: string[]}) {",
+      "act main(${1:args: str[]}) {",
       "  $0",
       "}"
     ],
     "description": "Declare an automatic entry point procedure"
   },
-  "Main Function (fun main)": {
+  "Main Function (fn main)": {
     "prefix": "mainf",
     "body": [
-      "fun main(${1:args: string[]}): int {",
+      "fn main(${1:args: str[]}): int {",
       "  $0",
       "  return 0;",
       "}"
@@ -197,9 +197,9 @@
     "description": "Declare an automatic entry point function returning an exit code"
   },
   "Function Declaration": {
-    "prefix": "fun",
+    "prefix": "fn",
     "body": [
-      "fun ${1:name}(${2:params}): ${3:int} {",
+      "fn ${1:name}(${2:params}): ${3:int} {",
       "  $0",
       "  return ${4:0};",
       "}"
@@ -218,7 +218,7 @@
   "Generic Function": {
     "prefix": "fung",
     "body": [
-      "fun ${1:name}<${2:T}>(${3:x}: ${2:T}): ${4:T} {",
+      "fn ${1:name}<${2:T}>(${3:x}: ${2:T}): ${4:T} {",
       "  $0",
       "  return ${3:x};",
       "}"
@@ -228,7 +228,7 @@
   "Property with Custom Get/Set": {
     "prefix": "prop",
     "body": [
-      "public ${1:name}: ${2:int} {",
+      "pub ${1:name}: ${2:int} {",
       "  get => field;",
       "  set { field = value; }",
       "}"

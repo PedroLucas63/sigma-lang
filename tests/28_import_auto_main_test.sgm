@@ -3,7 +3,7 @@
 import mod_math as m;
 from mod_math import somar, PI;
 
-fun main() : int {
+fn main() : int {
     assert(m.dobro_mais_um(7), 15, "import ... as com auto-main");
     assert(somar(3, 4), 7, "from ... import com auto-main");
     assert(PI, 3.14159d, "constante importada com auto-main");

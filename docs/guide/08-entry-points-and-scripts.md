@@ -6,7 +6,7 @@ A Sigma suporta tanto a execução direta em estilo *script* (com instruções n
 
 ## 1. Ponto de Entrada `main` Automático
 
-Quando um arquivo `.sgm` possui **apenas declarações** no nível superior (`class`, `struct`, `record`, `fun`, `act`, `var`, `const`) — sem instruções executáveis soltas como `println(...)`, `if`, laços ou expressões — e define uma função `main` compatível, a Sigma a executa automaticamente após inicializar as declarações globais.
+Quando um arquivo `.sgm` possui **apenas declarações** no nível superior (`class`, `struct`, `record`, `fn`, `act`, `var`, `const`) — sem instruções executáveis soltas como `println(...)`, `if`, laços ou expressões — e define uma função `main` compatível, a Sigma a executa automaticamente após inicializar as declarações globais.
 
 ### Assinaturas Suportadas
 
@@ -18,7 +18,7 @@ Quando um arquivo `.sgm` possui **apenas declarações** no nível superior (`cl
 ```sigma
 const APP_NAME := "SigmaCLI";
 
-fun main(args: string[]): int {
+fn main(args: str[]): int {
     println("Programa:", args[0]);
     foreach (var arg in args) {
         println(" ->", arg);

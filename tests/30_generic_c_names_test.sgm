@@ -1,20 +1,20 @@
 # Suíte 30: Múltiplas instanciações de métodos genéricos no backend C99 (Issue #50)
 
 class Box<T>(v : T) {
-    public value : T = v;
+    pub value : T = v;
 
-    public fun get_or(fallback : T, use_val : bool) : T {
-        return use_val ? this.value : fallback;
+    pub fn get_or(fallback : T, use_val : bool) : T {
+        return use_val ? self.value : fallback;
     }
 }
 
-fun id<T>(x : T) : T {
+fn id<T>(x : T) : T {
     return x;
 }
 
-fun main() : int {
+fn main() : int {
     var bi := new Box<int>(42);
-    var bs := new Box<string>("sigma");
+    var bs := new Box<str>("sigma");
     var bd := new Box<double>(3.5d);
 
     assert(bi.get_or(0, true), 42);
@@ -24,6 +24,6 @@ fun main() : int {
     assert(bd.get_or(0.0d, true), 3.5d);
 
     assert(id<int>(7), 7);
-    assert(id<string>("ok"), "ok");
+    assert(id<str>("ok"), "ok");
     return 0;
 }

@@ -18,7 +18,8 @@ let emit_struct_init hooks (tsi_name : string) (tsi_kind : Ty.user_type_kind) (t
     tsi_args
     |> List.mapi (fun i arg ->
          let c_arg = emit_copy_if_struct arg (hooks.emit_expr arg) in
-         Printf.sprintf "%s->items[%d] = %s;" obj_var i (emit_box_val arg.ty c_arg))
+         let boxed = match arg.desc with Typed_ast.TExprNull -> "sgm_val_null()" | _ -> emit_box_val arg.ty c_arg in
+         Printf.sprintf "%s->items[%d] = %s;" obj_var i boxed)
     |> String.concat " "
   in
   Printf.sprintf "__extension__ ({ sgm_obj_t *%s = sgm_user_alloc(%d, %s, INT64_C(%d)); (void)%s; %s %s; })"
@@ -28,6 +29,9 @@ let emit_field_assign hooks (e : Typed_ast.expr) (target : Typed_ast.expr) (idx 
     (op : Ast.assign_op) (rhs : Typed_ast.expr) : string =
   let field = c_val_union_field e.ty in
   match op, e.ty with
+  | Ast.AssignEq, (Ty.Object | Ty.Nullable _ | Ty.Null) ->
+    let c_rhs = emit_copy_if_struct rhs (hooks.emit_expr rhs) in
+    Printf.sprintf "((%s)->items[%d] = (%s))" (hooks.emit_expr target) idx (emit_box_val rhs.ty c_rhs)
   | Ast.AssignEq, _ ->
     let c_rhs = emit_copy_if_struct rhs (hooks.emit_expr rhs) in
     Printf.sprintf "((%s)->items[%d].u.%s = (%s))" (hooks.emit_expr target) idx field c_rhs

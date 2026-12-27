@@ -1,0 +1,88 @@
+# Teste do tipo raiz universal 'object' e métodos padrão (Issue #25)
+# Cobre boxing transparente, toString/equals/hash padrão e override, is/cast em object,
+# e unificação de ramos heterogêneos no operador ternário (cond ? a : b -> object).
+
+pub class Pessoa {
+    pub nome: str;
+    pub idade: int;
+
+    pub Pessoa(nome: str, idade: int) {
+        self.nome = nome;
+        self.idade = idade;
+    }
+
+    pub override fn toString(): str {
+        return "${self.nome} (${self.idade})";
+    }
+
+    pub override fn equals(other: object): bool {
+        if (other is Pessoa p) {
+            return self.nome == p.nome and self.idade == p.idade;
+        }
+        return false;
+    }
+
+    pub override fn hash(): int {
+        return self.nome.hash() xor self.idade;
+    }
+}
+
+pub struct Ponto {
+    pub x: int;
+    pub y: int;
+}
+
+# 1. Boxing transparente em object
+var oi: object = 42;
+var os: object = "Sigma";
+var ob: object = true;
+var p1 := new Pessoa("Ana", 30);
+var p2 := new Pessoa("Ana", 30);
+var op: object = p1;
+
+# 2. toString() padrão em primitivos e override direto em class
+assert(oi.toString(), "42", "object(int).toString()");
+assert(os.toString(), "Sigma", "object(str).toString()");
+assert(ob.toString(), "true", "object(bool).toString()");
+assert(p1.toString(), "Ana (30)", "Pessoa.toString() sobrescrito");
+
+# 3. equals(other: object) e hash()
+assert(oi.equals(42), true, "int.equals(42)");
+assert(oi.equals("42"), false, "int.equals('42') deve ser false");
+assert(p1.equals(p2), true, "Pessoa.equals override compara conteúdo");
+assert(p1.hash() == p2.hash(), true, "Pessoa.hash override consistente com equals");
+
+var pt1 := new Ponto { x = 3, y = 4 };
+var pt2 := new Ponto { x = 3, y = 4 };
+assert(pt1.equals(pt2), true, "struct.equals estrutural padrão");
+assert(pt1.hash() == pt2.hash(), true, "struct.hash estrutural consistente");
+assert(os.hash() == "Sigma".hash(), true, "str.hash determinístico");
+
+# 4. is / smart cast e downcast em object
+assert(oi is int, true, "object(int) is int");
+assert(oi is str, false, "object(int) is str");
+assert(op is Pessoa, true, "object(Pessoa) is Pessoa");
+var matched := 0;
+if (oi is int n) {
+    matched = n + 1;
+}
+assert(matched, 43, "smart cast 'if (oi is int n)'");
+var s_cast: str = (str) os;
+assert(s_cast, "Sigma", "downcast explícito (str) os");
+
+# 5. Ternário heterogêneo unificado para object (qualquer contexto + interpolação)
+var has_val := false;
+var na := "N/A";
+var opt_val := 10;
+var r1: object = has_val ? opt_val : na;
+var r2: object = true ? opt_val : na;
+assert(r1.toString(), "N/A", "ternário heterogêneo false -> str boxed em object");
+assert(r2.toString(), "10", "ternário heterogêneo true -> int boxed em object");
+assert("${has_val ? opt_val : na}", "N/A", "ternário heterogêneo em interpolação false");
+assert("${true ? opt_val : na}", "10", "ternário heterogêneo em interpolação true");
+
+# 6. Diagnósticos
+assert_error("E0149", "class Bad { pub override fn toString(): int { return 1; } }", "assinatura inválida em override toString");
+assert_error("E0149", "class Bad { pub override fn equals(x: int): bool { return true; } }", "assinatura inválida em override equals");
+assert_error("E0149", "class Bad { pub override fn hash(): str { return \"x\"; } }", "assinatura inválida em override hash");
+assert_error("E0104", "var o: object = 10; var x: int = o;", "object exige cast explícito para int");

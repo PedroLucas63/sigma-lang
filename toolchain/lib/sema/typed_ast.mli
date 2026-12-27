@@ -113,6 +113,22 @@ and expr_desc =
       tcast_expr : expr;
       tcast_target : string;
     }
+  | TExprObjCall of {
+      toc_kind : [ `ToString | `Equals | `Hash ];
+      toc_recv : expr;
+      toc_arg : expr option;
+    }
+  | TExprCoalesce of expr * expr
+  | TExprNullField of {
+      tnf_recv : expr;
+      tnf_field : string;
+      tnf_idx : int;
+      tnf_elem_ty : Ty.t;
+    }
+  | TExprAs of {
+      tas_expr : expr;
+      tas_target : string;
+    }
   | TExprIfaceGetProp of {
       tig_recv : expr;
       tig_iface : string;
@@ -169,6 +185,8 @@ and foreach_head =
       ty : Ty.t;
     }
 
+and typed_exn_handler = { teh_is_rethrow : bool; teh_bind : (string * Ty.t) option; teh_types : string list; teh_body : stmt list }
+
 and stmt_desc =
   | TStmtVarDecl of var_decl
   | TStmtDestruct of destruct_decl
@@ -178,6 +196,9 @@ and stmt_desc =
       then_branch : stmt;
       else_branch : stmt option;
     }
+  | TStmtTry of { ttry_body : stmt list; ttry_handlers : typed_exn_handler list; ttry_finally : stmt list option }
+  | TStmtThrow of expr
+  | TStmtRethrow
   | TStmtWhile of {
       loop_id : int;
       label : string option;

@@ -77,7 +77,7 @@ let rec check_type_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t)
           | Ok (uf_get, uf_set, uf_init) ->
             (match Sema_types.resolve_type_expr f.field_type None with
              | Error err -> errs := err :: !errs
-             | Ok fty ->
+             | Ok fty -> if f.field_is_weak then (match fty with Ty.Nullable (Ty.User (Ty.KindClass, _) | Ty.User (Ty.KindInterface, _) | Ty.Object) -> () | _ -> errs := Diagnostic.error ~code:"E0158" ~span:f.field_span ~hint:"use 'weak' only on nullable reference types, e.g. 'weak Node?' or 'weak object?'" (Printf.sprintf "'weak' field '%s' must have a nullable class/interface/object type, found '%s'" f.field_name (Ty.to_string fty)) :: !errs);
                if (kind = Ty.KindStruct || kind = Ty.KindRecord) && Sema_accessors.value_type_reaches (Hashtbl.create 8) td.td_name fty then
                  errs := Diagnostic.error ~hint:"use 'class' instead of 'struct'/'record' for recursive self-referential types"
                            ~code:"E0120" ~span:f.field_span (Printf.sprintf "recursive value type '%s' cannot contain itself by value" td.td_name) :: !errs;

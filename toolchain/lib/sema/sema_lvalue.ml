@@ -96,7 +96,7 @@ let check_lvalue hooks (env : env) ~for_op (lval : Ast.lvalue)
      | None ->
        (match name, !in_prop_accessor, !current_type_ctx with
         | "field", Some (tname, pname, idx, fty), Some (_, kind, false) when idx >= 0 ->
-          let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (kind, tname); span = name_span } in
+          let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "self"; ty = Ty.User (kind, tname); span = name_span } in
           Ok (Typed_ast.TLValField (this_e, pname, idx), fty, "backing field")
         | _ ->
           let undeclared () =

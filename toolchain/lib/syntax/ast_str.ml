@@ -3,7 +3,7 @@ open Ast_types
 let type_expr_span = function
   | TypeNamed (_, sp) | TypeGeneric (_, _, sp) | TypeWildcard sp
   | TypeWildcardExtends (_, sp) | TypeWildcardSuper (_, sp)
-  | TypeTuple (_, sp) | TypeArray (_, _, sp) | TypeFun (_, _, sp) -> sp
+  | TypeTuple (_, sp) | TypeArray (_, _, sp) | TypeFun (_, _, sp) | TypeNullable (_, sp) -> sp
 
 let param_mode_prefix = function
   | ParamVal -> ""
@@ -12,6 +12,7 @@ let param_mode_prefix = function
 
 let rec type_expr_to_string = function
   | TypeNamed (name, _) -> name
+  | TypeNullable (inner, _) -> type_expr_to_string inner ^ "?"
   | TypeWildcard _ -> "?"
   | TypeWildcardExtends (te, _) -> "? extends " ^ type_expr_to_string te
   | TypeWildcardSuper (te, _) -> "? super " ^ type_expr_to_string te
@@ -77,6 +78,7 @@ let assign_op_to_string = function
   | AssignXor -> "xor="
   | AssignShl -> "<<="
   | AssignShr -> ">>="
+  | AssignCoalesce -> "??="
 
 let incdec_op_to_string = function
   | PreInc | PostInc -> "++"

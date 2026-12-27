@@ -8,6 +8,7 @@ type subst_ctx = {
 
 let rec subst_type_expr (ctx : subst_ctx) (te : Ast.type_expr) : Ast.type_expr =
   match te with
+  | Ast.TypeNullable (t, sp) -> Ast.TypeNullable (subst_type_expr ctx t, sp)
   | Ast.TypeNamed (name, sp) ->
     (match List.assoc_opt name ctx.tmap with
      | Some repl -> repl
@@ -56,7 +57,10 @@ let rec subst_expr (ctx : subst_ctx) (e : Ast.expr) : Ast.expr =
   let desc =
     match e.desc with
     | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
-    | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprThis | Ast.ExprSuper -> e.desc
+    | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprNull | Ast.ExprThis | Ast.ExprSuper -> e.desc
+    | Ast.ExprCoalesce (l, r) -> Ast.ExprCoalesce (subst_expr ctx l, subst_expr ctx r)
+    | Ast.ExprNullField (b, f) -> Ast.ExprNullField (subst_expr ctx b, f)
+    | Ast.ExprAs { as_expr; as_type } -> Ast.ExprAs { as_expr = subst_expr ctx as_expr; as_type = subst_type_expr ctx as_type }
     | Ast.ExprIs { is_expr; is_type; is_bind } ->
       Ast.ExprIs { is_expr = subst_expr ctx is_expr; is_type = subst_type_expr ctx is_type; is_bind }
     | Ast.ExprCast { cast_type; cast_expr } ->
@@ -96,6 +100,8 @@ let rec subst_expr (ctx : subst_ctx) (e : Ast.expr) : Ast.expr =
       Ast.ExprChainCmp (subst_expr ctx a, op1, subst_expr ctx b, op2, subst_expr ctx c)
     | Ast.ExprTernary (c, t, f) ->
       Ast.ExprTernary (subst_expr ctx c, subst_expr ctx t, subst_expr ctx f)
+    | Ast.ExprSwitch { sw_expr; sw_earms } ->
+      Ast.ExprSwitch { sw_expr = subst_expr ctx sw_expr; sw_earms = List.map (subst_switch_earm ctx) sw_earms }
     | Ast.ExprAssign (lv, op, rhs) -> Ast.ExprAssign (subst_lvalue ctx lv, op, subst_expr ctx rhs)
     | Ast.ExprIncDec (op, lv) -> Ast.ExprIncDec (op, subst_lvalue ctx lv)
   in
@@ -202,8 +208,37 @@ and subst_stmt (ctx : subst_ctx) (s : Ast.stmt) : Ast.stmt =
     | Ast.StmtExpr ex -> Ast.StmtExpr (subst_expr ctx ex)
     | Ast.StmtVis (v, sub) -> Ast.StmtVis (v, subst_stmt ctx sub)
     | Ast.StmtEnumDecl _ -> s.desc
+    | Ast.StmtSwitch { sw_expr; sw_arms } ->
+      Ast.StmtSwitch { sw_expr = subst_expr ctx sw_expr; sw_arms = List.map (subst_switch_arm ctx) sw_arms }
+    | Ast.StmtTry { try_body; try_handlers; try_finally } ->
+      Ast.StmtTry {
+        try_body = subst_stmts ctx try_body;
+        try_handlers = List.map (fun (h : Ast.exn_handler) ->
+          { h with eh_types = List.map (subst_type_expr ctx) h.eh_types; eh_body = subst_stmts ctx h.eh_body }) try_handlers;
+        try_finally = Option.map (subst_stmts ctx) try_finally }
+    | Ast.StmtThrow e -> Ast.StmtThrow (subst_expr ctx e)
+    | Ast.StmtRethrow -> Ast.StmtRethrow
   in
   { s with desc }
+
+and subst_switch_pat ctx = function
+  | Ast.PatNull sp -> Ast.PatNull sp
+  | Ast.PatBind (n, sp) -> Ast.PatBind (n, sp)
+  | Ast.PatRange (lo, hi, sp) -> Ast.PatRange (subst_expr ctx lo, subst_expr ctx hi, sp)
+  | Ast.PatType p -> Ast.PatType { p with pat_ty = subst_type_expr ctx p.pat_ty }
+  | Ast.PatValue ve -> Ast.PatValue (subst_expr ctx ve)
+
+and subst_switch_arm ctx (a : Ast.switch_arm) =
+  { a with
+    sa_patterns = List.map (subst_switch_pat ctx) a.sa_patterns;
+    sa_guard = Option.map (subst_expr ctx) a.sa_guard;
+    sa_body = subst_stmts ctx a.sa_body }
+
+and subst_switch_earm ctx (a : Ast.switch_earm) =
+  { a with
+    sea_patterns = List.map (subst_switch_pat ctx) a.sea_patterns;
+    sea_guard = Option.map (subst_expr ctx) a.sea_guard;
+    sea_expr = subst_expr ctx a.sea_expr }
 
 and subst_stmts ctx ss = List.map (subst_stmt ctx) ss
 

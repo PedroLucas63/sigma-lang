@@ -1,15 +1,15 @@
 # Suíte 14: Ponto de Entrada Automático (main) e Parâmetro string[]
 
-record AppConfig(name: string, version: int);
+record AppConfig(name: str, version: int);
 
 const APP_NAME := "SigmaApp";
 var global_counter := 10;
 
-fun helper(x: int): int {
+fn helper(x: int): int {
     return x + global_counter;
 }
 
-fun main(args: string[]): int {
+fn main(args: str[]): int {
     var cfg := new AppConfig(APP_NAME, 1);
     assert(cfg.name, "SigmaApp", "const global disponível em main");
     assert(cfg.version, 1, "record global disponível em main");
@@ -27,7 +27,7 @@ fun main(args: string[]): int {
     assert(seen >= 0, true, "foreach sobre args: string[]");
 
     # Array sem tamanho fixo fora de parâmetro continua exigindo inicializador (E0106)
-    assert_error("E0106", "var bad: string[];", "T[] sem inicializador fora de parâmetro");
+    assert_error("E0106", "var bad: str[];", "T[] sem inicializador fora de parâmetro");
 
     return 0;
 }

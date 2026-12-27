@@ -65,7 +65,7 @@ assert(tuple_sums, [30, 50], "foreach (var (a, b) in l) somando elementos das tu
 var records := [(100, "ignorado", 2.5d), (200, "também", 3.5d)];
 var total_weight := 0.0d;
 var total_id := 0;
-foreach (const (id, _, w) : (int, string, double) in records) {
+foreach (const (id, _, w) : (int, str, double) in records) {
   total_id += id;
   total_weight += w;
 }
@@ -134,7 +134,7 @@ assert(temp_inside, 777, "Variável de bloco interno não vaza após break/conti
 assert_error("E0104", "while (123) {}", "Condição de while não-booleana");
 assert_error("E0104", "for (var i := 0; i + 1; i++) {}", "Condição de for não-booleana");
 assert_error("E0104", "foreach (var x in (10, 20)) {}", "foreach sobre tupla em vez de array");
-assert_error("E0104", "foreach (var x : string in [1, 2, 3]) {}", "Tipo anotado incompatível no foreach");
+assert_error("E0104", "foreach (var x : str in [1, 2, 3]) {}", "Tipo anotado incompatível no foreach");
 assert_error("E0104", "foreach (var (a, b, c) in [(1, 2), (3, 4)]) {}", "Aridade incorreta no desempacotamento do foreach");
 assert_error("E0104", "foreach (var (a, b) in [10, 20, 30]) {}", "Desempacotamento de elemento escalar no foreach");
 assert_error("E0102", "for (var z := 0; z < 3; z++) {} println(z);", "Uso de variável do for fora de seu escopo");

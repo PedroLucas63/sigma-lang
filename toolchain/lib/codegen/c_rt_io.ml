@@ -5,7 +5,7 @@ let c_runtime_io =
   while (start < len && (s[start] == ' ' || s[start] == '\t')) start++;
   size_t end = len;
   while (end > start && (s[end - 1] == ' ' || s[end - 1] == '\t')) end--;
-  char *out = (char*)malloc(end - start + 1);
+  char *out = sgm_str_alloc(end - start + 1);
   memcpy(out, s + start, end - start);
   out[end - start] = '\0';
   return out;
@@ -137,7 +137,7 @@ __attribute__((unused)) static sgm_val_t sgm_parse_prim(sgm_tag_t tag, const cha
     }
     case SGM_TAG_CHAR: {
       if (sgm_utf8_cp_len(raw) == 1) {
-        char *dup = (char*)malloc(strlen(raw) + 1);
+        char *dup = sgm_str_alloc(strlen(raw) + 1);
         strcpy(dup, raw);
         return sgm_val_char(dup);
       }
@@ -149,7 +149,7 @@ __attribute__((unused)) static sgm_val_t sgm_parse_prim(sgm_tag_t tag, const cha
       exit(1);
     }
     case SGM_TAG_STR: {
-      char *dup = (char*)malloc(strlen(raw) + 1);
+      char *dup = sgm_str_alloc(strlen(raw) + 1);
       strcpy(dup, raw);
       return sgm_val_str(dup);
     }
@@ -173,7 +173,7 @@ __attribute__((unused)) static void sgm_input_pack(const char *prompt, const cha
       size_t start = i;
       while (i < len && line[i] != ' ' && line[i] != '\t') i++;
       if (count < n + 1) {
-        char *tok = (char*)malloc(i - start + 1);
+        char *tok = sgm_str_alloc(i - start + 1);
         memcpy(tok, line + start, i - start); tok[i - start] = '\0';
         toks[count] = tok;
       }

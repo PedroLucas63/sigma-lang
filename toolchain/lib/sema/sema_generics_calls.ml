@@ -137,8 +137,8 @@ let check_generic_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
          Error (Diagnostic.error ~code:"E0141" ~span "failed to instantiate generic type"))
 
 let vis_str = function
-  | Ast.VisPublic -> "public" | Ast.VisInternal -> "internal"
-  | Ast.VisProtected -> "protected" | Ast.VisPrivate -> "private"
+  | Ast.VisPublic -> "pub" | Ast.VisInternal -> "pkg"
+  | Ast.VisProtected -> "prot" | Ast.VisPrivate -> "priv"
 
 let check_qualified_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
     (name : string) (targs : Ast.type_expr list) (args : Ast.call_arg list) (inits : Ast.call_arg list option)
