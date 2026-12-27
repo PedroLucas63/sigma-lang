@@ -78,7 +78,7 @@ let check_call hooks (env : env) (e : Ast.expr) (tcallee : Typed_ast.expr)
           (match names_opt with
            | None ->
              call_err
-               ~hint:"named arguments are only available when calling a declared 'fun'/'act' directly by its name"
+               ~hint:"named arguments are only available when calling a declared 'fn'/'act' directly by its name"
                nsp (Printf.sprintf "cannot use named argument '%s' here" nm)
            | Some names ->
              let rec find_idx i = function

@@ -31,11 +31,11 @@ let scaffold ~root_dir ~name ~version ~kind_is_lib ~src_dir ~entry ~test_dir ~na
       if kind_is_lib then
         if native_sources <> [] then
           Printf.sprintf
-            "# Biblioteca %s (%s)\nextern \"C\" from %S fun native_add(a: int, b: int): int;\n\npublic fun somar(a: int, b: int): int {\n  return native_add(a, b);\n}\n"
+            "# Biblioteca %s (%s)\nextern \"C\" from %S fn native_add(a: int, b: int): int;\n\npub fn somar(a: int, b: int): int {\n  return native_add(a, b);\n}\n"
             name version (List.hd native_sources)
         else
           Printf.sprintf
-            "# Biblioteca %s (%s)\npublic fun somar(a: int, b: int): int {\n  return a + b;\n}\n"
+            "# Biblioteca %s (%s)\npub fn somar(a: int, b: int): int {\n  return a + b;\n}\n"
             name version
       else
         Printf.sprintf

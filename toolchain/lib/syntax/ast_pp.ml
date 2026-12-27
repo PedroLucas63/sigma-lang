@@ -40,7 +40,7 @@ and pp_expr fmt (e : expr) =
       parts;
     Format.fprintf fmt "\""
   | ExprIdent id -> Format.fprintf fmt "%s" id
-  | ExprThis -> Format.fprintf fmt "this"
+  | ExprThis -> Format.fprintf fmt "self"
   | ExprSuper -> Format.fprintf fmt "super"
   | ExprIs { is_expr; is_type; is_bind } ->
     Format.fprintf fmt "(%a is %s%s)" pp_expr is_expr (type_expr_to_string is_type)
@@ -103,7 +103,7 @@ and pp_expr fmt (e : expr) =
       (Format.pp_print_list ~pp_sep:(fun fmt () -> Format.fprintf fmt ", ") pp_arg)
       args
   | ExprLambda lam ->
-    let kw = if lam.lam_is_act then "act" else "fun" in
+    let kw = if lam.lam_is_act then "act" else "fn" in
     let params_s = format_params lam.lam_params in
     let ret_s =
       match lam.lam_ret with

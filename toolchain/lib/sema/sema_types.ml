@@ -8,7 +8,7 @@ let resolve_input_type (ty_name : string) (sp : Span.t) : (Ty.t, Diagnostic.t) r
   | None ->
     Error
       (Diagnostic.error
-         ~hint:"supported input types are 'int', 'float', 'double', 'decimal', 'bool', 'char', and 'string'"
+         ~hint:"supported input types are 'int', 'float', 'double', 'decimal', 'bool', 'char', and 'str'"
          ~code:"E0101" ~span:sp
          (Printf.sprintf "unknown or unsupported input type '%s'" ty_name))
 
@@ -33,7 +33,7 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
         | None ->
           Error
             (Diagnostic.error
-               ~hint:"supported types: 'int', 'float', 'double', 'decimal', 'bool', 'char', 'string', user types, tuples '(T1, T2)', or arrays 'T[N]'"
+               ~hint:"supported types: 'int', 'float', 'double', 'decimal', 'bool', 'char', 'str', user types, tuples '(T1, T2)', or arrays 'T[N]'"
                ~code:"E0101" ~span:ty_span
                (Printf.sprintf "unknown or unsupported type '%s'" ty_name))))
   | Ast.TypeWildcard sp | Ast.TypeWildcardExtends (_, sp) | Ast.TypeWildcardSuper (_, sp) ->
@@ -235,7 +235,7 @@ let resolve_fun_signature (fd : Ast.fun_decl)
     | Some (Ast.TypeNamed ("void", sp)) ->
       errs :=
         Diagnostic.error ~hint:"use 'act' to declare a procedure without a return value"
-          ~code:"E0113" ~span:sp "a 'fun' must declare a value return type, not 'void'"
+          ~code:"E0113" ~span:sp "a 'fn' must declare a value return type, not 'void'"
         :: !errs;
       None
     | Some te ->

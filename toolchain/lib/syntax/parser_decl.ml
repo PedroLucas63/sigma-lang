@@ -224,7 +224,7 @@ let parse_fun_params ?hooks st : (Ast.fun_param list, Diagnostic.t) result =
   params false []
 
 let parse_fun_decl hooks st kw_tok ~is_act : (Ast.stmt, Diagnostic.t) result =
-  let kw_name = if is_act then "act" else "fun" in
+  let kw_name = if is_act then "act" else "fn" in
   let name_tok = cur st in
   match name_tok.kind with
   | Token.IDENT name ->

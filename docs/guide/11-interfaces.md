@@ -1,28 +1,28 @@
 # 11. Interfaces (`interface`)
 
-Uma `interface` define um contrato polimórfico de métodos (`fun`/`act`) e propriedades (`{ get; set; init; }`) que pode ser implementado por `class`, `struct` e `record`.
+Uma `interface` define um contrato polimórfico de métodos (`fn`/`act`) e propriedades (`{ get; set; init; }`) que pode ser implementado por `class`, `struct` e `record`.
 
 ---
 
 ## 1. Sintaxe
 
 ```sigma
-public interface Nomeavel {
-    fun nome(): string;
-    rotulo: string { get; }
+pub interface Nomeavel {
+    fn nome(): str;
+    rotulo: str { get; }
 }
 
-public interface Serializable {
-    fun to_json(): string;
+pub interface Serializable {
+    fn to_json(): str;
 }
 
-public interface Entidade : Nomeavel, Serializable {
+pub interface Entidade : Nomeavel, Serializable {
     id: int { get; }
 }
 ```
 
 - Interfaces suportam **herança múltipla** entre si (`interface A : B, C`).
-- Todos os membros declarados em uma `interface` são implicitamente `public` e não possuem corpo.
+- Todos os membros declarados em uma `interface` são implicitamente `pub` e não possuem corpo.
 - Não é possível instanciar uma `interface` diretamente via `new` (`E0146`).
 
 ---
@@ -30,22 +30,22 @@ public interface Entidade : Nomeavel, Serializable {
 ## 2. Implementação em `class`, `struct` e `record`
 
 ```sigma
-public class Usuario : Entidade {
-    public id: int;
-    public _nome: string;
+pub class Usuario : Entidade {
+    pub id: int;
+    pub _nome: str;
 
-    public Usuario(id: int, nome: string) {
-        this.id = id;
-        this._nome = nome;
+    pub Usuario(id: int, nome: str) {
+        self.id = id;
+        self._nome = nome;
     }
 
-    public fun nome(): string { return this._nome; }
-    public rotulo: string { get => this._nome; }
-    public fun to_json(): string { return "{\"id\":" + this.id + "}"; }
+    pub fn nome(): str { return self._nome; }
+    pub rotulo: str { get => self._nome; }
+    pub fn to_json(): str { return "{\"id\":" + self.id + "}"; }
 }
 ```
 
-- Todos os membros da interface devem ser implementados como `public` com assinatura e acessores compatíveis (`E0145`).
+- Todos os membros da interface devem ser implementados como `pub` com assinatura e acessores compatíveis (`E0145`).
 - Subclasses de uma `class` que implementa uma interface herdam automaticamente os contratos da classe base.
 
 ---
@@ -53,7 +53,7 @@ public class Usuario : Entidade {
 ## 3. Restrições Genéricas (`where T is Interface`)
 
 ```sigma
-fun imprimir_nome<T>(item: T): string where T is Nomeavel {
+fn imprimir_nome<T>(item: T): str where T is Nomeavel {
     return item.nome();
 }
 ```
@@ -64,6 +64,6 @@ fun imprimir_nome<T>(item: T): string where T is Nomeavel {
 
 | Código | Descrição |
 | :--- | :--- |
-| `E0145` | Membro obrigatório não implementado, assinatura incompatível, visibilidade não-`public` ou acessor ausente. |
+| `E0145` | Membro obrigatório não implementado, assinatura incompatível, visibilidade não-`pub` ou acessor ausente. |
 | `E0146` | Tentativa de instanciar `interface` diretamente via `new`. |
 | `E0147` | Ciclo na hierarquia de interfaces ou herança de tipo inválido. |

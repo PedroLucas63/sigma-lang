@@ -1,10 +1,10 @@
 # Suíte de Testes 10 — Closures e Captura Léxica de Escopo
 
 # 1. Exemplo de referência com variáveis locais e sombreamento de globais
-fun example(a: int, b: int): int(int) {
+fn example(a: int, b: int): int(int) {
     var c := a + b;
     var d := 10;
-    fun op(a: int): int {
+    fn op(a: int): int {
         return a * d + c;
     }
     return op;
@@ -18,9 +18,9 @@ assert(c, 5);
 assert(d, 0);
 
 # 2. Mutação de variável capturada (acumulador / contador independente)
-fun make_counter(start: int): int() {
+fn make_counter(start: int): int() {
     var count := start;
-    fun inc(): int {
+    fn inc(): int {
         count += 1;
         return count;
     }
@@ -36,9 +36,9 @@ assert(c1(), 3);
 assert(c2(), 102);
 
 # 3. Múltiplas closures compartilhando a mesma célula por referência
-fun make_cell(init: int): (int(), void(int)) {
+fn make_cell(init: int): (int(), void(int)) {
     var value := init;
-    fun get(): int { return value; }
+    fn get(): int { return value; }
     act set(v: int) { value = v; }
     return (get, set);
 }
@@ -51,8 +51,8 @@ set_val(-10);
 assert(get_val(), -10);
 
 # 4. Captura direta de parâmetros do escopo pai
-fun multiplier(factor: int): int(int) {
-    fun apply(x: int): int {
+fn multiplier(factor: int): int(int) {
+    fn apply(x: int): int {
         return x * factor;
     }
     return apply;
@@ -64,9 +64,9 @@ assert(double_it(10), 20);
 assert(triple_it(10), 30);
 
 # 5. Closures aninhadas em múltiplos níveis (3 níveis de escopo léxico)
-fun nest3(x: int): int(int) {
-    fun mid(y: int): int {
-        fun inner(z: int): int {
+fn nest3(x: int): int(int) {
+    fn mid(y: int): int {
+        fn inner(z: int): int {
             return x * 100 + y * 10 + z;
         }
         return inner(5);
@@ -78,8 +78,8 @@ var m := nest3(2);
 assert(m(4), 245); # 2*100 + 4*10 + 5
 
 # 6. Funções recursivas locais
-fun run_fact(n: int): int {
-    fun local_fact(k: int): int {
+fn run_fact(n: int): int {
+    fn local_fact(k: int): int {
         if (k <= 1) return 1;
         return k * local_fact(k - 1);
     }
@@ -91,8 +91,8 @@ assert(run_fact(1), 1);
 assert(run_fact(0), 1);
 
 # 7. Closures com aplicação parcial e argumentos nomeados
-fun make_linear(scale: int, offset: int): int(int) {
-    fun transform(x: int): int {
+fn make_linear(scale: int, offset: int): int(int) {
+    fn transform(x: int): int {
         return x * scale + offset;
     }
     return transform;
@@ -102,8 +102,8 @@ var lin := make_linear(offset=10, scale=3);
 assert(lin(5), 25); # 5 * 3 + 10
 
 # 8. Currying sobre funções retornadas que capturam estado
-fun make_adder(bias: int): int(int, int) {
-    fun add_both(a: int, b: int): int {
+fn make_adder(bias: int): int(int, int) {
+    fn add_both(a: int, b: int): int {
         return a + b + bias;
     }
     return add_both;
@@ -115,8 +115,8 @@ assert(add_partial(5), 125);
 assert(add_b(7, 3), 110);
 
 # 9. Captura de tipos compostos (strings, tuplas e arrays)
-fun make_prefixer(prefix: string): string(string) {
-    fun with_pfx(msg: string): string {
+fn make_prefixer(prefix: str): str(str) {
+    fn with_pfx(msg: str): str {
         return "${prefix}: ${msg}";
     }
     return with_pfx;

@@ -1,18 +1,18 @@
 # Funções e Procedimentos em Sigma
 
-Na linguagem **Sigma**, funções (`fun`) e procedimentos (`act`) são cidadãos de primeira classe (podem ser armazenados em variáveis, passados como argumentos e retornados), mas possuem uma distinção semântica clara:
+Na linguagem **Sigma**, funções (`fn`) e procedimentos (`act`) são cidadãos de primeira classe (podem ser armazenados em variáveis, passados como argumentos e retornados), mas possuem uma distinção semântica clara:
 
-1. **`fun` (Função):** Sempre produz um valor e exige retorno com tipo explícito (`return <expr>;`).
+1. **`fn` (Função):** Sempre produz um valor e exige retorno com tipo explícito (`return <expr>;`).
 2. **`act` (Procedimento/Ação):** Não produz valor (retorno `void`), sendo executado por seus efeitos colaterais. O `return;` sem expressão é opcional.
 
 ---
 
-## 1. Declaração de Funções (`fun`)
+## 1. Declaração de Funções (`fn`)
 
 A sintaxe de uma função exige a declaração dos tipos dos parâmetros e o tipo do valor de retorno:
 
 ```sigma
-fun soma(a: int, b: int): int {
+fn soma(a: int, b: int): int {
     return a + b;
 }
 
@@ -24,7 +24,7 @@ println("Resultado: ${r}"); # 30
 Funções podem chamar a si mesmas recursivamente de forma direta:
 
 ```sigma
-fun fatorial(n: int): int {
+fn fatorial(n: int): int {
     if (n <= 1) {
         return 1;
     }
@@ -67,7 +67,7 @@ acumular(70);
 Funções e procedimentos podem ser armazenados em variáveis:
 
 ```sigma
-fun mult(a: int, b: int): int {
+fn mult(a: int, b: int): int {
     return a * b;
 }
 
@@ -91,7 +91,7 @@ assert(r1, r2);
 É possível passar argumentos associando explicitamente o nome do parâmetro com `=`:
 
 ```sigma
-fun potencia(base: int, exp: int): int {
+fn potencia(base: int, exp: int): int {
     return base ^ exp;
 }
 
@@ -121,7 +121,7 @@ A sintaxe de tipo de função é `<tipo_retorno>(<tipos_parametros>)`:
 
 ```sigma
 var operacao: int(int, int) = mult;
-var logger: void(string) = print;
+var logger: void(str) = print;
 ```
 
 ---
@@ -131,9 +131,9 @@ var logger: void(string) = print;
 Funções e procedimentos podem ser declarados no interior de blocos ou de outras funções. Quando uma função interna acessa variáveis do escopo onde foi definida, ela atua como uma **closure**, capturando essas variáveis por referência:
 
 ```sigma
-fun make_counter(start: int): int() {
+fn make_counter(start: int): int() {
     var count := start;
-    fun inc(): int {
+    fn inc(): int {
         count += 1;
         return count;
     }
@@ -153,10 +153,10 @@ assert(c1(), 3);
 Como funções são objetos de primeira classe, o escopo utilizado para resolver variáveis é estritamente o local onde a função foi **definida**, e não o ponto onde ela é chamada:
 
 ```sigma
-fun example(a: int, b: int): int(int) {
+fn example(a: int, b: int): int(int) {
     var c := a + b;
     var d := 10;
-    fun op(a: int): int {
+    fn op(a: int): int {
         return a * d + c;
     }
     return op;
@@ -213,7 +213,7 @@ O modificador `out` permite que uma função preencha valores de saída adiciona
 - Na chamada, o chamador pode passar uma variável existente `out <var>` ou declarar uma nova variável diretamente no ponto de chamada com `out var <nome> [: <tipo>]`:
 
 ```sigma
-fun dividir(a: int, b: int, out resto: int): int {
+fn dividir(a: int, b: int, out resto: int): int {
     resto = a % b;
     return a // b;
 }
@@ -246,14 +246,14 @@ assert(resto3, 3);
 A Sigma suporta expressões de funções e procedimentos anônimos (*lambdas*) utilizando o operador `=>`:
 
 - **Sintaxe geral:** `[fun | act]({<parâmetro>})[: <tipo-retorno>] => <comando ou expressão>`
-- Em `fun(...)`, o `: <tipo-retorno>` é **opcional**: quando omitido, o compilador infere automaticamente o tipo a partir da expressão ou das instruções `return` do corpo (`: void` em `fun` é proibido com `E0113`).
+- Em `fun(...)`, o `: <tipo-retorno>` é **opcional**: quando omitido, o compilador infere automaticamente o tipo a partir da expressão ou das instruções `return` do corpo (`: void` em `fn` é proibido com `E0113`).
 - Em `act(...)`, o retorno é sempre `void` e especificar `: <tipo>` é proibido com `E0113`.
 
 ### Formas de Corpo após `=>`
-1. **Expressão direta (`fun` retorna o valor; `act` avalia pelos efeitos colaterais):**
+1. **Expressão direta (`fn` retorna o valor; `act` avalia pelos efeitos colaterais):**
 ```sigma
-var mul : int(int, int) = fun(a: int, b: int): int => a * b;
-var soma := fun(a: int, b: int) => a + b; # infere int(int, int)
+var mul : int(int, int) = fn(a: int, b: int): int => a * b;
+var soma := fn(a: int, b: int) => a + b; # infere int(int, int)
 
 var total := 0;
 var acumular := act(v: int) => total += v;
@@ -262,13 +262,13 @@ acumular(15);
 
 2. **Comando único sem chaves (`return`, `if`/`else`, `while`, `for`, `foreach`, `print`, `println`, `assert`):**
 ```sigma
-var abs_fn := fun(x: int) => if (x >= 0) return x; else return -x;
-var log := act(msg: string) => println("[LOG]", msg);
+var abs_fn := fn(x: int) => if (x >= 0) return x; else return -x;
+var log := act(msg: str) => println("[LOG]", msg);
 ```
 
 3. **Bloco com chaves (`{ ... }`):**
 ```sigma
-var divmod := fun(a: int, b: int, out resto: int): int => {
+var divmod := fn(a: int, b: int, out resto: int): int => {
     resto = a % b;
     return a // b;
 };

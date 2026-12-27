@@ -1,6 +1,6 @@
 # 01. Variáveis, Tipos Primitivos, Ponto Flutuante, Strings Interpoladas e `print`/`println`
 
-Neste guia prático você aprenderá a declarar variáveis em **Sigma (`.sgm`)** usando todos os tipos primitivos da linguagem — inteiros (`int`), ponto flutuante (`float`, `double`, `decimal`), booleanos (`bool`), caracteres Unicode (`char`) e textos com interpolação (`string`) — e a exibir resultados na tela com `print(...)` e `println(...)`.
+Neste guia prático você aprenderá a declarar variáveis em **Sigma (`.sgm`)** usando todos os tipos primitivos da linguagem — inteiros (`int`), ponto flutuante (`float`, `double`, `decimal`), booleanos (`bool`), caracteres Unicode (`char`) e textos com interpolação (`str`) — e a exibir resultados na tela com `print(...)` e `println(...)`.
 
 ---
 
@@ -75,10 +75,10 @@ println(convergiu, mostrar_log, inicializado);
 
 ---
 
-## 4. Caracteres Unicode (`char`) e Textos com Interpolação (`string`)
+## 4. Caracteres Unicode (`char`) e Textos com Interpolação (`str`)
 
 - **`char`:** Delimitado por aspas simples `'...'`, armazena exatamente **1 code point Unicode UTF-8** (qualquer idioma, símbolo matemático ou emoji).
-- **`string`:** Delimitada por aspas duplas `"..."`, suporta escapes (`\n`, `\t`, `\"`, `\\`, `\$`) e **interpolação de expressões** com `${...}` para qualquer tipo primitivo.
+- **`str`:** Delimitada por aspas duplas `"..."`, suporta escapes (`\n`, `\t`, `\"`, `\\`, `\$`) e **interpolação de expressões** com `${...}` para qualquer tipo primitivo.
 
 ```sigma
 var letra : char = 'Σ';
@@ -122,9 +122,9 @@ println("${titulo:.3}");      # "Sig" (truncamento de string em 3 caracteres)
 ## 4.1. Entrada de Dados Estaticamente Tipada (`read_line`, `input` e `prompt`)
 
 A Sigma resolve a entrada de dados com tipagem estática através da biblioteca padrão `io`:
-- **`read_line()` / `read_block()`** — lê texto bruto do `stdin` como `string`.
+- **`read_line()` / `read_block()`** — lê texto bruto do `stdin` como `str`.
 - **`input(out ...)`** — lê do `stdin` **sem** exibir mensagem de prompt, preenchendo parâmetros `out` / `out var`.
-- **`prompt(<msg>, out ...)`** — **obriga** o 1º argumento a ser a mensagem de prompt (`string`), imprime-a sem quebra de linha e lê do `stdin`.
+- **`prompt(<msg>, out ...)`** — **obriga** o 1º argumento a ser a mensagem de prompt (`str`), imprime-a sem quebra de linha e lê do `stdin`.
 
 ```sigma
 # 1. Leitura sem prompt via read_line() e input(out ...)
@@ -134,7 +134,7 @@ input(out var peso: float, out var altura: float);             # -> (float, floa
 input("{}.{}.{}-{}", out var p1: int, out var p2: int, out var p3: int, out var dig: int);
 
 # 2. Leitura com prompt obrigatório via prompt(<msg>, out ...)
-prompt("Nome: ", out var nome: string);
+prompt("Nome: ", out var nome: str);
 prompt("Nota: ", out var nota: decimal);
 prompt("Coordenadas (x y): ", out var x: int, out var y: int);
 prompt("Data: ", "{}/{}/{}", out var dia: int, out var mes: int, out var ano: int);
@@ -151,7 +151,7 @@ A Sigma **nunca** faz coerção implícita entre tipos distintos:
 var a : double = 10.0;
 
 # ERRO E0104: expected 'string', found 'char'
-var b : string = 'a';
+var b : str = 'a';
 
 # ERRO E0104: expected 'int', found 'bool'
 var c : int = true;

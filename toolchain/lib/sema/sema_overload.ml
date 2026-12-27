@@ -270,7 +270,7 @@ let check_super_method_call hooks (env : env) ~span ~call_expr ~(mname : string)
                (match hooks.check_call env call_expr callee_e m.um_params m.um_ret ({ Ast.desc = Ast.ExprIdent m.um_mangled; span } : Ast.expr) args with
                 | Error e -> Error e
                 | Ok ({ Typed_ast.desc = Typed_ast.TExprCall { callee = c; args = targs; full }; ty; span = csp } : Typed_ast.expr) ->
-                  let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (Ty.KindClass, cur_t); span } in
+                  let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "self"; ty = Ty.User (Ty.KindClass, cur_t); span } in
                   let this_arg = { Typed_ast.tca_idx = 0; tca_mode = Ty.ParamVal; tca_is_out_var = false; tca_is_this = true; tca_expr = this_e } in
                   let shifted = List.map (fun a -> { a with Typed_ast.tca_idx = a.Typed_ast.tca_idx + 1 }) targs in
                   Ok { Typed_ast.desc = Typed_ast.TExprCall { callee = c; args = this_arg :: shifted; full }; ty; span = csp }

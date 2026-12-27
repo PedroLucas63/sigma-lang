@@ -33,7 +33,7 @@ let check_lambda_expr hooks (env : env) (e_span : Span.t) (lam : Ast.lambda_expr
             (Diagnostic.error
                ~hint:"use 'act(...) => ...' to declare an anonymous procedure without a return value"
                ~code:"E0113" ~span:sp
-               "a 'fun' must declare a value return type, not 'void'")
+               "a 'fn' must declare a value return type, not 'void'")
         | Some te ->
           (match resolve_type_expr te None with
            | Ok ty -> Ok (RetExplicit ty)
@@ -86,7 +86,7 @@ let check_lambda_expr hooks (env : env) (e_span : Span.t) (lam : Ast.lambda_expr
                 Error
                   (Diagnostic.error
                      ~hint:"return a value with '=> <expr>' or 'return <expr>;', or use 'act(...) => ...' for a void procedure"
-                     ~code:"E0111" ~span:e_span "anonymous 'fun' must return a value"))
+                     ~code:"E0111" ~span:e_span "anonymous 'fn' must return a value"))
            | RetNone -> Ok Ty.Void
          in
          match final_ret_res with
@@ -100,7 +100,7 @@ let check_lambda_expr hooks (env : env) (e_span : Span.t) (lam : Ast.lambda_expr
                   (Diagnostic.error
                      ~hint:"add a 'return <expr>;' on every path that reaches the end of the anonymous function"
                      ~code:"E0111" ~span:e_span
-                     "anonymous 'fun' may reach its end without returning a value")
+                     "anonymous 'fn' may reach its end without returning a value")
               else
                 match compute_captures env params lam_name tbody with
                 | Error (err :: _) -> Error err

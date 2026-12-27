@@ -14,7 +14,7 @@ let keyword_or_ident st word =
   | "in" -> Token.KW_IN
   | "break" -> Token.KW_BREAK
   | "continue" -> Token.KW_CONTINUE
-  | "fun" -> Token.KW_FUN
+  | "fn" -> Token.KW_FUN
   | "act" -> Token.KW_ACT
   | "return" -> Token.KW_RETURN
   | "ref" -> Token.KW_REF
@@ -25,17 +25,17 @@ let keyword_or_ident st word =
   | "interface" -> Token.KW_INTERFACE
   | "enum" -> Token.KW_ENUM
   | "new" -> Token.KW_NEW
-  | "public" -> Token.KW_PUBLIC
-  | "protected" -> Token.KW_PROTECTED
-  | "private" -> Token.KW_PRIVATE
-  | "internal" -> Token.KW_INTERNAL
+  | "pub" -> Token.KW_PUBLIC
+  | "prot" -> Token.KW_PROTECTED
+  | "priv" -> Token.KW_PRIVATE
+  | "pkg" -> Token.KW_INTERNAL
   | "static" -> Token.KW_STATIC
   | "abstract" -> Token.KW_ABSTRACT
   | "sealed" -> Token.KW_SEALED
   | "virtual" -> Token.KW_VIRTUAL
   | "override" -> Token.KW_OVERRIDE
   | "operator" -> Token.KW_OPERATOR
-  | "this" -> Token.KW_THIS
+  | "self" -> Token.KW_THIS
   | "super" -> Token.KW_SUPER
   | "is" -> Token.KW_IS
   | "extends" -> Token.KW_EXTENDS

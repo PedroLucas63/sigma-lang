@@ -69,8 +69,8 @@ let check_method_bodies hooks (env : env) (next_loop_id : int ref) ~(type_name :
         let all_params =
           if m.md_is_static then params
           else begin
-            Hashtbl.remove outer "this";
-            Hashtbl.replace body_env "this"
+            Hashtbl.remove outer "self";
+            Hashtbl.replace body_env "self"
               {
                 ty = self_ty;
                 decl_span = m.md_span;
@@ -79,7 +79,7 @@ let check_method_bodies hooks (env : env) (next_loop_id : int ref) ~(type_name :
                 is_ref_param = false;
                 const_int = None;
               };
-            { Typed_ast.tp_name = "this"; tp_ty = self_ty; tp_mode = Ty.ParamVal } :: params
+            { Typed_ast.tp_name = "self"; tp_ty = self_ty; tp_mode = Ty.ParamVal } :: params
           end
         in
         List.iter2

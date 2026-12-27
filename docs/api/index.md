@@ -13,10 +13,10 @@ var d: double = 3.14d;       # 64-bit IEEE 754
 var m: decimal = 19.99m;     # 128-bit base-10 exato (não mistura com float/double: E0104)
 var b: bool = true;          # true | false
 var c: char = 'λ';           # 1 code point UTF-8
-var s: string = "hi ${i}";   # UTF-8 imutável + interpolação ${expr:spec}
+var s: str = "hi ${i}";   # UTF-8 imutável + interpolação ${expr:spec}
 const PI := 3.14159265d;     # imutável, inicializador obrigatório
 
-var tup: (int, string) = (1, "a");       # elementos imutáveis
+var tup: (int, str) = (1, "a");       # elementos imutáveis
 var arr: int[3] = [1, 2, 3];             # referência mutável, tamanho estático
 var inf: int[] = [..arr, 4];             # tamanho inferido + spread
 var (x, y, _) := [10, 20, 30, 40];       # desempacotamento (y = [20, 30, 40])
@@ -46,17 +46,17 @@ var (x, y, _) := [10, 20, 30, 40];       # desempacotamento (y = [20, 30, 40])
 ## Funções, Lambdas, `ref` / `out` e `main`
 
 ```sigma
-fun soma(a: int, b: int): int { return a + b; }
+fn soma(a: int, b: int): int { return a + b; }
 var inc := soma(1);                      # currying automático
 var res := soma(b=20, a=10);             # argumentos nomeados
-var fn := fun(x: int) => x * 2;          # lambda com retorno inferido
+var fn := fn(x: int) => x * 2;          # lambda com retorno inferido
 var act_p := act(x: int) => println(x);  # procedimento anônimo
 
 act trocar(ref a: int, ref b: int) { (a, b) = (b, a); }
 act criar(out v: int) { v = 99; }
 criar(out var novo);                     # declaração inline
 
-fun main(args: string[]): int { return 0; } # entry point automático se sem stmts no topo
+fn main(args: str[]): int { return 0; } # entry point automático se sem stmts no topo
 ```
 
 ---
@@ -64,17 +64,17 @@ fun main(args: string[]): int { return 0; } # entry point automático se sem stm
 ## Estruturas (`class`, `struct`, `record`) & Propriedades
 
 ```sigma
-public class Conta(titular: string) {
-    public titular: string { get; init; } = titular;
-    public saldo: decimal {
+pub class Conta(titular: str) {
+    pub titular: str { get; init; } = titular;
+    pub saldo: decimal {
         get => field;
         set { if (value >= 0.0m) field = value; }
     } = 0.0m;
-    public static fun zero(): Conta { return new Conta("Anon"); }
+    pub static fn zero(): Conta { return new Conta("Anon"); }
 }
 
-public struct Vec2 { public x: double; public y: double; }   # valor mutável, == estrutural
-public record Ponto(x: int, y: int);                         # valor imutável, == estrutural
+pub struct Vec2 { pub x: double; pub y: double; }   # valor mutável, == estrutural
+pub record Ponto(x: int, y: int);                         # valor imutável, == estrutural
 ```
 
 ---
@@ -82,8 +82,8 @@ public record Ponto(x: int, y: int);                         # valor imutável, 
 ## Generics & Variádicos
 
 ```sigma
-class Box<T> where T is numeric { public v: T; public Box(v: T) { this.v = v; } }
-fun any_box(b: Box<?>): bool { return b == b; }
+class Box<T> where T is numeric { pub v: T; pub Box(v: T) { self.v = v; } }
+fn any_box(b: Box<?>): bool { return b == b; }
 
 act zero_all<Ts...>(out vars: Ts...) {
     foreach (var v in vars) { v = 0; }
@@ -98,7 +98,7 @@ zero_all<int, int>(out var a, out var b);
 ```sigma
 import mod_math as m;
 from mod_math import soma;
-extern "C" from "math.h" { fun cos(x: double): double; }
+extern "C" from "math.h" { fn cos(x: double): double; }
 ```
 
 - **Saída:** `__PRINT_STRING`, `__PRINT_INT`, `__PRINT_FLOAT`, `__PRINT_DOUBLE`, `__PRINT_DECIMAL`, `__PRINT_BOOL`, `__PRINT_CHAR`, `__PRINT_NEWLINE`

@@ -182,7 +182,7 @@ let find_custom_prop_field (tbase : Typed_ast.expr) (field : string) : (Sema_env
   | Ty.User (_, tname) ->
     let is_self_backing =
       match !Sema_env.in_prop_accessor, tbase.desc with
-      | Some (at, ap, _, _), Typed_ast.TExprIdent "this" -> at = tname && ap = field
+      | Some (at, ap, _, _), Typed_ast.TExprIdent "self" -> at = tname && ap = field
       | _ -> false
     in
     if is_self_backing then None

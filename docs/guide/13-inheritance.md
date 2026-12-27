@@ -18,33 +18,33 @@ A Sigma suporta **herança única** exclusiva para `class` (`struct` e `record` 
 ## 2. Exemplo Completo
 
 ```sigma
-public abstract class Forma {
-    public nome: string;
+pub abstract class Forma {
+    pub nome: str;
 
-    public Forma(nome: string) {
-        this.nome = nome;
+    pub Forma(nome: str) {
+        self.nome = nome;
     }
 
-    public abstract fun area(): double;
+    pub abstract fn area(): double;
 
-    public virtual fun descrever(): string {
-        return "Forma: " + this.nome;
+    pub virtual fn descrever(): str {
+        return "Forma: " + self.nome;
     }
 }
 
-public sealed class Circulo : Forma {
-    public raio: double;
+pub sealed class Circulo : Forma {
+    pub raio: double;
 
-    public Circulo(raio: double) : super("Circulo") {
-        this.raio = raio;
+    pub Circulo(raio: double) : super("Circulo") {
+        self.raio = raio;
     }
 
-    public override fun area(): double {
-        return 3.14159d * this.raio * this.raio;
+    pub override fn area(): double {
+        return 3.14159d * self.raio * self.raio;
     }
 
-    public sealed override fun descrever(): string {
-        return super.descrever() + " (r=" + this.raio + ")";
+    pub sealed override fn descrever(): str {
+        return super.descrever() + " (r=" + self.raio + ")";
     }
 }
 ```

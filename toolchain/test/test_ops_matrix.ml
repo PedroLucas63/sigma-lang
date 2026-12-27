@@ -6,15 +6,15 @@ open Test_helpers
 let test_all_operations_csv_matrix () =
   let rows =
     [
-      ("char", "char", "+", "string");
+      ("char", "char", "+", "str");
       ("char", "char", "-", "int");
-      ("char", "string", "+", "string");
+      ("char", "str", "+", "str");
       ("char", "int", "+", "char");
       ("char", "int", "-", "char");
-      ("char", "int", "*", "string");
-      ("string", "char", "+", "string");
-      ("string", "string", "+", "string");
-      ("string", "int", "*", "string");
+      ("char", "int", "*", "str");
+      ("str", "char", "+", "str");
+      ("str", "str", "+", "str");
+      ("str", "int", "*", "str");
       ("int", "int", "+", "int");
       ("int", "float", "+", "float");
       ("int", "double", "+", "double");
@@ -115,8 +115,8 @@ let test_all_operations_csv_matrix () =
       ("char", "char", ">", "bool");
       ("char", "char", "<=", "bool");
       ("char", "char", ">=", "bool");
-      ("string", "string", "==", "bool");
-      ("string", "string", "!=", "bool");
+      ("str", "str", "==", "bool");
+      ("str", "str", "!=", "bool");
       ("int", "int", "==", "bool");
       ("int", "int", "!=", "bool");
       ("int", "int", "<", "bool");
@@ -137,7 +137,7 @@ let test_all_operations_csv_matrix () =
     ]
   in
   let sample_of = function
-    | "char" -> "'d'" | "string" -> "\"ab\"" | "int" -> "3"
+    | "char" -> "'d'" | "str" -> "\"ab\"" | "int" -> "3"
     | "float" -> "2.0f" | "double" -> "2.0d" | "decimal" -> "2.0m"
     | "bool" -> "true" | t -> t
   in

@@ -16,7 +16,7 @@
 | Palavra-chave | `KW_IN` | `in` |
 | Palavra-chave | `KW_BREAK` | `break` |
 | Palavra-chave | `KW_CONTINUE` | `continue` |
-| Palavra-chave | `KW_FUN` | `fun` |
+| Palavra-chave | `KW_FUN` | `fn` |
 | Palavra-chave | `KW_ACT` | `act` |
 | Palavra-chave | `KW_RETURN` | `return` |
 | Palavra-chave | `KW_REF` | `ref` |
@@ -27,17 +27,17 @@
 | Palavra-chave | `KW_INTERFACE` | `interface` |
 | Palavra-chave | `KW_ENUM` | `enum` |
 | Palavra-chave | `KW_NEW` | `new` |
-| Palavra-chave | `KW_PUBLIC` | `public` |
-| Palavra-chave | `KW_PROTECTED` | `protected` |
-| Palavra-chave | `KW_PRIVATE` | `private` |
-| Palavra-chave | `KW_INTERNAL` | `internal` |
+| Palavra-chave | `KW_PUBLIC` | `pub` |
+| Palavra-chave | `KW_PROTECTED` | `prot` |
+| Palavra-chave | `KW_PRIVATE` | `priv` |
+| Palavra-chave | `KW_INTERNAL` | `pkg` |
 | Palavra-chave | `KW_STATIC` | `static` |
 | Palavra-chave | `KW_ABSTRACT` | `abstract` |
 | Palavra-chave | `KW_SEALED` | `sealed` |
 | Palavra-chave | `KW_VIRTUAL` | `virtual` |
 | Palavra-chave | `KW_OVERRIDE` | `override` |
 | Palavra-chave | `KW_OPERATOR` | `operator` |
-| Palavra-chave | `KW_THIS` | `this` |
+| Palavra-chave | `KW_THIS` | `self` |
 | Palavra-chave | `KW_SUPER` | `super` |
 | Palavra-chave | `KW_IS` | `is` |
 | Palavra-chave | `KW_EXTENDS` | `extends` |
@@ -126,7 +126,7 @@ import_target ::= IDENT | STRING ;
 import_item   ::= IDENT ( "as" IDENT )? ;
 import_stmt   ::= "import" import_target ( "as" IDENT )?
                 | "from" import_target "import" import_item ( "," import_item )* ","? ;
-extern_item   ::= ( "fun" | "act" ) IDENT "(" [ param_list ] ")" [ ":" type_expr ] [ "as" STRING ] ";" ;
+extern_item   ::= ( "fn" | "act" ) IDENT "(" [ param_list ] ")" [ ":" type_expr ] [ "as" STRING ] ";" ;
 type_params   ::= "<" type_param ( "," type_param )* ">" ;
 type_param    ::= IDENT "..."? ;
 where_clause  ::= "where" IDENT "is" type_constr ( "," IDENT "is" type_constr )* ;
@@ -135,7 +135,7 @@ type_args     ::= "<" type_arg ( "," type_arg )* ">" ;
 type_arg      ::= "?" ( ( "extends" | "super" ) type_expr )? | type_expr ;
 extern_decl   ::= [ visibility ] "extern" STRING [ "from" STRING ] ( "{" { extern_item } "}" | extern_item ) ;
 
-visibility    ::= "public" | "protected" | "private" | "internal" ;
+visibility    ::= "pub" | "prot" | "priv" | "pkg" ;
 
 ctor_param    ::= IDENT ":" type_expr ( "=" expr )? ;
 ctor_params   ::= "(" ( ctor_param ( "," ctor_param )* ","? )? ")" ;
@@ -148,15 +148,15 @@ enum_decl     ::= visibility? "enum" IDENT ( ":" type_expr )? ( "(" record_param
                   "{" enum_member ( "," enum_member )* ","? ";"? "}" ;
 enum_member   ::= IDENT ( "=" expr )? ( "(" call_args? ")" )? ;
 type_list     ::= type_expr ( "," type_expr )* ;
-iface_member  ::= ( "fun" IDENT type_params? "(" params? ")" ":" type_expr where_clause*
+iface_member  ::= ( "fn" IDENT type_params? "(" params? ")" ":" type_expr where_clause*
                   | "act" IDENT type_params? "(" params? ")" where_clause* ) ";"
                 | IDENT ":" type_expr "{" ( ( "get" | "set" | "init" ) ";" )+ "}" ";"? ;
 member_decl      ::= field_decl | ctor_decl | method_decl | operator_decl | nested_type_decl ;
 nested_type_decl ::= visibility? "static"? type_decl ;
 field_decl    ::= visibility? IDENT ":" type_expr ( accessor_blk ( "=" expr )? ";"? | ( "=" expr )? ";" ) ;
-ctor_decl     ::= visibility? IDENT "(" params? ")" ( ":" ( "this" | "super" ) "(" call_args? ")" )? block_stmt ;
+ctor_decl     ::= visibility? IDENT "(" params? ")" ( ":" ( "self" | "super" ) "(" call_args? ")" )? block_stmt ;
 method_decl   ::= visibility? ( "static" | "abstract" | "virtual" | "sealed"? "override" )?
-                  ( "fun" IDENT "(" params? ")" ":" type_expr ( ";" | block_stmt )
+                  ( "fn" IDENT "(" params? ")" ":" type_expr ( ";" | block_stmt )
                   | "act" IDENT "(" params? ")" ( ";" | block_stmt ) ) ;
 operator_decl ::= visibility? "static"? "operator" overloadable_op "(" params? ")" ( ":" type_expr )? block_stmt ;
 overloadable_op ::= "+" | "-" | "*" | "/" | "//" | "%" | "^"
@@ -202,7 +202,7 @@ return_stmt   ::= "return" expr? ;
 
 block_stmt    ::= "{" stmt* "}" ;
 
-fun_decl      ::= "fun" IDENT "(" params? ")" ":" type_expr block_stmt ;
+fun_decl      ::= "fn" IDENT "(" params? ")" ":" type_expr block_stmt ;
 act_decl      ::= "act" IDENT "(" params? ")" block_stmt ;
 params        ::= param ( "," param )* ","? ;
 param         ::= ( "ref" | "out" )? IDENT ":" type_expr ( "=" expr )? ;
@@ -256,14 +256,14 @@ primary       ::= INT
                 | STRING
                 | INTERP_STRING
                 | IDENT
-                | "this"
+                | "self"
                 | new_expr
                 | lambda_expr
                 | "(" expr ")"
                 | "(" elem_or_spread ( "," elem_or_spread )* ","? ")"
                 | "[" ( elem_or_spread ( "," elem_or_spread )* ","? )? "]" ;
 
-lambda_expr   ::= "fun" "(" params? ")" ( ":" type_expr )? "=>" lambda_body
+lambda_expr   ::= "fn" "(" params? ")" ( ":" type_expr )? "=>" lambda_body
                 | "act" "(" params? ")" "=>" lambda_body ;
 new_expr      ::= "new" IDENT ( "." IDENT )* type_args? "(" call_args? ")" ( "{" call_args? "}" )?
                 | "new" IDENT ( "." IDENT )* type_args? "{" call_args? "}" ;

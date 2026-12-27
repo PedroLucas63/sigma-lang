@@ -15,7 +15,7 @@ let rec parse_lambda_inline_stmt hooks st ~is_act : (Ast.stmt, Diagnostic.t) res
     err_at tok ~hint:(Printf.sprintf "wrap the declaration in braces, e.g. '=> { %s x := ...; }'" kw_name)
       (Printf.sprintf "%s is not allowed directly inside an unbraced lambda body" kw_str)
   | (Token.KW_FUN | Token.KW_ACT) when (peek_next st).kind <> Token.LPAREN ->
-    let kw = if tok.kind = Token.KW_FUN then "fun" else "act" in
+    let kw = if tok.kind = Token.KW_FUN then "fn" else "act" in
     err_at tok ~hint:(Printf.sprintf "wrap the declaration in braces, e.g. '=> { %s f(...) ... }'" kw)
       (Printf.sprintf "'%s' declaration is not allowed directly inside an unbraced lambda body" kw)
   | Token.KW_RETURN ->
@@ -70,7 +70,7 @@ let rec parse_lambda_inline_stmt hooks st ~is_act : (Ast.stmt, Diagnostic.t) res
           else Ok { Ast.desc = Ast.StmtReturn (Some expr); span = full_span }))
 
 let parse_lambda_expr hooks st kw_tok ~is_act : (Ast.expr, Diagnostic.t) result =
-  let kw_name = if is_act then "act" else "fun" in
+  let kw_name = if is_act then "act" else "fn" in
   let lp = cur st in
   if lp.kind <> Token.LPAREN then
     err_at lp

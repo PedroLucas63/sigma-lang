@@ -26,7 +26,7 @@ let test_mirrors_and_git_repos () =
   let mlib_dir = Filename.concat tmp_root "mlib_src" in
   let mlib_m = Manifest.default ~kind:Manifest.KindLib ~version:"1.1.0" ~name:"mirror_lib" () in
   ignore (Manifest.scaffold_project ~root_dir:mlib_dir mlib_m);
-  write_file (Filename.concat mlib_dir "src/lib.sgm") "public fun dobro(x: int): int { return x * 2; }\n";
+  write_file (Filename.concat mlib_dir "src/lib.sgm") "pub fn dobro(x: int): int { return x * 2; }\n";
   let mlib_so = Filename.concat mlib_dir ("libmirror_lib" ^ Pkg_pack.shared_lib_ext ()) in
   let mlib_src = match Source.load (Filename.concat mlib_dir "src/lib.sgm") with Ok s -> s | Error e -> cleanup (); failwith e in
   let so, h, sgm = match Driver.build_lib_source ~output_path:mlib_so mlib_src with Ok r -> r | Error _ -> cleanup (); failwith "build_lib failed" in
@@ -42,7 +42,7 @@ let test_mirrors_and_git_repos () =
   let git_dir = Filename.concat tmp_root "git_lib" in
   let git_m = Manifest.default ~kind:Manifest.KindLib ~version:"1.0.0" ~name:"git_lib" () in
   ignore (Manifest.scaffold_project ~root_dir:git_dir git_m);
-  write_file (Filename.concat git_dir "src/lib.sgm") "public fun quad(x: int): int { return x * 4; }\n";
+  write_file (Filename.concat git_dir "src/lib.sgm") "pub fn quad(x: int): int { return x * 4; }\n";
   let git_cmd =
     Printf.sprintf
       "git -C %s init -q && git -C %s config user.email test@sigma.local && git -C %s config user.name Sigma && git -C %s add . && git -C %s commit -q -m init && git -C %s tag v1.0.0"

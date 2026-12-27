@@ -180,16 +180,16 @@
   "Main Procedure (act main)": {
     "prefix": "maina",
     "body": [
-      "act main(${1:args: string[]}) {",
+      "act main(${1:args: str[]}) {",
       "  $0",
       "}"
     ],
     "description": "Declare an automatic entry point procedure"
   },
-  "Main Function (fun main)": {
+  "Main Function (fn main)": {
     "prefix": "mainf",
     "body": [
-      "fun main(${1:args: string[]}): int {",
+      "fn main(${1:args: str[]}): int {",
       "  $0",
       "  return 0;",
       "}"
@@ -197,9 +197,9 @@
     "description": "Declare an automatic entry point function returning an exit code"
   },
   "Function Declaration": {
-    "prefix": "fun",
+    "prefix": "fn",
     "body": [
-      "fun ${1:name}(${2:params}): ${3:int} {",
+      "fn ${1:name}(${2:params}): ${3:int} {",
       "  $0",
       "  return ${4:0};",
       "}"
@@ -218,7 +218,7 @@
   "Generic Function": {
     "prefix": "fung",
     "body": [
-      "fun ${1:name}<${2:T}>(${3:x}: ${2:T}): ${4:T} {",
+      "fn ${1:name}<${2:T}>(${3:x}: ${2:T}): ${4:T} {",
       "  $0",
       "  return ${3:x};",
       "}"
@@ -228,7 +228,7 @@
   "Property with Custom Get/Set": {
     "prefix": "prop",
     "body": [
-      "public ${1:name}: ${2:int} {",
+      "pub ${1:name}: ${2:int} {",
       "  get => field;",
       "  set { field = value; }",
       "}"

@@ -73,7 +73,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
         | _ ->
        (match name, !in_prop_accessor, !current_type_ctx with
         | "field", Some (tname, pname, idx, fty), Some (_, kind, false) when idx >= 0 ->
-          let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (kind, tname); span = e.span } in
+          let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "self"; ty = Ty.User (kind, tname); span = e.span } in
           Ok { Typed_ast.desc = Typed_ast.TExprField (this_e, pname, idx); ty = fty; span = e.span }
         | _ ->
        let not_found () =
@@ -110,11 +110,11 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
   | Ast.ExprThis ->
     (match !current_type_ctx with
      | None ->
-       Error (Diagnostic.error ~code:"E0128" ~span:e.span "'this' can only be used inside an instance method")
+       Error (Diagnostic.error ~code:"E0128" ~span:e.span "'self' can only be used inside an instance method")
      | Some (_, _, true) ->
-       Error (Diagnostic.error ~code:"E0128" ~span:e.span "'this' cannot be used inside a 'static' method")
+       Error (Diagnostic.error ~code:"E0128" ~span:e.span "'self' cannot be used inside a 'static' method")
      | Some (tname, kind, false) ->
-       Ok { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = Ty.User (kind, tname); span = e.span })
+       Ok { Typed_ast.desc = Typed_ast.TExprIdent "self"; ty = Ty.User (kind, tname); span = e.span })
   | Ast.ExprSuper ->
     Error (Diagnostic.error ~code:"E0152" ~span:e.span "'super' can only be used with a member access like 'super.method(...)'")
   | Ast.ExprIs { is_expr; is_type; is_bind } ->
@@ -162,7 +162,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
               | other ->
                 Error
                   (Diagnostic.error
-                     ~hint:"only values of function type ('fun'/'act') can be called"
+                     ~hint:"only values of function type ('fn'/'act') can be called"
                      ~code:"E0112" ~span:callee.span
                      (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other)))))))
      | Ast.ExprIdent name when Hashtbl.mem Sema_generics.generic_funs name ->
@@ -216,7 +216,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
                  | other ->
                    Error
                      (Diagnostic.error
-                        ~hint:"only values of function type ('fun'/'act') can be called"
+                        ~hint:"only values of function type ('fn'/'act') can be called"
                         ~code:"E0112" ~span:callee.span
                         (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other))))))))
      | _ ->
@@ -228,7 +228,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
            | other ->
              Error
                (Diagnostic.error
-                  ~hint:"only values of function type ('fun'/'act') can be called"
+                  ~hint:"only values of function type ('fn'/'act') can be called"
                   ~code:"E0112" ~span:callee.span
                   (Printf.sprintf "cannot call a value of type '%s'" (Ty.to_string other))))))
   | Ast.ExprStructInit (name, args) ->

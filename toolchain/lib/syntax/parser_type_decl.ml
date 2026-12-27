@@ -159,7 +159,7 @@ let rec parse_member hooks st ~ctx_name
      | Ok c -> Ok (`Ctor c))
   | _ ->
     if is_static || md_mod <> Ast.MModNone then
-      err_at kw_tok ~hint:"modifiers can only precede 'fun', 'act', or a nested 'class'"
+      err_at kw_tok ~hint:"modifiers can only precede 'fn', 'act', or a nested 'class'"
         (Printf.sprintf "unexpected %s after member modifier" (Token.kind_to_string kw_tok.kind))
     else
       (match parse_field_spec hooks st ~vis_opt ~stop_kind:Token.RBRACE ~require_semi:true ~ctx_name with

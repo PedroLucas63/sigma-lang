@@ -23,4 +23,4 @@ Estruturas (`class`, `struct`, `record`) podem redefinir operadores aritméticos
 - **Atribuição composta (`+=`..`^=`):** se um operador composto manual não for definido, `a += b` deriva automaticamente de `a = a + b` quando `a` for mutável.
 - **Comparações encadeadas:** `a < b <= c` avalia `b` apenas uma vez e aplica `(a < b) and (b <= c)`.
 - **`record` imutável:** não permite declarar `operator []=` nem operadores compostos (`E0156`), nem sofrer `+=`/`++` (`E0125`).
-- **Indexadores com qualquer chave:** `operator [](key: K)` aceita qualquer tipo de chave (`int`, `string`, tuplas, estruturas).
+- **Indexadores com qualquer chave:** `operator [](key: K)` aceita qualquer tipo de chave (`int`, `str`, tuplas, estruturas).

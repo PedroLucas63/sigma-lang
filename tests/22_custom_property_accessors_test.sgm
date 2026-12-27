@@ -1,22 +1,22 @@
 # Suite 22: Acessores get/set customizados em propriedades (Issue #2)
 
 # 1. Propriedade com get/set em bloco e expressão curta (=>) usando campo privado
-public class Conta {
-    private _saldo: decimal = 0.0m;
+pub class Conta {
+    priv _saldo: decimal = 0.0m;
 
-    public saldo: decimal {
+    pub saldo: decimal {
         get {
-            return this._saldo;
+            return self._saldo;
         }
         set {
             if (value >= 0.0m) {
-                this._saldo = value;
+                self._saldo = value;
             }
         }
     }
 
-    public dobro: decimal {
-        get => this._saldo * 2.0m;
+    pub dobro: decimal {
+        get => self._saldo * 2.0m;
     }
 }
 
@@ -34,11 +34,11 @@ assert(c.saldo, 125.0m, "operador += em propriedade customizada");
 c.saldo -= 25.0m;
 assert(c.saldo, 100.0m, "operador -= em propriedade customizada");
 
-public class Contador {
-    private _n: int = 10;
-    public valor: int {
-        get => this._n;
-        set { this._n = value; }
+pub class Contador {
+    priv _n: int = 10;
+    pub valor: int {
+        get => self._n;
+        set { self._n = value; }
     }
 }
 
@@ -51,8 +51,8 @@ assert(cnt.valor--, 11, "pos-decremento retorna valor antigo");
 assert(cnt.valor, 10, "pos-decremento atualizou valor");
 
 # 3. Backing field contextual 'field' + auto-acessor misto + inicializador
-public class Pessoa {
-    public idade: int {
+pub class Pessoa {
+    pub idade: int {
         get;
         set {
             if (value >= 0) {
@@ -61,7 +61,7 @@ public class Pessoa {
         }
     } = 18;
 
-    public nome: string {
+    pub nome: str {
         get => field;
         set => field = value;
     } = "Anon";
@@ -75,11 +75,11 @@ pes.nome = "Maria";
 assert((pes.idade, pes.nome), (30, "Maria"), "backing field 'field' com validacao no set");
 
 # 4. Struct com propriedade customizada e record com propriedade computada
-public struct CaixaInt {
-    private _v: int = 0;
-    public v: int {
-        get => this._v;
-        set { this._v = value * 2; }
+pub struct CaixaInt {
+    priv _v: int = 0;
+    pub v: int {
+        get => self._v;
+        set { self._v = value * 2; }
     }
 }
 
@@ -87,9 +87,9 @@ var cx := new CaixaInt {};
 cx.v = 7;
 assert(cx.v, 14, "struct com setter customizado mutando _v");
 
-public record Temp(celsius: double) {
-    public fahrenheit: double {
-        get => this.celsius * 1.8d + 32.0d;
+pub record Temp(celsius: double) {
+    pub fahrenheit: double {
+        get => self.celsius * 1.8d + 32.0d;
     }
 }
 
@@ -97,12 +97,12 @@ var t := new Temp(0.0d);
 assert(t.fahrenheit, 32.0d, "record com getter computado");
 
 # 5. Propriedade customizada em classe generica
-public class Wrapper<T> {
-    private _inner: T;
-    public Wrapper(v: T) { this._inner = v; }
-    public item: T {
-        get => this._inner;
-        set { this._inner = value; }
+pub class Wrapper<T> {
+    priv _inner: T;
+    pub Wrapper(v: T) { self._inner = v; }
+    pub item: T {
+        get => self._inner;
+        set { self._inner = value; }
     }
 }
 
@@ -112,7 +112,7 @@ w.item = 99;
 assert(w.item, 99, "class generica com setter customizado");
 
 # 6. Diagnósticos (E0144, E0125, E0110)
-assert_error("E0144", "class A { public x: int { get => 1; } = 10; }", "propriedade computada sem backing field nao aceita inicializador");
-assert_error("E0144", "class A { public x: int { get => 1; } } var a := new A { x = 2 };", "propriedade computada nao pode ser inicializada em new");
-assert_error("E0125", "record R(a: int) { public b: int { get => this.a; set { } } }", "record nao permite set customizado");
-assert_error("E0110", "class A { public x: int { get { var a := 1; } } }", "getter sem return em todos os caminhos");
+assert_error("E0144", "class A { pub x: int { get => 1; } = 10; }", "propriedade computada sem backing field nao aceita inicializador");
+assert_error("E0144", "class A { pub x: int { get => 1; } } var a := new A { x = 2 };", "propriedade computada nao pode ser inicializada em new");
+assert_error("E0125", "record R(a: int) { pub b: int { get => self.a; set { } } }", "record nao permite set customizado");
+assert_error("E0110", "class A { pub x: int { get { var a := 1; } } }", "getter sem return em todos os caminhos");

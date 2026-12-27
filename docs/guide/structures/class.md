@@ -3,19 +3,19 @@
 `class` modela objetos mutáveis alocados no heap com identidade própria. Copiar uma variável de `class` copia apenas a **referência**, não o conteúdo.
 
 ```sigma
-public class Conta {
-    public titular: string { get; init; }
-    public saldo: decimal {
+pub class Conta {
+    pub titular: str { get; init; }
+    pub saldo: decimal {
         get => field;
-        private set { field = value; }
+        priv set { field = value; }
     } = 0.0m;
 
-    public Conta(titular: string, saldo_inicial: decimal) {
-        this.titular = titular;
-        this.saldo = saldo_inicial;
+    pub Conta(titular: str, saldo_inicial: decimal) {
+        self.titular = titular;
+        self.saldo = saldo_inicial;
     }
 
-    public act depositar(valor: decimal) {
+    pub act depositar(valor: decimal) {
         if (valor > 0.0m) {
             saldo += valor;
         }

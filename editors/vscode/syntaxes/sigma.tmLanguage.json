@@ -39,7 +39,7 @@
         },
         {
           "name": "keyword.declaration.function.sigma",
-          "match": "\\b(fun|act|operator)\\b"
+          "match": "\\b(fn|act|operator)\\b"
         },
         {
           "name": "keyword.declaration.type.sigma",
@@ -47,7 +47,7 @@
         },
         {
           "name": "storage.modifier.visibility.sigma",
-          "match": "\\b(public|protected|private|internal|static|abstract|sealed|virtual|override)\\b"
+          "match": "\\b(pub|prot|priv|pkg|static|abstract|sealed|virtual|override)\\b"
         },
         {
           "name": "keyword.other.module.sigma",
@@ -63,11 +63,11 @@
         },
         {
           "name": "variable.language.this.sigma",
-          "match": "\\b(this|super|value|field)\\b"
+          "match": "\\b(self|super|value|field)\\b"
         },
         {
           "name": "storage.modifier.visibility.sigma",
-          "match": "\\b(public|protected|private|internal|static)\\b"
+          "match": "\\b(pub|prot|priv|pkg|static)\\b"
         },
         {
           "name": "keyword.other.module.sigma",
@@ -83,7 +83,7 @@
         },
         {
           "name": "variable.language.this.sigma",
-          "match": "\\b(this|value|field)\\b"
+          "match": "\\b(self|value|field)\\b"
         },
         {
           "name": "keyword.operator.new.sigma",
@@ -127,7 +127,7 @@
       "patterns": [
         {
           "name": "storage.type.primitive.sigma",
-          "match": "\\b(int|float|double|decimal|bool|char|string|void)\\b"
+          "match": "\\b(int|float|double|decimal|bool|char|str|void)\\b"
         }
       ]
     },

@@ -26,7 +26,7 @@ __PRINT_STRING(value="ok");
 __PRINT_NEWLINE();
 
 # 3. Uso dentro de funções e procedimentos
-act log_pair(a: int, b: string) {
+act log_pair(a: int, b: str) {
   __PRINT_INT(a);
   __PRINT_STRING(":");
   __PRINT_STRING(b);
@@ -43,4 +43,4 @@ assert_error("E0110", "__PRINT_NEWLINE(1);", "Excesso de argumentos em __PRINT_N
 assert_error("E0113", "var x := __PRINT_INT(1);", "Uso de retorno void de __PRINT_INT");
 assert_error("E0112", "var f := __PRINT_INT;", "Uso de intrínseco como valor de primeira classe");
 assert_error("E0103", "var __PRINT_INT := 1;", "Redeclaração de intrínseco via var");
-assert_error("E0103", "fun __READ_LINE(): string { return \"\"; }", "Redeclaração de intrínseco via fun");
+assert_error("E0103", "fn __READ_LINE(): str { return \"\"; }", "Redeclaração de intrínseco via fun");

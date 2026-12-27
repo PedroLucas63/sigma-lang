@@ -1,70 +1,70 @@
 # Suíte 31: Estruturas Aninhadas (Nested Types — class, struct, record, interface)
 
-public class A {
-    private secret_val : int = 77;
+pub class A {
+    priv secret_val : int = 77;
 
-    public static class Builder {
-        public name : string = "default";
-        public val : int = 10;
+    pub static class Builder {
+        pub name : str = "default";
+        pub val : int = 10;
 
-        public static fun create(n : string) : Builder {
+        pub static fn create(n : str) : Builder {
             return new Builder { name = n, val = 25 };
         }
 
-        public fun build() : A {
-            return new A { secret_val = this.val };
+        pub fn build() : A {
+            return new A { secret_val = self.val };
         }
 
-        public fun read_outer_secret(a : A) : int {
+        pub fn read_outer_secret(a : A) : int {
             return a.secret_val;
         }
     }
 
-    public struct Vec2(x : int, y : int) {
-        public x : int = x;
-        public y : int = y;
+    pub struct Vec2(x : int, y : int) {
+        pub x : int = x;
+        pub y : int = y;
     }
 
-    public record Config(host : string, port : int);
+    pub record Config(host : str, port : int);
 
-    public interface IChecker {
-        fun check(n : int) : bool;
+    pub interface IChecker {
+        fn check(n : int) : bool;
     }
 
-    public class EvenChecker : IChecker {
-        public fun check(n : int) : bool {
+    pub class EvenChecker : IChecker {
+        pub fn check(n : int) : bool {
             return n % 2 == 0;
         }
     }
 
-    private class Secret {
-        public code : int = 1;
+    priv class Secret {
+        pub code : int = 1;
     }
 
-    public fun make_builder() : Builder {
+    pub fn make_builder() : Builder {
         return new Builder { name = "inner", val = 99 };
     }
 
-    public fun use_secret() : int {
+    pub fn use_secret() : int {
         var s : Secret = new Secret { code = 42 };
         return s.code;
     }
 }
 
-public class Outer {
-    public class Middle {
-        public record Leaf(tag : string, weight : int);
-        public static fun make_leaf() : Leaf {
+pub class Outer {
+    pub class Middle {
+        pub record Leaf(tag : str, weight : int);
+        pub static fn make_leaf() : Leaf {
             return new Leaf("ok", 5);
         }
     }
 }
 
-public class Container {
-    public static class Box<T>(v : T) {
-        public value : T = v;
-        public fun get() : T {
-            return this.value;
+pub class Container {
+    pub static class Box<T>(v : T) {
+        pub value : T = v;
+        pub fn get() : T {
+            return self.value;
         }
     }
 }
@@ -117,11 +117,11 @@ assert(leaf == leaf2, true);
 
 # 6. Nested type genérico
 var bi : Container.Box<int> = new Container.Box<int>(42);
-var bs : Container.Box<string> = new Container.Box<string>("sigma");
+var bs : Container.Box<str> = new Container.Box<str>("sigma");
 assert(bi.get(), 42);
 assert(bs.get(), "sigma");
 
 # 7. Diagnósticos esperados
-assert_error("E0124", "class X { private class Secret {} } var s : X.Secret = new X.Secret {};", "private nested type must fail");
-assert_error("E0103", "class X { public x : int; public class x {} }", "duplicate member/nested name must fail");
+assert_error("E0124", "class X { priv class Secret {} } var s : X.Secret = new X.Secret {};", "private nested type must fail");
+assert_error("E0103", "class X { pub x : int; pub class x {} }", "duplicate member/nested name must fail");
 assert_error("E0101", "class X {} var z : X.Missing = new X.Missing {};", "unknown nested type must fail");

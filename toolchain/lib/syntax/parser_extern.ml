@@ -10,7 +10,7 @@ let parse_extern_item st : (Ast.extern_item, Diagnostic.t) result =
     | Token.KW_ACT -> bump st; Ok true
     | _ ->
       err_at kw_tok ~hint:"use 'fun name(...): type;' or 'act name(...);' inside an extern block"
-        (Printf.sprintf "expected 'fun' or 'act' in extern declaration, found %s"
+        (Printf.sprintf "expected 'fn' or 'act' in extern declaration, found %s"
            (Token.kind_to_string kw_tok.kind))
   in
   match is_act_res with
@@ -24,7 +24,7 @@ let parse_extern_item st : (Ast.extern_item, Diagnostic.t) result =
        if lp.kind <> Token.LPAREN then
          err_at lp
            (Printf.sprintf "expected '(' after extern %s '%s', found %s"
-              (if ext_is_act then "act" else "fun")
+              (if ext_is_act then "act" else "fn")
               ext_name (Token.kind_to_string lp.kind))
        else begin
          bump st;
