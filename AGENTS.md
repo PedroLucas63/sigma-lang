@@ -91,6 +91,13 @@ As próximas evoluções da linguagem devem seguir esta ordem e diretrizes de pr
   - `develop`: Branch principal de integração de desenvolvimento. Protegida por ruleset: exige PR a partir de `feature/*` com checks de CI verdes e **Squash Merge** obrigatório (`gh pr merge --squash --delete-branch`).
   - `feature/<nome>`: Toda nova funcionalidade nasce de `develop` via `git flow feature start <nome>` e retorna exclusivamente via **Pull Request com Squash Merge** para `develop` (não usar `git flow feature finish`, pois `develop` bloqueia push direto).
   - `release/<versao>` & `hotfix/<nome>`: Para preparação de lançamentos e correções urgentes em `main` via Pull Request.
+- **Checklist Obrigatório de Bump de Versão em Releases (`release/*`):**
+  - Antes de abrir **qualquer** PR `release/vX.Y.Z` → `main`, **OBRIGATÓRIO** atualizar a versão para `X.Y.Z` em:
+    - [`sigma.toml`](file:///var/home/pedrolcs/Dev/ocaml/sigma.toml) (`version = "X.Y.Z"`) — *fonte lida pelo workflow `.github/workflows/release.yml` para publicar a release e artefatos; esquecer sobrescreve a release anterior com `--clobber`!*
+    - [`editors/vscode/package.json`](file:///var/home/pedrolcs/Dev/ocaml/editors/vscode/package.json) (`"version": "X.Y.Z"`)
+    - [`web/package.json`](file:///var/home/pedrolcs/Dev/ocaml/web/package.json) (`"version": "X.Y.Z"`)
+    - [`web/.vitepress/config.mjs`](file:///var/home/pedrolcs/Dev/ocaml/web/.vitepress/config.mjs) e referências de versão em `docs/` quando aplicável.
+  - **Conferência obrigatória no PR de release:** validar com `grep` que `sigma.toml` coincide com a tag `vX.Y.Z` **antes** do merge na `main`.
 - **Padrão de Commits & Título de PR (Conventional Commits):**
   - Formato: `<tipo>(<escopo>): <descrição curta>` (ex: `feat(syntax): add integer literal and plus token`, `feat(interp): execute OP_ADD_INT in stack VM`, `docs(context): sync MAP and STATE for M0`).
   - O **título do PR** também deve seguir Conventional Commits (validado automaticamente pelo CI) e incluir `Resolves #<ID>` ou `Closes #<ID>` quando concluir uma issue (ex: `feat(sema): add generics support (Closes #1)`), pois o Squash Merge usa o título e corpo do PR como commit final na `develop`.

@@ -106,6 +106,15 @@ let check_foreach_stmt hooks (env : env) (loop_stack : active_loop list) (next_l
     | Error err -> errs := err :: !errs; None
     | Ok tc -> Some tc
   in
+  match tcoll_opt with
+  | Some tc when Sema_collections.is_iterable_type tc.ty ->
+    if !errs <> [] then Error (List.rev !errs)
+    else
+      let d = Sema_collections.desugar_foreach_iterable ~loop_id ~span:s_span ~label ~head ~collection ~body in
+      let sc = ref [] in
+      let res = hooks.check_stmt env sc loop_stack next_loop_id d in
+      List.iter (Hashtbl.remove env) !sc; res
+  | _ ->
   let array_info_opt =
     match tcoll_opt with
     | None -> None
@@ -116,9 +125,9 @@ let check_foreach_stmt hooks (env : env) (loop_stack : active_loop list) (next_l
        | _ ->
          errs :=
            Diagnostic.error
-             ~hint:"'foreach' iterates over static arrays 'T[N]', e.g. 'foreach (var x in [10, 20, 30])'"
+             ~hint:"'foreach' iterates over arrays 'T[N]' or types implementing 'Iterable<T>'"
              ~code:"E0104" ~span:tc.span
-             (Printf.sprintf "type mismatch in 'foreach' collection: expected an array 'T[N]', found '%s'"
+             (Printf.sprintf "type mismatch in 'foreach' collection: expected an array or 'Iterable<T>', found '%s'"
                 (Ty.to_string tc.ty))
            :: !errs;
          None)

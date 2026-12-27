@@ -1,0 +1,59 @@
+# Sigma Standard Library — Base Collections & Enumeration Contracts (100% Pure Sigma, camelCase)
+
+pub interface Iterator<T> {
+    fn hasNext(): bool;
+    fn next(): T;
+}
+
+pub interface Iterable<T> {
+    fn iterator(): Iterator<T>;
+}
+
+pub interface ReadOnlyCollection<T> : Iterable<T> {
+    fn size(): int;
+    fn isEmpty(): bool;
+    fn contains(item: T): bool;
+    fn toArray(): T[];
+}
+
+pub interface Collection<T> : ReadOnlyCollection<T> {
+    act add(item: T);
+    fn remove(item: T): bool;
+    act clear();
+}
+
+pub interface Sequence<T> : Collection<T> {
+    fn get(index: int): T;
+    act set(index: int, value: T);
+    fn indexOf(item: T): int;
+    act insert(index: int, item: T);
+    fn removeAt(index: int): T;
+}
+
+pub interface Set<T> : Collection<T> {
+    fn contains(item: T): bool;
+}
+
+pub class MapEntry<K, V> {
+    pub key: K;
+    pub value: V;
+}
+
+pub interface Map<K, V> : Iterable<MapEntry<K, V>> {
+    fn size(): int;
+    fn isEmpty(): bool;
+    fn containsKey(key: K): bool;
+    fn get(key: K): V;
+    fn getOrNull(key: K): V?;
+    act put(key: K, value: V);
+    fn remove(key: K): bool;
+    act clear();
+}
+
+pub interface Comparable<T> {
+    fn compareTo(other: T): int;
+}
+
+pub interface Comparator<T> {
+    fn compare(a: T, b: T): int;
+}

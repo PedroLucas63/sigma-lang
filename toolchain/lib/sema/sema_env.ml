@@ -86,6 +86,7 @@ type export_kind =
       exp_mangled_type : string;
       exp_info : user_type_info;
     }
+  | ExpGenericType of Ast.type_decl
   | ExpBuiltinIo of string
 
 type loaded_module = {

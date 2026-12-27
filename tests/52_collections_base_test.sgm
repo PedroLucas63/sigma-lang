@@ -1,0 +1,183 @@
+# Test 52: Base de coleções (Collection / Enumeration) — Issue #10
+
+from collections import Iterator, Iterable, ReadOnlyCollection, Collection, Sequence, Set, Map, MapEntry, Comparable, Comparator;
+
+# 1. Iterator<int> e Iterable<int> customizado
+class RangeIterator(start: int, stop: int) : Iterator<int> {
+    priv cur: int = start;
+    priv limit: int = stop;
+    pub fn hasNext(): bool {
+        return self.cur < self.limit;
+    }
+    pub fn next(): int {
+        var v := self.cur;
+        self.cur = self.cur + 1;
+        return v;
+    }
+}
+
+class IntRange(start: int, stop: int) : Iterable<int> {
+    priv s: int = start;
+    priv e: int = stop;
+    pub fn iterator(): Iterator<int> {
+        return new RangeIterator(self.s, self.e);
+    }
+}
+
+var r := new IntRange(1, 5);
+var sum := 0;
+foreach (var x in r) {
+    sum = sum + x;
+}
+assert(sum == 10);
+
+# 2. Iteração manual via Iterator<T>
+var it := r.iterator();
+var manualSum := 0;
+while (it.hasNext()) {
+    manualSum = manualSum + it.next();
+}
+assert(manualSum == 10);
+
+# 3. foreach com const, anotação de tipo, break e continue
+var filtered := 0;
+foreach (const v: int in new IntRange(1, 10)) {
+    if (v % 2 == 0) {
+        continue;
+    }
+    if (v > 7) {
+        break;
+    }
+    filtered = filtered + v;
+}
+assert(filtered == 16);
+
+# 4. foreach rotulado com break outer
+var pairSum := 0;
+outer: foreach (var a in new IntRange(1, 5)) {
+    foreach (var b in new IntRange(1, 5)) {
+        if (a == 3 and b == 2) {
+            break outer;
+        }
+        pairSum = pairSum + 1;
+    }
+}
+assert(pairSum == 9);
+
+# 5. Collection<int> (herança transitiva Collection -> ReadOnlyCollection -> Iterable)
+class IntArrayIter(items: int[16], count: int) : Iterator<int> {
+    priv arr: int[16] = items;
+    priv total: int = count;
+    priv idx: int = 0;
+    pub fn hasNext(): bool {
+        return self.idx < self.total;
+    }
+    pub fn next(): int {
+        var v := self.arr[self.idx];
+        self.idx = self.idx + 1;
+        return v;
+    }
+}
+
+class IntBag : Collection<int> {
+    priv data: int[16];
+    priv count: int = 0;
+    pub fn size(): int {
+        return self.count;
+    }
+    pub fn isEmpty(): bool {
+        return self.count == 0;
+    }
+    pub fn contains(item: int): bool {
+        for (var i := 0; i < self.count; i++) {
+            if (self.data[i] == item) {
+                return true;
+            }
+        }
+        return false;
+    }
+    pub fn toArray(): int[] {
+        return self.data;
+    }
+    pub act add(item: int) {
+        self.data[self.count] = item;
+        self.count = self.count + 1;
+    }
+    pub fn remove(item: int): bool {
+        var idx := -1;
+        for (var i := 0; i < self.count; i++) {
+            if (self.data[i] == item) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) {
+            return false;
+        }
+        for (var j := idx; j < self.count - 1; j++) {
+            self.data[j] = self.data[j + 1];
+        }
+        self.count = self.count - 1;
+        return true;
+    }
+    pub act clear() {
+        self.count = 0;
+    }
+    pub fn iterator(): Iterator<int> {
+        return new IntArrayIter(self.data, self.count);
+    }
+}
+
+var bag := new IntBag { };
+assert(bag.isEmpty() == true);
+bag.add(10);
+bag.add(20);
+bag.add(30);
+assert(bag.size() == 3);
+assert(bag.isEmpty() == false);
+assert(bag.contains(20) == true);
+assert(bag.contains(99) == false);
+
+var bagSum := 0;
+foreach (var item in bag) {
+    bagSum = bagSum + item;
+}
+assert(bagSum == 60);
+
+assert(bag.remove(20) == true);
+assert(bag.remove(99) == false);
+assert(bag.size() == 2);
+bag.clear();
+assert(bag.isEmpty() == true);
+
+# 6. Comparable<T> e Comparator<T>
+class Score(v: int) : Comparable<Score> {
+    pub value: int = v;
+    pub fn compareTo(other: Score): int {
+        if (self.value < other.value) { return -1; }
+        if (self.value > other.value) { return 1; }
+        return 0;
+    }
+}
+
+class ReverseScoreCmp : Comparator<Score> {
+    pub fn compare(a: Score, b: Score): int {
+        return b.compareTo(a);
+    }
+}
+
+var s1 := new Score(10);
+var s2 := new Score(25);
+assert(s1.compareTo(s2) == -1);
+assert(s2.compareTo(s1) == 1);
+assert(s1.compareTo(new Score(10)) == 0);
+var rev := new ReverseScoreCmp { };
+assert(rev.compare(s1, s2) == 1);
+
+# 7. MapEntry<K, V>
+var entry := new MapEntry<str, int> { key = "pi", value = 3 };
+assert(entry.key == "pi");
+assert(entry.value == 3);
+
+# 8. Diagnóstico esperado
+assert_error("E0104", "class NotIter { pub x: int = 1; } foreach (var v in new NotIter { }) { }");
