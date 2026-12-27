@@ -1,0 +1,339 @@
+# Sigma Standard Library — Mathematical Constants and Functions (100% Pure Sigma)
+
+# ── Constants ──────────────────────────────────────────────────────────────────
+pub const PI: double = 3.14159265358979323846d;
+pub const TAU: double = 6.28318530717958647692d;
+pub const HALF_PI: double = 1.57079632679489661923d;
+pub const QUARTER_PI: double = 0.78539816339744830962d;
+pub const INV_PI: double = 0.31830988618379067154d;
+pub const TWO_INV_PI: double = 0.63661977236758134308d;
+pub const TWO_INV_SQRT_PI: double = 1.12837916709551257390d;
+pub const E: double = 2.71828182845904523536d;
+pub const LOG2E: double = 1.44269504088896340736d;
+pub const LOG10E: double = 0.43429448190325182765d;
+pub const LN2: double = 0.69314718055994530942d;
+pub const LN10: double = 2.30258509299404568402d;
+pub const SQRT2: double = 1.41421356237309504880d;
+pub const SQRT3: double = 1.73205080756887729353d;
+pub const SQRT5: double = 2.23606797749978969641d;
+pub const INV_SQRT2: double = 0.70710678118654752440d;
+pub const INV_SQRT3: double = 0.57735026918962576451d;
+pub const PHI: double = 1.61803398874989484820d;
+pub const GOLDEN_RATIO: double = 1.61803398874989484820d;
+pub const EULER_GAMMA: double = 0.57721566490153286061d;
+pub const CATALAN: double = 0.91596559417721901505d;
+
+# ── Basic & Sign ───────────────────────────────────────────────────────────────
+pub fn is_nan(x: double): bool { return x != x; }
+pub fn abs(x: double): double { return x < 0.0d ? -x : x; }
+pub fn abs_i(x: int): int { return x < 0 ? -x : x; }
+pub fn sign(x: double): double { return x > 0.0d ? 1.0d : (x < 0.0d ? -1.0d : 0.0d); }
+pub fn min(a: double, b: double): double { return a < b ? a : b; }
+pub fn max(a: double, b: double): double { return a > b ? a : b; }
+pub fn min_i(a: int, b: int): int { return a < b ? a : b; }
+pub fn max_i(a: int, b: int): int { return a > b ? a : b; }
+pub fn clamp(x: double, lo: double, hi: double): double { return x < lo ? lo : (x > hi ? hi : x); }
+pub fn lerp(a: double, b: double, t: double): double { return a + (b - a) * t; }
+pub fn to_radians(deg: double): double { return deg * (PI / 180.0d); }
+pub fn to_degrees(rad: double): double { return rad * (180.0d / PI); }
+
+# ── Rounding ───────────────────────────────────────────────────────────────────
+pub fn trunc(x: double): double { return (x // 1) * 1.0d; }
+pub fn floor(x: double): double {
+    var t := trunc(x);
+    return (x < 0.0d and x != t) ? t - 1.0d : t;
+}
+pub fn ceil(x: double): double {
+    var t := trunc(x);
+    return (x > 0.0d and x != t) ? t + 1.0d : t;
+}
+pub fn round(x: double): double { return x >= 0.0d ? floor(x + 0.5d) : ceil(x - 0.5d); }
+pub fn fract(x: double): double { return x - floor(x); }
+pub fn fmod(x: double, y: double): double { return x - trunc(x / y) * y; }
+
+# ── Roots & Integer Power ──────────────────────────────────────────────────────
+pub fn nan(): double { var z := 0.0d; return z / z; }
+pub fn inf(): double { var z := 0.0d; return 1.0d / z; }
+
+pub fn sqrt(x: double): double {
+    if (x < 0.0d) { return nan(); }
+    if (x == 0.0d) { return 0.0d; }
+    var g := x > 1.0d ? x * 0.5d : 1.0d;
+    for (var i := 0; i < 64; i++) {
+        var next := 0.5d * (g + x / g);
+        if (abs(next - g) <= 1.0e-15d * abs(next)) { return next; }
+        g = next;
+    }
+    return g;
+}
+
+pub fn cbrt(x: double): double {
+    if (x == 0.0d) { return 0.0d; }
+    var ax := abs(x);
+    var g := ax > 1.0d ? ax / 3.0d : 1.0d;
+    for (var i := 0; i < 64; i++) {
+        var next := (2.0d * g + ax / (g * g)) / 3.0d;
+        if (abs(next - g) <= 1.0e-15d * abs(next)) { return x < 0.0d ? -next : next; }
+        g = next;
+    }
+    return x < 0.0d ? -g : g;
+}
+
+pub fn hypot(x: double, y: double): double { return sqrt(x * x + y * y); }
+
+pub fn pow_i(base: double, exp: int): double {
+    if (exp == 0) { return 1.0d; }
+    var b := exp < 0 ? 1.0d / base : base;
+    var e := exp < 0 ? -exp : exp;
+    var res := 1.0d;
+    while (e > 0) {
+        if (e % 2 == 1) { res = res * b; }
+        b = b * b;
+        e = e // 2;
+    }
+    return res;
+}
+
+# ── Exponential & Logarithms ───────────────────────────────────────────────────
+pub fn exp(x: double): double {
+    if (x > 709.0d) { return inf(); }
+    if (x < -745.0d) { return 0.0d; }
+    var k := round(x * LOG2E) // 1;
+    var r := x - k * LN2;
+    var term := 1.0d;
+    var total := 1.0d;
+    for (var i := 1; i <= 25; i++) {
+        term = term * r / (i * 1.0d);
+        total = total + term;
+        if (abs(term) <= 1.0e-16d * abs(total)) { break; }
+    }
+    return total * pow_i(2.0d, k);
+}
+
+pub fn exp2(x: double): double { return exp(x * LN2); }
+pub fn expm1(x: double): double { return abs(x) < 1.0e-5d ? x + 0.5d * x * x + (x * x * x) / 6.0d : exp(x) - 1.0d; }
+
+pub fn ln(x: double): double {
+    if (x < 0.0d) { return nan(); }
+    if (x == 0.0d) { return -inf(); }
+    var k := 0;
+    var m := x;
+    while (m >= 2.0d) { m = m * 0.5d; k++; }
+    while (m < 0.5d) { m = m * 2.0d; k--; }
+    var y := (m - 1.0d) / (m + 1.0d);
+    var y2 := y * y;
+    var term := y;
+    var total := y;
+    for (var i := 1; i <= 40; i++) {
+        term = term * y2;
+        var add := term / ((2 * i + 1) * 1.0d);
+        total = total + add;
+        if (abs(add) <= 1.0e-16d * abs(total)) { break; }
+    }
+    return 2.0d * total + k * LN2;
+}
+
+pub fn log2(x: double): double { return ln(x) * LOG2E; }
+pub fn log10(x: double): double { return ln(x) * LOG10E; }
+pub fn log(x: double, base: double): double { return ln(x) / ln(base); }
+pub fn log1p(x: double): double { return ln(1.0d + x); }
+pub fn pow(base: double, exponent: double): double {
+    if (exponent == 0.0d) { return 1.0d; }
+    if (base == 0.0d) { return 0.0d; }
+    if (exponent == trunc(exponent) and abs(exponent) < 1.0e9d) {
+        return pow_i(base, exponent // 1);
+    }
+    return exp(exponent * ln(base));
+}
+
+# ── Trigonometry ───────────────────────────────────────────────────────────────
+fn reduce_angle(x: double): double {
+    var r := x - round(x / TAU) * TAU;
+    return r;
+}
+
+pub fn sin(x: double): double {
+    var r := reduce_angle(x);
+    var r2 := r * r;
+    var term := r;
+    var total := r;
+    for (var i := 1; i <= 20; i++) {
+        term = -term * r2 / (((2 * i) * (2 * i + 1)) * 1.0d);
+        total = total + term;
+        if (abs(term) <= 1.0e-16d) { break; }
+    }
+    return total;
+}
+
+pub fn cos(x: double): double {
+    var r := reduce_angle(x);
+    var r2 := r * r;
+    var term := 1.0d;
+    var total := 1.0d;
+    for (var i := 1; i <= 20; i++) {
+        term = -term * r2 / (((2 * i - 1) * (2 * i)) * 1.0d);
+        total = total + term;
+        if (abs(term) <= 1.0e-16d) { break; }
+    }
+    return total;
+}
+
+pub fn tan(x: double): double { return sin(x) / cos(x); }
+
+pub fn atan(x: double): double {
+    if (x < 0.0d) { return -atan(-x); }
+    if (x > 1.0d) { return HALF_PI - atan(1.0d / x); }
+    if (x > 0.41421356237309505d) { return QUARTER_PI + atan((x - 1.0d) / (x + 1.0d)); }
+    var x2 := x * x;
+    var term := x;
+    var total := x;
+    for (var i := 1; i <= 25; i++) {
+        term = -term * x2;
+        var add := term / ((2 * i + 1) * 1.0d);
+        total = total + add;
+        if (abs(add) <= 1.0e-16d) { break; }
+    }
+    return total;
+}
+
+pub fn atan2(y: double, x: double): double {
+    if (x > 0.0d) { return atan(y / x); }
+    if (x < 0.0d and y >= 0.0d) { return atan(y / x) + PI; }
+    if (x < 0.0d and y < 0.0d) { return atan(y / x) - PI; }
+    if (y > 0.0d) { return HALF_PI; }
+    if (y < 0.0d) { return -HALF_PI; }
+    return 0.0d;
+}
+
+pub fn asin(x: double): double {
+    if (x < -1.0d or x > 1.0d) { return nan(); }
+    if (x == 1.0d) { return HALF_PI; }
+    if (x == -1.0d) { return -HALF_PI; }
+    return atan(x / sqrt(1.0d - x * x));
+}
+
+pub fn acos(x: double): double { return HALF_PI - asin(x); }
+
+# ── Hyperbolic ─────────────────────────────────────────────────────────────────
+pub fn sinh(x: double): double { var e := exp(x); return 0.5d * (e - 1.0d / e); }
+pub fn cosh(x: double): double { var e := exp(x); return 0.5d * (e + 1.0d / e); }
+pub fn tanh(x: double): double {
+    if (x > 20.0d) { return 1.0d; }
+    if (x < -20.0d) { return -1.0d; }
+    var e2 := exp(2.0d * x);
+    return (e2 - 1.0d) / (e2 + 1.0d);
+}
+pub fn asinh(x: double): double { return ln(x + sqrt(x * x + 1.0d)); }
+pub fn acosh(x: double): double { return ln(x + sqrt(x * x - 1.0d)); }
+pub fn atanh(x: double): double { return 0.5d * ln((1.0d + x) / (1.0d - x)); }
+
+# ── Integer / Combinatorics ────────────────────────────────────────────────────
+pub fn gcd(a: int, b: int): int {
+    var x := abs_i(a);
+    var y := abs_i(b);
+    while (y != 0) {
+        var t := x % y;
+        x = y;
+        y = t;
+    }
+    return x;
+}
+
+pub fn lcm(a: int, b: int): int {
+    if (a == 0 or b == 0) { return 0; }
+    return abs_i(a // gcd(a, b) * b);
+}
+
+pub fn factorial(n: int): int {
+    var res := 1;
+    for (var i := 2; i <= n; i++) { res = res * i; }
+    return res;
+}
+
+pub fn perm(n: int, k: int): int {
+    if (k < 0 or k > n) { return 0; }
+    var res := 1;
+    for (var i := 0; i < k; i++) { res = res * (n - i); }
+    return res;
+}
+
+pub fn comb(n: int, k: int): int {
+    if (k < 0 or k > n) { return 0; }
+    var kk := k > n - k ? n - k : k;
+    var res := 1;
+    for (var i := 1; i <= kk; i++) { res = (res * (n - kk + i)) // i; }
+    return res;
+}
+
+pub fn is_prime(n: int): bool {
+    if (n < 2) { return false; }
+    if (n == 2 or n == 3) { return true; }
+    if (n % 2 == 0 or n % 3 == 0) { return false; }
+    for (var i := 5; i * i <= n; i += 6) {
+        if (n % i == 0 or n % (i + 2) == 0) { return false; }
+    }
+    return true;
+}
+
+# ── Special Polynomials & Error Function ───────────────────────────────────────
+pub fn assoc_laguerre(n: int, k: int, x: double): double {
+    if (n <= 0) { return 1.0d; }
+    var l0 := 1.0d;
+    var l1 := 1.0d + k - x;
+    if (n == 1) { return l1; }
+    for (var i := 2; i <= n; i++) {
+        var l2 := (((2 * i - 1 + k) * 1.0d - x) * l1 - ((i - 1 + k) * 1.0d) * l0) / (i * 1.0d);
+        l0 = l1;
+        l1 = l2;
+    }
+    return l1;
+}
+
+pub fn laguerre(n: int, x: double): double { return assoc_laguerre(n, 0, x); }
+
+pub fn legendre(n: int, x: double): double {
+    if (n <= 0) { return 1.0d; }
+    if (n == 1) { return x; }
+    var p0 := 1.0d;
+    var p1 := x;
+    for (var i := 2; i <= n; i++) {
+        var p2 := (((2 * i - 1) * 1.0d) * x * p1 - ((i - 1) * 1.0d) * p0) / (i * 1.0d);
+        p0 = p1;
+        p1 = p2;
+    }
+    return p1;
+}
+
+pub fn hermite(n: int, x: double): double {
+    if (n <= 0) { return 1.0d; }
+    if (n == 1) { return 2.0d * x; }
+    var h0 := 1.0d;
+    var h1 := 2.0d * x;
+    for (var i := 2; i <= n; i++) {
+        var h2 := 2.0d * x * h1 - 2.0d * ((i - 1) * 1.0d) * h0;
+        h0 = h1;
+        h1 = h2;
+    }
+    return h1;
+}
+
+pub fn chebyshev_t(n: int, x: double): double {
+    if (n <= 0) { return 1.0d; }
+    if (n == 1) { return x; }
+    var t0 := 1.0d;
+    var t1 := x;
+    for (var i := 2; i <= n; i++) {
+        var t2 := 2.0d * x * t1 - t0;
+        t0 = t1;
+        t1 = t2;
+    }
+    return t1;
+}
+
+pub fn erf(x: double): double {
+    var sg := x < 0.0d ? -1.0d : 1.0d;
+    var ax := abs(x);
+    var t := 1.0d / (1.0d + 0.3275911d * ax);
+    var poly := (((((1.061405429d * t - 1.453152027d) * t) + 1.421413741d) * t - 0.284496736d) * t + 0.254829592d) * t;
+    return sg * (1.0d - poly * exp(-ax * ax));
+}
