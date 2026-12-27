@@ -37,8 +37,7 @@ let check_method_sigs ~(type_name : string) ~(seen_members : (string, unit) Hash
         umethods := um :: !umethods)
     methods;
   match List.rev !errs with
-  | [] -> Ok (List.rev !umethods)
-  | es -> Error es
+  | [] -> Ok (List.rev !umethods) | es -> Error es
 
 let check_method_bodies hooks (env : env) (next_loop_id : int ref) ~(type_name : string)
     ~(kind : Ty.user_type_kind) (methods : Ast.method_decl list) (umethods : user_method list)
@@ -239,6 +238,7 @@ let try_check_method_call hooks (env : env) ~span ~call_expr ~(callee : Ast.expr
   else
   match Sema_nested_types.type_path_of_expr env base with
   | Some static_tname ->
+    (match Hashtbl.find_opt lazy_imports static_tname with Some (m, s, ExpType _) -> Sema_modules.mark_used m s | _ -> ());
     Option.bind (Hashtbl.find_opt user_types static_tname)
       (fun info -> Sema_overload.check_static_method_call hooks env ~span ~call_expr ~callee info mname args)
   | None ->

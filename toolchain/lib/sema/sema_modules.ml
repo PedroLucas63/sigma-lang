@@ -46,17 +46,15 @@ let load_source_for_target ~span ~(is_path : bool) (target : string)
             (match Source.load entry_path with
              | Error msg -> Error [ Diagnostic.error ~code:"E0136" ~span msg ]
              | Ok src -> Ok (normalize_path entry_path, src))))
-  else if (not is_path) && target = "io" then
-    Ok (Stdlib_io.module_key, Stdlib_io.get_source ())
-  else if (not is_path) && target = "math" then
-    Ok (Stdlib_math.module_key, Stdlib_math.get_source ())
-  else if (not is_path) && target = "complex" then
-    Ok (Stdlib_complex.module_key, Stdlib_complex.get_source ())
-  else
-    match resolve_module_path ~from_file:span.Span.file ~is_path target with
-    | None ->
-      Error [ Diagnostic.error ~code:"E0129" ~span (Printf.sprintf "module '%s' not found" target) ]
-    | Some canon_path ->
+  else match is_path, target with
+    | false, "io" -> Ok (Stdlib_io.module_key, Stdlib_io.get_source ())
+    | false, "math" -> Ok (Stdlib_math.module_key, Stdlib_math.get_source ())
+    | false, "complex" -> Ok (Stdlib_complex.module_key, Stdlib_complex.get_source ())
+    | false, "types" -> Ok (Stdlib_types.module_key, Stdlib_types.get_source ())
+    | _ ->
+      (match resolve_module_path ~from_file:span.Span.file ~is_path target with
+       | None -> Error [ Diagnostic.error ~code:"E0129" ~span (Printf.sprintf "module '%s' not found" target) ]
+       | Some canon_path ->
       let eff_path =
         if Sys.is_directory canon_path then
           let toml = Filename.concat canon_path "sigma.toml" in
@@ -72,7 +70,7 @@ let load_source_for_target ~span ~(is_path : bool) (target : string)
        | Error msg ->
          Error [ Diagnostic.error ~code:"E0129" ~span
                    (Printf.sprintf "failed to load module '%s': %s" target msg) ]
-       | Ok src -> Ok (eff_path, src))
+       | Ok src -> Ok (eff_path, src)))
 
 let load_module hooks ~span ~(is_path : bool) (target : string)
     : (loaded_module, Diagnostic.t list) result =
