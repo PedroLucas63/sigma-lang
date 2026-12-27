@@ -210,6 +210,14 @@ and subst_stmt (ctx : subst_ctx) (s : Ast.stmt) : Ast.stmt =
     | Ast.StmtEnumDecl _ -> s.desc
     | Ast.StmtSwitch { sw_expr; sw_arms } ->
       Ast.StmtSwitch { sw_expr = subst_expr ctx sw_expr; sw_arms = List.map (subst_switch_arm ctx) sw_arms }
+    | Ast.StmtTry { try_body; try_handlers; try_finally } ->
+      Ast.StmtTry {
+        try_body = subst_stmts ctx try_body;
+        try_handlers = List.map (fun (h : Ast.exn_handler) ->
+          { h with eh_types = List.map (subst_type_expr ctx) h.eh_types; eh_body = subst_stmts ctx h.eh_body }) try_handlers;
+        try_finally = Option.map (subst_stmts ctx) try_finally }
+    | Ast.StmtThrow e -> Ast.StmtThrow (subst_expr ctx e)
+    | Ast.StmtRethrow -> Ast.StmtRethrow
   in
   { s with desc }
 

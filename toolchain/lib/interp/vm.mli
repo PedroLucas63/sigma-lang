@@ -62,6 +62,12 @@ type type_vtable = {
   vt_methods : (string, string) Hashtbl.t;
 }
 
+type try_handler = {
+  th_ip : int;
+  th_frame_depth : int;
+  th_saved_stack : value list;
+}
+
 type state = {
   mutable ip : int;
   mutable stack : value list;
@@ -76,6 +82,8 @@ type state = {
   mutable args : string list;
   mutable exit_code : int;
   mutable frames : frame list;
+  mutable try_stack : try_handler list;
+  mutable cur_exn : value option;
 }
 
 val create_state :

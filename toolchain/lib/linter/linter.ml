@@ -144,6 +144,12 @@ and lint_stmt tbl decl_order (s : Typed_ast.stmt) =
     mark_expr_usage tbl cond;
     lint_stmt tbl decl_order then_branch;
     Option.iter (lint_stmt tbl decl_order) else_branch
+  | Typed_ast.TStmtThrow e -> mark_expr_usage tbl e
+  | Typed_ast.TStmtRethrow -> ()
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    List.iter (lint_stmt tbl decl_order) ttry_body;
+    List.iter (fun (h : Typed_ast.typed_exn_handler) -> List.iter (lint_stmt tbl decl_order) h.teh_body) ttry_handlers;
+    Option.iter (List.iter (lint_stmt tbl decl_order)) ttry_finally
   | Typed_ast.TStmtWhile { cond; body; _ } ->
     mark_expr_usage tbl cond;
     lint_stmt tbl decl_order body

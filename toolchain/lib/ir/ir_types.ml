@@ -184,6 +184,10 @@ type opcode =
   | OP_OBJ_HASH
   | OP_IS_NULL
   | OP_AS_TYPE of string
+  | OP_TRY_ENTER of int
+  | OP_TRY_EXIT
+  | OP_THROW
+  | OP_GET_EXN
   | OP_RETURN
   | OP_RETURN_VOID
   | OP_PRINT_I64

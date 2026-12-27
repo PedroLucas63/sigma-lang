@@ -12,6 +12,11 @@ let keyword_or_ident st word =
   | "case" -> Token.KW_CASE
   | "default" -> Token.KW_DEFAULT
   | "when" -> Token.KW_WHEN
+  | "try" -> Token.KW_TRY
+  | "catch" -> Token.KW_CATCH
+  | "rethrow" -> Token.KW_RETHROW
+  | "finally" -> Token.KW_FINALLY
+  | "throw" -> Token.KW_THROW
   | "while" -> Token.KW_WHILE
   | "for" -> Token.KW_FOR
   | "foreach" -> Token.KW_FOREACH

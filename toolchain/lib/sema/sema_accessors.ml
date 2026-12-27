@@ -99,6 +99,12 @@ let rec stmt_mutates_this (s : Typed_ast.stmt) : bool =
   | Typed_ast.TStmtVarDecl v -> expr_mutates_this v.init
   | Typed_ast.TStmtDestruct d -> expr_mutates_this d.init
   | Typed_ast.TStmtBlock ss -> List.exists stmt_mutates_this ss
+  | Typed_ast.TStmtThrow e -> expr_mutates_this e
+  | Typed_ast.TStmtRethrow -> false
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    List.exists stmt_mutates_this ttry_body
+    || List.exists (fun (h : Typed_ast.typed_exn_handler) -> List.exists stmt_mutates_this h.teh_body) ttry_handlers
+    || (match ttry_finally with Some fs -> List.exists stmt_mutates_this fs | None -> false)
   | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
     expr_mutates_this cond || stmt_mutates_this then_branch
     || (match else_branch with Some b -> stmt_mutates_this b | None -> false)

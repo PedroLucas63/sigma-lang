@@ -247,6 +247,38 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
            indent (mangle_ident fd.tf_name) c_fn_name (List.length fd.tf_params) env_var)
     end
   | Typed_ast.TStmtExpr e -> Buffer.add_string buf (Printf.sprintf "%s(void)(%s);\n" indent (hooks.emit_expr e))
+  | Typed_ast.TStmtThrow e -> Buffer.add_string buf (Printf.sprintf "%ssgm_throw(%s);\n" indent (emit_box_val e.ty (hooks.emit_expr e)))
+  | Typed_ast.TStmtRethrow -> Buffer.add_string buf (Printf.sprintf "%ssgm_throw(_sgm_cur_exn);\n" indent)
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    incr chain_counter;
+    let exn_v = Printf.sprintf "_sgm_exn_%d" !chain_counter in
+    let et_v = Printf.sprintf "_sgm_et_%d" !chain_counter in
+    let emit_fin ind = Option.iter (List.iter (hooks.emit_stmt buf ind)) ttry_finally in
+    Buffer.add_string buf (Printf.sprintf "%s{\n%s  int %s = _sgm_exn_top++;\n%s  if (setjmp(_sgm_exn_bufs[%s]) == 0) {\n" indent indent et_v indent et_v);
+    List.iter (hooks.emit_stmt buf (indent ^ "    ")) ttry_body;
+    Buffer.add_string buf (Printf.sprintf "%s    _sgm_exn_top = %s;\n" indent et_v);
+    emit_fin (indent ^ "    ");
+    Buffer.add_string buf (Printf.sprintf "%s  } else {\n%s    _sgm_exn_top = %s;\n%s    sgm_obj_t *%s = _sgm_cur_exn.u.obj;\n" indent indent et_v indent exn_v);
+    let rec emit_hs first = function
+      | [] ->
+        Buffer.add_string buf (Printf.sprintf "%s    %s{\n" indent (if first then "" else "else "));
+        emit_fin (indent ^ "      ");
+        Buffer.add_string buf (Printf.sprintf "%s      sgm_throw(sgm_val_obj(%s));\n%s    }\n" indent exn_v indent)
+      | (h : Typed_ast.typed_exn_handler) :: rest ->
+        let cond = match h.teh_types with
+          | [] -> "1"
+          | ts -> String.concat " || " (List.map (fun tn -> Printf.sprintf "(%s && %s->type_name && _sgm_is_subtype(%s->type_name, %s))" exn_v exn_v exn_v (escape_c_string tn)) ts)
+        in
+        Buffer.add_string buf (Printf.sprintf "%s    %sif (%s) {\n" indent (if first then "" else "else ") cond);
+        (match h.teh_bind with Some (bn, _) -> Buffer.add_string buf (Printf.sprintf "%s      sgm_obj_t *%s = %s;\n" indent (mangle_ident bn) exn_v) | None -> ());
+        List.iter (hooks.emit_stmt buf (indent ^ "      ")) h.teh_body;
+        emit_fin (indent ^ "      ");
+        if h.teh_is_rethrow then Buffer.add_string buf (Printf.sprintf "%s      sgm_throw(sgm_val_obj(%s));\n" indent exn_v);
+        Buffer.add_string buf (Printf.sprintf "%s    }\n" indent);
+        if h.teh_types <> [] then emit_hs false rest
+    in
+    emit_hs true ttry_handlers;
+    Buffer.add_string buf (Printf.sprintf "%s  }\n%s}\n" indent indent)
   | Typed_ast.TStmtExtern exts ->
     List.iter
       (fun (ext : Typed_ast.extern_decl) ->

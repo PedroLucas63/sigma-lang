@@ -49,6 +49,12 @@ and collect_inner_captures (s : Typed_ast.stmt) : string list =
   | Typed_ast.TStmtFunDecl inner_fd ->
     List.map fst inner_fd.tf_captures @ List.concat_map collect_inner_captures inner_fd.tf_body
   | Typed_ast.TStmtBlock stmts -> List.concat_map collect_inner_captures stmts
+  | Typed_ast.TStmtThrow e -> collect_inner_captures_expr e
+  | Typed_ast.TStmtRethrow -> []
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    List.concat_map collect_inner_captures ttry_body
+    @ List.concat_map (fun (h : Typed_ast.typed_exn_handler) -> List.concat_map collect_inner_captures h.teh_body) ttry_handlers
+    @ (match ttry_finally with Some fs -> List.concat_map collect_inner_captures fs | None -> [])
   | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
     collect_inner_captures_expr cond @ collect_inner_captures then_branch
     @ (match else_branch with Some b -> collect_inner_captures b | None -> [])
@@ -136,6 +142,12 @@ let rec collect_out_vars_stmt (s : Typed_ast.stmt) : (string * Ty.t) list =
   | Typed_ast.TStmtVarDecl v -> collect_out_vars_expr v.init
   | Typed_ast.TStmtDestruct d -> collect_out_vars_expr d.init
   | Typed_ast.TStmtBlock ss -> List.concat_map collect_out_vars_stmt ss
+  | Typed_ast.TStmtThrow e -> collect_out_vars_expr e
+  | Typed_ast.TStmtRethrow -> []
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    List.concat_map collect_out_vars_stmt ttry_body
+    @ List.concat_map (fun (h : Typed_ast.typed_exn_handler) -> List.concat_map collect_out_vars_stmt h.teh_body) ttry_handlers
+    @ (match ttry_finally with Some fs -> List.concat_map collect_out_vars_stmt fs | None -> [])
   | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
     collect_out_vars_expr cond @ collect_out_vars_stmt then_branch
     @ (match else_branch with Some eb -> collect_out_vars_stmt eb | None -> [])
@@ -238,6 +250,12 @@ and collect_all_funs (s : Typed_ast.stmt) : Typed_ast.fun_decl list =
   | Typed_ast.TStmtTypeDecl tud ->
     List.concat_map (fun (fd : Typed_ast.fun_decl) -> fd :: List.concat_map collect_all_funs fd.tf_body) tud.tud_methods
   | Typed_ast.TStmtBlock stmts -> List.concat_map collect_all_funs stmts
+  | Typed_ast.TStmtThrow e -> collect_all_funs_expr e
+  | Typed_ast.TStmtRethrow -> []
+  | Typed_ast.TStmtTry { ttry_body; ttry_handlers; ttry_finally } ->
+    List.concat_map collect_all_funs ttry_body
+    @ List.concat_map (fun (h : Typed_ast.typed_exn_handler) -> List.concat_map collect_all_funs h.teh_body) ttry_handlers
+    @ (match ttry_finally with Some fs -> List.concat_map collect_all_funs fs | None -> [])
   | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
     collect_all_funs_expr cond @ collect_all_funs then_branch
     @ (match else_branch with Some b -> collect_all_funs b | None -> [])

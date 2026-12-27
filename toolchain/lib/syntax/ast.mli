@@ -143,6 +143,8 @@ and extern_item = {
   ext_symbol : string option;
   ext_span : Span.t;
 }
+and exn_handler_kind = HandlerCatch | HandlerRethrow
+and exn_handler = { eh_kind : exn_handler_kind; eh_bind : (string * Span.t) option; eh_types : type_expr list; eh_body : stmt list; eh_span : Span.t }
 and stmt_desc =
   | StmtVarDecl of var_decl
   | StmtDestruct of destruct_decl
@@ -153,6 +155,9 @@ and stmt_desc =
       else_branch : stmt option;
     }
   | StmtSwitch of { sw_expr : expr; sw_arms : switch_arm list }
+  | StmtTry of { try_body : stmt list; try_handlers : exn_handler list; try_finally : stmt list option }
+  | StmtThrow of expr
+  | StmtRethrow
   | StmtWhile of {
       label : (string * Span.t) option;
       cond : expr;
