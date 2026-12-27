@@ -106,6 +106,11 @@ let check_field_access hooks (env : env) ~span (base : Ast.expr) (field : string
              Error
                (Diagnostic.error ~code:"E0101" ~span:tbase.span
                   (Printf.sprintf "unknown type '%s'" tname)))
+        | Ty.Nullable _ | Ty.Null as nt ->
+          Error
+            (Diagnostic.error ~code:"E0157" ~span
+               ~hint:(Printf.sprintf "use safe access '?.%s' or narrow with 'if (x != null)'" field)
+               (Printf.sprintf "cannot access field '%s' on nullable type '%s'" field (Ty.to_string nt)))
         | other ->
           Error
             (Diagnostic.error ~code:"E0119" ~span

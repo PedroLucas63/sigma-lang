@@ -36,6 +36,12 @@ let rec resolve_type_expr ?(allow_unsized = false) (te : Ast.type_expr) (init_ty
                ~hint:"supported types: 'int', 'float', 'double', 'decimal', 'bool', 'char', 'str', user types, tuples '(T1, T2)', or arrays 'T[N]'"
                ~code:"E0101" ~span:ty_span
                (Printf.sprintf "unknown or unsupported type '%s'" ty_name))))
+  | Ast.TypeNullable (inner, _) ->
+    (match resolve_type_expr ~allow_unsized inner init_ty_opt with
+     | Error e -> Error e
+     | Ok (Ty.Void) -> Error (Diagnostic.error ~code:"E0113" ~span:(Ast.type_expr_span inner) "'void?' is not a valid type")
+     | Ok (Ty.Nullable _ as t) -> Ok t
+     | Ok t -> Ok (Ty.Nullable t))
   | Ast.TypeWildcard sp | Ast.TypeWildcardExtends (_, sp) | Ast.TypeWildcardSuper (_, sp) ->
     Error (Diagnostic.error ~code:"E0143" ~span:sp "wildcard '?' can only be used inside generic type arguments, e.g. 'Caixa<?>'")
   | Ast.TypeGeneric (ty_name, arg_tes, ty_span) ->
@@ -183,6 +189,7 @@ let rec default_expr_for_type ?(visited = []) (ty : Ty.t) (span : Span.t) : Type
             info.ut_fields
       in
       { Typed_ast.desc = Typed_ast.TExprStructInit { tsi_name = name; tsi_kind = kind; tsi_args = args }; ty; span }
+  | Ty.Nullable _ | Ty.Null -> { Typed_ast.desc = Typed_ast.TExprNull; ty; span }
   | Ty.Fun _ | Ty.Object | Ty.Void | Ty.WildcardUser _ ->
     { Typed_ast.desc = Typed_ast.TExprInt 0L; ty = Ty.Int; span }
 

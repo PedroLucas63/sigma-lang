@@ -99,7 +99,7 @@ and parse_assignment hooks st : (Ast.expr, Diagnostic.t) result =
                (Printf.sprintf "invalid assignment target: left-hand side of '%s' must be a variable or indexed expression" op_str)))))
 
 and parse_ternary hooks st : (Ast.expr, Diagnostic.t) result =
-  match parse_logical_or hooks st with
+  match parse_coalesce hooks st with
   | Error e -> Error e
   | Ok cond ->
     (match (cur st).kind with
@@ -113,16 +113,15 @@ and parse_ternary hooks st : (Ast.expr, Diagnostic.t) result =
              bump st;
              (match parse_ternary hooks st with
               | Error e -> Error e
-              | Ok else_e ->
-                Ok { Ast.desc = Ast.ExprTernary (cond, then_e, else_e);
-                     span = Span.merge cond.span else_e.span })
-           | _ ->
-             Error
-               (Diagnostic.error
-                  ~hint:"expected ':' after true branch of ternary expression 'cond ? a : b'"
-                  ~code:"E0002" ~span:(cur st).span
-                  "expected ':' in ternary expression")))
+              | Ok else_e -> Ok { Ast.desc = Ast.ExprTernary (cond, then_e, else_e); span = Span.merge cond.span else_e.span })
+           | _ -> Error (Diagnostic.error ~hint:"expected ':' after true branch of ternary expression 'cond ? a : b'" ~code:"E0002" ~span:(cur st).span "expected ':' in ternary expression")))
      | _ -> Ok cond)
+and parse_coalesce hooks st : (Ast.expr, Diagnostic.t) result =
+  match parse_logical_or hooks st with
+  | Error e -> Error e
+  | Ok lhs ->
+    if (cur st).kind = Token.QUESTION_QUESTION then (bump st; Result.map (fun rhs -> ({ Ast.desc = Ast.ExprCoalesce (lhs, rhs); span = Span.merge lhs.span rhs.span } : Ast.expr)) (parse_coalesce hooks st))
+    else Ok lhs
 
 and parse_logical_or hooks st =
   parse_left_assoc st
@@ -152,6 +151,7 @@ and parse_relational hooks st : (Ast.expr, Diagnostic.t) result =
   | Error e -> Error e
   | Ok e1 ->
     if (cur st).kind = Token.KW_IS then Parser_expr_primary.parse_is_expr st e1
+    else if (cur st).kind = Token.KW_AS then (bump st; Result.map (fun as_type -> ({ Ast.desc = Ast.ExprAs { as_expr = e1; as_type }; span = Span.merge e1.span (Ast.type_expr_span as_type) } : Ast.expr)) (Parser_types.parse_type_expr st))
     else
     (match match_rel_op (cur st).kind with
      | None -> Ok e1
@@ -269,17 +269,11 @@ and parse_postfix hooks st : (Ast.expr, Diagnostic.t) result =
          | Error e -> Error e
          | Ok (args, close_span) ->
            loop { Ast.desc = Ast.ExprCall (acc, args); span = Span.merge acc.span close_span })
-      | Token.DOT ->
-        bump st;
-        let fld_tok = cur st in
+      | Token.DOT | Token.QUESTION_DOT as tk ->
+        bump st; let fld_tok = cur st in
         (match fld_tok.kind with
-         | Token.IDENT field ->
-           bump st;
-           loop { Ast.desc = Ast.ExprField (acc, field); span = Span.merge acc.span fld_tok.span }
-         | _ ->
-           err_at fld_tok ~hint:"access a field by identifier, e.g. 'obj.field'"
-             (Printf.sprintf "expected field name after '.', found %s"
-                (Token.kind_to_string fld_tok.kind)))
+         | Token.IDENT field -> bump st; loop { Ast.desc = (if tk = Token.QUESTION_DOT then Ast.ExprNullField (acc, field) else Ast.ExprField (acc, field)); span = Span.merge acc.span fld_tok.span }
+         | _ -> err_at fld_tok ~hint:"access a field by identifier, e.g. 'obj.field'" (Printf.sprintf "expected field name after '%s', found %s" (if tk = Token.QUESTION_DOT then "?." else ".") (Token.kind_to_string fld_tok.kind)))
       | Token.PLUS_PLUS | Token.MINUS_MINUS ->
         let inc_op = if tok.kind = Token.PLUS_PLUS then Ast.PostInc else Ast.PostDec in
         let op_str = Ast.incdec_op_to_string inc_op in

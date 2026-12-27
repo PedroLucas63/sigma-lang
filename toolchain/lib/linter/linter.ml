@@ -15,6 +15,9 @@ let rec mark_expr_usage tbl (e : Typed_ast.expr) =
   | Typed_ast.TExprObjCall { toc_recv; toc_arg; _ } ->
     mark_expr_usage tbl toc_recv;
     Option.iter (mark_expr_usage tbl) toc_arg
+  | Typed_ast.TExprCoalesce (l, r) -> mark_expr_usage tbl l; mark_expr_usage tbl r
+  | Typed_ast.TExprNullField { tnf_recv; _ } -> mark_expr_usage tbl tnf_recv
+  | Typed_ast.TExprAs { tas_expr; _ } -> mark_expr_usage tbl tas_expr
   | Typed_ast.TExprInt _
   | Typed_ast.TExprFloat _
   | Typed_ast.TExprDouble _

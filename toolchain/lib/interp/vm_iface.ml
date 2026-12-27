@@ -90,6 +90,19 @@ let value_matches_type (st : state) (v : value) (target : string) : bool =
     | VUser u, t -> is_subtype_visited st [] u.uv_type t
     | _ -> false
 
+let exec_is_null (st : state) : (unit, string) result =
+  match st.stack with
+  | VNull :: rest -> st.stack <- VBool true :: rest; Ok ()
+  | _ :: rest -> st.stack <- VBool false :: rest; Ok ()
+  | [] -> Error "VM stack underflow on OP_IS_NULL"
+
+let exec_as_type (st : state) (target : string) : (unit, string) result =
+  match st.stack with
+  | v :: rest ->
+    st.stack <- (if value_matches_type st v target then v else VNull) :: rest;
+    Ok ()
+  | [] -> Error "VM stack underflow on OP_AS_TYPE"
+
 let exec_is_type (st : state) (target : string) : (unit, string) result =
   match st.stack with
   | v :: rest ->

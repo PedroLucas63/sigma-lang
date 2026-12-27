@@ -116,6 +116,17 @@ and expr_desc =
       toc_recv : expr;
       toc_arg : expr option;
     }
+  | TExprCoalesce of expr * expr
+  | TExprNullField of {
+      tnf_recv : expr;
+      tnf_field : string;
+      tnf_idx : int;
+      tnf_elem_ty : Ty.t;
+    }
+  | TExprAs of {
+      tas_expr : expr;
+      tas_target : string;
+    }
   | TExprIfaceGetProp of {
       tig_recv : expr;
       tig_iface : string;

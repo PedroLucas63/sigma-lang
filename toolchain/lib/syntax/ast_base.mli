@@ -36,6 +36,7 @@ type assign_op =
   | AssignXor
   | AssignShl
   | AssignShr
+  | AssignCoalesce
 
 type incdec_op =
   | PreInc
@@ -78,6 +79,7 @@ type type_expr =
   | TypeTuple of type_expr list * Span.t
   | TypeArray of type_expr * int option * Span.t
   | TypeFun of type_expr * (param_mode * type_expr) list * Span.t
+  | TypeNullable of type_expr * Span.t
 
 type type_param = {
   tp_name : string;

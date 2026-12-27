@@ -18,9 +18,10 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
     let c_raw = emit_copy_if_struct v.init (hooks.emit_expr v.init) in
     let boxed = Hashtbl.mem current_boxed v.name in
     let c_e =
-      if v.ty = Ty.Object && v.init.ty <> Ty.Object then emit_box_val v.init.ty c_raw
-      else if boxed then c_raw
-      else Codegen_c_escape.wrap_retain v.ty v.init c_raw
+      match v.ty with
+      | Ty.Object | Ty.Nullable _ when v.init.ty <> v.ty -> emit_box_val v.init.ty c_raw
+      | _ when boxed -> c_raw
+      | _ -> Codegen_c_escape.wrap_retain v.ty v.init c_raw
     in
     emit_bound_var buf indent ~is_const:v.is_const v.ty v.name c_e (emit_box_val v.ty c_e);
     if not boxed then Codegen_c_escape.register_local v.name v.ty
@@ -59,13 +60,41 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
         Buffer.add_string buf
           (Printf.sprintf "%s%s %s = %s;\n" indent (c_type_of_ty ty) (mangle_ident vn) (emit_default_c_val ty)))
       (collect_is_binds cond);
+    let rec extract_null_narrow (e : Typed_ast.expr) : (string * Ty.t) list * (string * Ty.t) list =
+      let single op (a : Typed_ast.expr) (b : Typed_ast.expr) =
+        let vo =
+          match a.desc, b.desc with
+          | Typed_ast.TExprIdent n, Typed_ast.TExprNull -> (match a.ty with Ty.Nullable inner -> Some (n, inner) | _ -> None)
+          | Typed_ast.TExprNull, Typed_ast.TExprIdent n -> (match b.ty with Ty.Nullable inner -> Some (n, inner) | _ -> None)
+          | _ -> None
+        in
+        match vo with
+        | Some pair -> if op = Ast.BinNe then ([ pair ], []) else ([], [ pair ])
+        | None -> ([], [])
+      in
+      match e.desc with
+      | Typed_ast.TExprBinary (Ast.BinNe, a, b) -> single Ast.BinNe a b
+      | Typed_ast.TExprBinary (Ast.BinEq, a, b) -> single Ast.BinEq a b
+      | Typed_ast.TExprBinary (Ast.BinAnd, l, r) -> let tl, _ = extract_null_narrow l in let tr, _ = extract_null_narrow r in (tl @ tr, [])
+      | _ -> ([], [])
+    in
+    let with_narrowed narrows f =
+      let saved = List.map (fun (n, _) -> (n, Hashtbl.find_opt current_cells n)) narrows in
+      List.iter (fun (n, ty) ->
+        let base = ident_c_expr n in
+        if ty <> Ty.Object then
+          Hashtbl.replace current_cells n (Printf.sprintf "(%s.u.%s)" base (c_val_union_field ty))) narrows;
+      f ();
+      List.iter (fun (n, old) -> match old with Some v -> Hashtbl.replace current_cells n v | None -> Hashtbl.remove current_cells n) saved
+    in
+    let tn, en = extract_null_narrow cond in
     Buffer.add_string buf (Printf.sprintf "%sif (%s) {\n" indent (hooks.emit_expr cond));
-    hooks.emit_stmt buf (indent ^ "  ") then_branch;
+    with_narrowed tn (fun () -> hooks.emit_stmt buf (indent ^ "  ") then_branch);
     (match else_branch with
      | None -> Buffer.add_string buf (indent ^ "}\n")
      | Some eb ->
        Buffer.add_string buf (indent ^ "} else {\n");
-       hooks.emit_stmt buf (indent ^ "  ") eb;
+       with_narrowed en (fun () -> hooks.emit_stmt buf (indent ^ "  ") eb);
        Buffer.add_string buf (indent ^ "}\n"))
   | Typed_ast.TStmtWhile { loop_id; cond; body; _ } ->
     Buffer.add_string buf (Printf.sprintf "%swhile (%s) {\n" indent (hooks.emit_expr cond));

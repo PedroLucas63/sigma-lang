@@ -32,6 +32,8 @@ and t =
   | WildcardUser of user_type_kind * string
   | Fun of fun_param list * t
   | Object
+  | Nullable of t
+  | Null
   | Void
 
 let rec equal a b =
@@ -58,8 +60,10 @@ let rec equal a b =
     && List.for_all2 (fun p1 p2 -> p1.pmode = p2.pmode && equal p1.pty p2.pty) pa pb
     && equal ra rb
   | Object, Object
+  | Null, Null
   | Void, Void -> true
-  | (Int | Float | Double | Decimal | Bool | Char | String | Tuple _ | Array _ | DynArray _ | User _ | WildcardUser _ | Fun _ | Object | Void), _ -> false
+  | Nullable a', Nullable b' -> equal a' b'
+  | (Int | Float | Double | Decimal | Bool | Char | String | Tuple _ | Array _ | DynArray _ | User _ | WildcardUser _ | Fun _ | Object | Nullable _ | Null | Void), _ -> false
 
 let iface_implements_hook : (string -> string -> bool) ref = ref (fun _ _ -> false)
 let class_subtype_hook : (string -> string -> bool) ref = ref (fun _ _ -> false)
@@ -67,8 +71,12 @@ let wildcard_compat_hook : (string -> string -> bool) ref = ref (fun _ _ -> fals
 
 let rec is_compatible ~expected ~actual =
   match expected, actual with
-  | Object, Void -> false
+  | Object, (Void | Null | Nullable _) -> false
   | Object, _ -> true
+  | Nullable _, Null -> true
+  | Nullable e', Nullable a' -> is_compatible ~expected:e' ~actual:a'
+  | Nullable e', a' -> is_compatible ~expected:e' ~actual:a'
+  | _, (Null | Nullable _) -> false
   | User (KindInterface, iname), User (_, cname) ->
     iname = cname || !iface_implements_hook cname iname
   | User (KindClass, bname), User (KindClass, cname) ->
@@ -105,6 +113,8 @@ let rec to_string = function
   | User (_, name) -> name
   | WildcardUser (_, name) -> name ^ "<?>"
   | Object -> "object"
+  | Nullable inner -> to_string inner ^ "?"
+  | Null -> "null"
   | Void -> "void"
   | Fun (params, ret) ->
     let p_strs =

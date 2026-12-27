@@ -9,7 +9,8 @@ let c_runtime_obj =
   SGM_TAG_STR,
   SGM_TAG_OBJ,
   SGM_TAG_FN,
-  SGM_TAG_REF
+  SGM_TAG_REF,
+  SGM_TAG_NULL
 } sgm_tag_t;
 
 typedef struct sgm_obj sgm_obj_t;
@@ -48,6 +49,8 @@ __attribute__((unused)) static sgm_val_t sgm_val_char(const char *v) { return (s
 __attribute__((unused)) static sgm_val_t sgm_val_str(const char *v) { return (sgm_val_t){ SGM_TAG_STR, { .str = v } }; }
 __attribute__((unused)) static sgm_val_t sgm_val_obj(sgm_obj_t *v) { return (sgm_val_t){ SGM_TAG_OBJ, { .obj = v } }; }
 __attribute__((unused)) static sgm_val_t sgm_val_ref(void *p) { return (sgm_val_t){ SGM_TAG_REF, { .ref_ptr = p } }; }
+__attribute__((unused)) static sgm_val_t sgm_val_null(void) { return (sgm_val_t){ SGM_TAG_NULL, { .i64 = 0 } }; }
+__attribute__((unused)) static bool sgm_is_null(sgm_val_t v) { return v.tag == SGM_TAG_NULL; }
 
 struct sgm_fn {
   int64_t rc;
@@ -198,6 +201,7 @@ __attribute__((unused)) static bool sgm_val_eq(sgm_val_t a, sgm_val_t b) {
     case SGM_TAG_OBJ: return sgm_obj_eq(a.u.obj, b.u.obj);
     case SGM_TAG_FN: return a.u.fn == b.u.fn;
     case SGM_TAG_REF: return a.u.ref_ptr == b.u.ref_ptr;
+    case SGM_TAG_NULL: return true;
   }
   return false;
 }
@@ -228,6 +232,7 @@ __attribute__((unused)) static const char* sgm_fmt_val(sgm_val_t v) {
     case SGM_TAG_OBJ: return sgm_fmt_obj(v.u.obj);
     case SGM_TAG_FN: return sgm_fmt_fn(v.u.fn);
     case SGM_TAG_REF: return "<ref>";
+    case SGM_TAG_NULL: return "null";
   }
   return "";
 }

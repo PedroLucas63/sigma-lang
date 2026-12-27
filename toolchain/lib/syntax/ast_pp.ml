@@ -31,6 +31,10 @@ and pp_expr fmt (e : expr) =
   | ExprBool b -> Format.fprintf fmt "%B" b
   | ExprChar c -> Format.fprintf fmt "'%s'" c
   | ExprString s -> Format.fprintf fmt "%S" s
+  | ExprNull -> Format.fprintf fmt "null"
+  | ExprCoalesce (l, r) -> Format.fprintf fmt "(%a ?? %a)" pp_expr l pp_expr r
+  | ExprNullField (b, f) -> Format.fprintf fmt "%a?.%s" pp_expr b f
+  | ExprAs { as_expr; as_type } -> Format.fprintf fmt "(%a as %s)" pp_expr as_expr (type_expr_to_string as_type)
   | ExprInterp parts ->
     Format.fprintf fmt "\"";
     List.iter

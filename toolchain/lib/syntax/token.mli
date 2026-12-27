@@ -48,6 +48,7 @@ type kind =
   | KW_OR
   | KW_XOR
   | KW_NOT
+  | KW_NULL
   | IDENT of string
   | INT of int64
   | FLOAT of float
@@ -100,6 +101,9 @@ type kind =
   | DOT_DOT
   | ELLIPSIS
   | QUESTION
+  | QUESTION_DOT
+  | QUESTION_QUESTION
+  | QUESTION_QUESTION_EQ
   | PIPE
   | COMMA
   | SEMI

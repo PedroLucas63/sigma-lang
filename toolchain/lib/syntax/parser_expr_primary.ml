@@ -77,6 +77,7 @@ let parse_primary hooks st : (Ast.expr, Diagnostic.t) result =
   | Token.BOOL b -> bump st; Ok { Ast.desc = Ast.ExprBool b; span = tok.span }
   | Token.CHAR c -> bump st; Ok { Ast.desc = Ast.ExprChar c; span = tok.span }
   | Token.STRING s -> bump st; Ok { Ast.desc = Ast.ExprString s; span = tok.span }
+  | Token.KW_NULL -> bump st; Ok { Ast.desc = Ast.ExprNull; span = tok.span }
   | Token.INTERP_STRING segments ->
     bump st;
     parse_interp_parts hooks segments tok.span

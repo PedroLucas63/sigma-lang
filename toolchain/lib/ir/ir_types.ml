@@ -182,6 +182,8 @@ type opcode =
   | OP_OBJ_TO_STR
   | OP_OBJ_EQUALS
   | OP_OBJ_HASH
+  | OP_IS_NULL
+  | OP_AS_TYPE of string
   | OP_RETURN
   | OP_RETURN_VOID
   | OP_PRINT_I64

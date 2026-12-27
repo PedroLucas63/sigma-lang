@@ -181,6 +181,7 @@ __attribute__((unused)) static int64_t sgm_val_hash(sgm_val_t v) {
     }
     case SGM_TAG_FN: return (int64_t)(uintptr_t)v.u.fn;
     case SGM_TAG_REF: return (int64_t)(uintptr_t)v.u.ref_ptr;
+    case SGM_TAG_NULL: return 0;
   }
   return 0;
 }
@@ -190,6 +191,7 @@ __attribute__((unused)) static bool sgm_obj_equals(sgm_val_t a, sgm_val_t b) { r
 __attribute__((unused)) static int64_t sgm_obj_hash(sgm_val_t v) { return sgm_val_hash(v); }
 
 __attribute__((unused)) static bool sgm_is_type_val(sgm_val_t v, const char *target) {
+  if (v.tag == SGM_TAG_NULL) return false;
   if (strcmp(target, "object") == 0) return true;
   if (strcmp(target, "int") == 0) return v.tag == SGM_TAG_I64;
   if (strcmp(target, "float") == 0) return v.tag == SGM_TAG_F32;
@@ -208,5 +210,9 @@ __attribute__((unused)) static sgm_val_t sgm_cast_val(sgm_val_t v, const char *t
   if (sgm_is_type_val(v, target)) return v;
   fprintf(stderr, "Runtime error: invalid cast to '%s'\n", target);
   exit(1);
+}
+
+__attribute__((unused)) static sgm_val_t sgm_as_val(sgm_val_t v, const char *target) {
+  return sgm_is_type_val(v, target) ? v : sgm_val_null();
 }
 |}

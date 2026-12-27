@@ -60,16 +60,33 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
           None
         end else Some tc
     in
+    let then_narrow, else_narrow =
+      match tcond_opt with Some tc -> Sema_null.extract_null_narrowings env tc | None -> ([], [])
+    in
     let then_env =
       match tcond_opt with
       | Some tc ->
         let scs = Sema_inheritance.extract_smart_casts tc in
-        if scs = [] then env
+        if scs = [] && then_narrow = [] then env
         else
           let e = Hashtbl.copy env in
           List.iter (fun (n, ty) -> Hashtbl.replace e n { ty; decl_span = tc.span; is_const = true; const_kind = ShallowConst; is_ref_param = false; const_int = None }) scs;
+          List.iter (fun (n, ty) ->
+            match Hashtbl.find_opt env n with
+            | Some old -> Hashtbl.replace e n { old with ty }
+            | None -> ()) then_narrow;
           e
       | None -> env
+    in
+    let else_env =
+      if else_narrow = [] then env
+      else
+        let e = Hashtbl.copy env in
+        List.iter (fun (n, ty) ->
+          match Hashtbl.find_opt env n with
+          | Some old -> Hashtbl.replace e n { old with ty }
+          | None -> ()) else_narrow;
+        e
     in
     let tthen_opt =
       match hooks.check_stmt then_env scope_vars loop_stack next_loop_id then_branch with
@@ -80,7 +97,7 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
       match else_branch with
       | None -> Some None
       | Some eb ->
-        (match hooks.check_stmt env scope_vars loop_stack next_loop_id eb with
+        (match hooks.check_stmt else_env scope_vars loop_stack next_loop_id eb with
          | Ok teb -> Some (Some teb)
          | Error sub_errs -> errs := List.rev_append sub_errs !errs; None)
     in

@@ -18,7 +18,8 @@ let emit_struct_init hooks (tsi_name : string) (tsi_kind : Ty.user_type_kind) (t
     tsi_args
     |> List.mapi (fun i arg ->
          let c_arg = emit_copy_if_struct arg (hooks.emit_expr arg) in
-         Printf.sprintf "%s->items[%d] = %s;" obj_var i (emit_box_val arg.ty c_arg))
+         let boxed = match arg.desc with Typed_ast.TExprNull -> "sgm_val_null()" | _ -> emit_box_val arg.ty c_arg in
+         Printf.sprintf "%s->items[%d] = %s;" obj_var i boxed)
     |> String.concat " "
   in
   Printf.sprintf "__extension__ ({ sgm_obj_t *%s = sgm_user_alloc(%d, %s, INT64_C(%d)); (void)%s; %s %s; })"

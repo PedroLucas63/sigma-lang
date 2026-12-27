@@ -100,6 +100,7 @@ let binop_of_assign_op (op : Ast.assign_op) : Ast.binop option =
   | Ast.AssignXor -> Some Ast.BinXor
   | Ast.AssignShl -> Some Ast.BinShl
   | Ast.AssignShr -> Some Ast.BinShr
+  | Ast.AssignCoalesce -> None
 
 let validate_format_spec (spec : Ast.format_spec) (ty : Ty.t) : (unit, Diagnostic.t) result =
   let is_numeric =
