@@ -17,7 +17,7 @@ println("${n:05} | ${n:+05} | ${neg:05}");
 println("[${s:<8}] [${s:>8}] [${s:^9}] [${s:-^9}]");
 println("[${s:.3}] [${s:>6.3}]");
 
-var raw_line := read_line();
+var raw_line := readLine();
 input(out var age: int);
 input(out var x: int, out var y: float);
 input("{}.{}.{}-{}", out var p1: int, out var p2: int, out var p3: int, out var d1: int);

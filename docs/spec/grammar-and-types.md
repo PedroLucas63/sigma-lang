@@ -193,8 +193,8 @@ format_spec   ::= ( fill? ( "<" | ">" | "^" ) )? "+"? "0"? width? ( "." precisio
     - `for (<init>; <bool-expr>; <step>) <stmt>`: aceita declaração local (`var`/`const` simples ou desempacotamento `(a, b)`) ou expressão em `<init>`, condição booleana `<bool-expr>` (`E0104`) e expressão de passo `<step>`. Variáveis declaradas em `<init>` pertencem exclusivamente ao escopo do laço (`E0102` fora dele, `E0103` se colidirem com variável externa).
     - `foreach (var/const <binding> [: <type>] in <array-expr>) <stmt>`: itera sobre um array estático `T[N]` (`E0104` caso a coleção não seja array). Suporta variável simples (`var x in arr`), constante (`const x in arr`) e desempacotamento de tuplas/sub-arrays com curinga `_` (`var (a, b) in [(10, 20), (20, 30)]`).
     - **Laços Rotulados e `break`/`continue` Direcionados:** Qualquer laço pode receber um rótulo `<label>: while/for/foreach ...` (`E0103` se o rótulo já estiver ativo em um laço externo). `break [<label>];` encerra o laço alvo e `continue [<label>];` avança para a próxima iteração/passo do laço alvo (`E0109` se usado fora de laço ou com rótulo inexistente).
-11. **Entrada Tipada (`read_line`, `read_block`, `input(...)` e `prompt(<msg>, ...)`) e Formatação em Interpolação (`${expr : spec}`):**
-    - **`read_line()` / `read_block()`:** lê uma linha (`str`) ou todo o bloco restante do `stdin`.
+11. **Entrada Tipada (`readLine`, `readBlock`, `input(...)` e `prompt(<msg>, ...)`) e Formatação em Interpolação (`${expr : spec}`):**
+    - **`readLine()` / `readBlock()`:** lê uma linha (`str`) ou todo o bloco restante do `stdin`.
     - **`input(...)` (Leitura sem prompt):**
       - `input(out var x: T)` / `input(out x)`: lê uma linha e converte para o tipo do alvo `out` (`int`, `float`, `double`, `decimal`, `bool`, `char`, `str`).
       - `input(out v1, out v2, ...)`: lê múltiplos tokens separados por espaço/tab na linha para cada alvo `out`.

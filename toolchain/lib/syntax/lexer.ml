@@ -67,6 +67,8 @@ let keyword_or_ident st word =
   | "null" -> Token.KW_NULL
   | "true" -> Token.BOOL true
   | "false" -> Token.BOOL false
+  | "inf" -> Token.DOUBLE Float.infinity
+  | "nan" -> Token.DOUBLE Float.nan
   | _ -> Token.IDENT word
 
 let read_ident st tokens start_pos =
