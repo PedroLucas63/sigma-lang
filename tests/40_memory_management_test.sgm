@@ -1,0 +1,77 @@
+# Teste de estresse de gerenciamento de memória determinístico (Issue #13 — PR 1)
+# Valida RC determinístico, liberação em escopos, move elision em return e arena de strings.
+
+pub class Item {
+    pub id: int;
+    pub label: str;
+
+    pub Item(id: int, label: str) {
+        self.id = id;
+        self.label = label;
+    }
+}
+
+pub struct Vec2 {
+    pub x: int;
+    pub y: int;
+}
+
+# Move elision: retorna variável local sem retain/release redundante
+fn criar_item(n: int): Item {
+    var it := new Item(n, "item-${n}");
+    return it;
+}
+
+# Alocação e liberação em laço com continue/break
+fn stress_loops(qtd: int): int {
+    var soma := 0;
+    for (var i := 0; i < qtd; i++) {
+        var arr := [i, i + 1, i + 2];
+        var v := new Vec2 { x = i, y = i * 2 };
+        var tup := (i, v.y);
+        if (i % 7 == 0) {
+            continue;
+        }
+        soma += arr[0] + v.x + tup[1];
+        if (i > 150) {
+            break;
+        }
+    }
+    return soma;
+}
+
+# Retorno composto preservando closures locais capturadas
+fn make_pair_counter(start: int): (int(), int(int)) {
+    var acc := start;
+    var next := fn(): int => {
+        acc += 1;
+        return acc;
+    };
+    var add := fn(d: int): int => {
+        acc += d;
+        return acc;
+    };
+    return (next, add);
+}
+
+# Retorno de item em bloco aninhado
+var total_items := 0;
+for (var k := 0; k < 100; k++) {
+    var local_item := criar_item(k);
+    total_items += local_item.id;
+}
+assert(total_items, 4950, "soma de 100 Items movidos de criar_item");
+
+var s := stress_loops(200);
+assert(s > 0, true, "stress_loops com arrays, structs, tuplas e continue/break");
+
+var (next_fn, add_fn) := make_pair_counter(10);
+assert(next_fn(), 11, "closure preservada em retorno composto (next)");
+assert(add_fn(5), 16, "closure preservada em retorno composto (add)");
+
+# Concatenação repetida de strings via arena bump-pointer
+var txt := "";
+for (var j := 0; j < 20; j++) {
+    txt = txt + "a";
+}
+assert(txt, "aaaaaaaaaaaaaaaaaaaa", "concatenação dinâmica de strings na arena");

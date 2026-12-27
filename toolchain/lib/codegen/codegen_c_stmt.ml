@@ -15,8 +15,11 @@ let emit_bound_var buf indent ~is_const (ty : Ty.t) name c_init_val c_init_boxed
 let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : unit =
   match s.desc with
   | Typed_ast.TStmtVarDecl v ->
-    let c_e = emit_copy_if_struct v.init (hooks.emit_expr v.init) in
-    emit_bound_var buf indent ~is_const:v.is_const v.ty v.name c_e (emit_box_val v.ty c_e)
+    let c_raw = emit_copy_if_struct v.init (hooks.emit_expr v.init) in
+    let boxed = Hashtbl.mem current_boxed v.name in
+    let c_e = if boxed then c_raw else Codegen_c_escape.wrap_retain v.ty v.init c_raw in
+    emit_bound_var buf indent ~is_const:v.is_const v.ty v.name c_e (emit_box_val v.ty c_e);
+    if not boxed then Codegen_c_escape.register_local v.name v.ty
   | Typed_ast.TStmtDestruct d ->
     incr chain_counter;
     let tmp_obj = Printf.sprintf "_sgm_destr_%d" !chain_counter in
@@ -34,7 +37,9 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
       d.bindings
   | Typed_ast.TStmtBlock stmts ->
     Buffer.add_string buf (indent ^ "{\n");
+    Codegen_c_escape.push_scope ();
     List.iter (hooks.emit_stmt buf (indent ^ "  ")) stmts;
+    Codegen_c_escape.emit_pop_scope buf (indent ^ "  ");
     Buffer.add_string buf (indent ^ "}\n")
   | Typed_ast.TStmtIf { cond; then_branch; else_branch } ->
     let rec collect_is_binds (e : Typed_ast.expr) =
@@ -54,13 +59,16 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
        Buffer.add_string buf (indent ^ "}\n"))
   | Typed_ast.TStmtWhile { loop_id; cond; body; _ } ->
     Buffer.add_string buf (Printf.sprintf "%swhile (%s) {\n" indent (hooks.emit_expr cond));
+    Codegen_c_escape.push_scope ~loop_id ();
     hooks.emit_stmt buf (indent ^ "  ") body;
+    Codegen_c_escape.emit_pop_scope buf (indent ^ "  ");
     Buffer.add_string buf
       (Printf.sprintf "%s  _sgm_cnt_%d: __attribute__((unused));\n%s}\n%s_sgm_brk_%d: __attribute__((unused));\n"
          indent loop_id indent indent loop_id)
   | Typed_ast.TStmtFor { loop_id; init; cond; step; body; _ } ->
     let inner_indent = indent ^ "  " in
     Buffer.add_string buf (indent ^ "{\n");
+    Codegen_c_escape.push_scope ~loop_id ();
     (match init with
      | Typed_ast.TForInitVarDecl v ->
        hooks.emit_stmt buf inner_indent { Typed_ast.desc = Typed_ast.TStmtVarDecl v; span = s.span }
@@ -72,8 +80,10 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
     hooks.emit_stmt buf (inner_indent ^ "    ") body;
     Buffer.add_string buf
       (Printf.sprintf
-         "%s  }\n%s  _sgm_cnt_%d: __attribute__((unused));\n%s  (void)(%s);\n%s}\n%s_sgm_brk_%d: __attribute__((unused));\n%s}\n"
-         inner_indent inner_indent loop_id inner_indent (hooks.emit_expr step) inner_indent inner_indent loop_id indent)
+         "%s  }\n%s  _sgm_cnt_%d: __attribute__((unused));\n%s  (void)(%s);\n%s}\n%s_sgm_brk_%d: __attribute__((unused));\n"
+         inner_indent inner_indent loop_id inner_indent (hooks.emit_expr step) inner_indent inner_indent loop_id);
+    Codegen_c_escape.emit_pop_scope buf inner_indent;
+    Buffer.add_string buf (indent ^ "}\n")
   | Typed_ast.TStmtForeach { loop_id; head; collection; len; body; _ } ->
     let inner_indent = indent ^ "  " in
     let body_indent = inner_indent ^ "  " in
@@ -86,6 +96,7 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
     Buffer.add_string buf
       (Printf.sprintf "%s{\n%ssgm_obj_t *%s = %s;\n%s(void)%s;\n%sfor (int64_t %s = 0; %s < %s; %s++) {\n"
          indent inner_indent coll_var (hooks.emit_expr collection) inner_indent coll_var inner_indent idx_var idx_var bound_expr idx_var);
+    Codegen_c_escape.push_scope ~loop_id ();
     (match head with
      | Typed_ast.TForeachVar { name = None; _ } -> ()
      | Typed_ast.TForeachVar { name = Some name; is_const; ty; _ } ->
@@ -108,12 +119,15 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
          bindings);
     Buffer.add_string buf (body_indent ^ "{\n");
     hooks.emit_stmt buf (body_indent ^ "  ") body;
-    Buffer.add_string buf
-      (Printf.sprintf "%s}\n%s_sgm_cnt_%d: __attribute__((unused));\n%s}\n%s_sgm_brk_%d: __attribute__((unused));\n%s}\n"
-         body_indent body_indent loop_id inner_indent inner_indent loop_id indent)
+    Buffer.add_string buf (Printf.sprintf "%s}\n%s_sgm_cnt_%d: __attribute__((unused));\n%s}\n%s_sgm_brk_%d: __attribute__((unused));\n"
+         body_indent body_indent loop_id inner_indent inner_indent loop_id);
+    Codegen_c_escape.emit_pop_scope buf inner_indent;
+    Buffer.add_string buf (indent ^ "}\n")
   | Typed_ast.TStmtBreak { target_loop_id; _ } ->
+    Codegen_c_escape.emit_release_to_loop buf indent target_loop_id;
     Buffer.add_string buf (Printf.sprintf "%sgoto _sgm_brk_%d;\n" indent target_loop_id)
   | Typed_ast.TStmtContinue { target_loop_id; _ } ->
+    Codegen_c_escape.emit_release_to_loop buf indent target_loop_id;
     Buffer.add_string buf (Printf.sprintf "%sgoto _sgm_cnt_%d;\n" indent target_loop_id)
   | Typed_ast.TStmtAssert { actual; expected; message } ->
     incr chain_counter;
@@ -140,10 +154,33 @@ let emit_stmt hooks (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : un
         (Printf.sprintf
            "%s{\n%s  const char* %s = %s;\n%s  sgm_test_failed++;\n%s  fprintf(stderr, \"assert_error failed at %%s%%s%%s%%s: expected '%%s', got %%s\\n\", %s, (%s[0] ? \" (\" : \"\"), %s, (%s[0] ? \")\" : \"\"), %s, %s);\n%s  if (!sgm_test_mode) exit(1);\n%s}\n"
            indent indent vm c_msg indent indent (escape_c_string (Span.to_string s.span)) vm vm vm exp_str act_str indent indent)
-  | Typed_ast.TStmtReturn None -> Buffer.add_string buf (Printf.sprintf "%sreturn sgm_val_i64(0);\n" indent)
+  | Typed_ast.TStmtReturn None ->
+    Codegen_c_escape.emit_release_all_scopes buf indent;
+    Buffer.add_string buf (Printf.sprintf "%sreturn sgm_val_i64(0);\n" indent)
   | Typed_ast.TStmtReturn (Some e) ->
-    let c_e = emit_copy_if_struct e (hooks.emit_expr e) in
-    Buffer.add_string buf (Printf.sprintf "%sreturn %s;\n" indent (emit_box_val e.ty c_e))
+    let c_raw = emit_copy_if_struct e (hooks.emit_expr e) in
+    (match e.desc, Codegen_c_escape.owned_kind_of_ty e.ty with
+     | Typed_ast.TExprIdent x, Some _ when Codegen_c_escape.is_tracked_local x ->
+       (* Move elision: return local x directly without redundant retain/release *)
+       incr chain_counter;
+       let ret_v = Printf.sprintf "_sgm_ret_%d" !chain_counter in
+       Buffer.add_string buf (Printf.sprintf "%s%s %s = %s;\n" indent (c_type_of_ty e.ty) ret_v c_raw);
+       Codegen_c_escape.emit_release_all_scopes ~skip:[ x ] buf indent;
+       Buffer.add_string buf (Printf.sprintf "%sreturn %s;\n" indent (emit_box_val e.ty ret_v))
+     | _, Some _ ->
+       incr chain_counter;
+       let ret_v = Printf.sprintf "_sgm_ret_%d" !chain_counter in
+       let c_e = Codegen_c_escape.wrap_retain e.ty e c_raw in
+       let skip = Codegen_c_escape.collect_returned_idents e in
+       Buffer.add_string buf (Printf.sprintf "%s%s %s = %s;\n" indent (c_type_of_ty e.ty) ret_v c_e);
+       Codegen_c_escape.emit_release_all_scopes ~skip buf indent;
+       Buffer.add_string buf (Printf.sprintf "%sreturn %s;\n" indent (emit_box_val e.ty ret_v))
+     | _, None ->
+       incr chain_counter;
+       let rv = Printf.sprintf "_sgm_rv_%d" !chain_counter in
+       Buffer.add_string buf (Printf.sprintf "%s%s %s = %s;\n" indent (c_type_of_ty e.ty) rv c_raw);
+       Codegen_c_escape.emit_release_all_scopes buf indent;
+       Buffer.add_string buf (Printf.sprintf "%sreturn %s;\n" indent (emit_box_val e.ty rv)))
   | Typed_ast.TStmtTypeDecl tud ->
     List.iter
       (fun fd -> hooks.emit_stmt buf indent { Typed_ast.desc = Typed_ast.TStmtFunDecl fd; span = s.span })

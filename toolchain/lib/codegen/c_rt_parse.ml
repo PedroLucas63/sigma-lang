@@ -67,7 +67,7 @@ let c_runtime_parse =
     }
     case SGM_TAG_CHAR: {
       if (sgm_utf8_cp_len(raw) == 1) {
-        char *dup = (char*)malloc(strlen(raw) + 1);
+        char *dup = sgm_str_alloc(strlen(raw) + 1);
         strcpy(dup, raw);
         *out = sgm_val_char(dup);
         return true;
