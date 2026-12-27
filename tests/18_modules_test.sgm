@@ -17,7 +17,7 @@ var v := new Vetor(3, 4);
 assert(v.norma_sq(), 25, "classe importada com construtor e metodo");
 
 # 4. Importacao local dentro de funcao (escopo no ponto de uso)
-fun calcular_local(a: int, b: int): int {
+fn calcular_local(a: int, b: int): int {
     import mod_math as local_m;
     return local_m.somar(a, b);
 }

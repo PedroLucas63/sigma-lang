@@ -136,7 +136,7 @@ foreach (var (a, b) in l) println(a + b);
 
 # Desempacotamento imutável (const) com curinga '_'
 var registros := [(1, "ignorado", true), (2, "também", false)];
-foreach (const (id, _, ativo) : (int, string, bool) in registros) {
+foreach (const (id, _, ativo) : (int, str, bool) in registros) {
   if (ativo) println("Ativo:", id);
 }
 ```

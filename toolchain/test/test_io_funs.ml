@@ -25,7 +25,7 @@ println("raw:", raw_line);
 println("age:", age, "xy:", x, "${y:.1}");
 println("cpf: ${p1:03}.${p2:03}.${p3:03}-${d1:02}");
 
-prompt("Nome: ", out var user: string);
+prompt("Nome: ", out var user: str);
 prompt("Dim: ", out var w: int, out var h: int);
 prompt("Data: ", "{}/{}/{}", out var dd: int, out var mm: int, out var yyyy: int);
 println("user=${user} area=${w * h} date=${yyyy:04}-${mm:02}-${dd:02}");
@@ -114,9 +114,9 @@ println("Resultado: ${x * 2}");
 
 let test_anonymous_functions_parity () =
   let code =
-    {|var mul : int(int, int) = fun(a: int, b: int): int => a * b;
-var add := fun(a: int, b: int) => a + b;
-var abs_fn := fun(x: int) => if (x >= 0) return x; else return -x;
+    {|var mul : int(int, int) = fn(a: int, b: int): int => a * b;
+var add := fn(a: int, b: int) => a + b;
+var abs_fn := fn(x: int) => if (x >= 0) return x; else return -x;
 var acc := 0;
 var bump := act(d: int) => acc += d;
 bump(15);
@@ -129,7 +129,7 @@ var swap := act(ref x: int, ref y: int) => {
 var p := 10;
 var q := 20;
 swap(ref p, ref q);
-println(mul(6, 7), add(b=30, a=12), abs_fn(-99), acc, p, q, (fun(n: int) => n * n)(9));
+println(mul(6, 7), add(b=30, a=12), abs_fn(-99), acc, p, q, (fn(n: int) => n * n)(9));
 |}
   in
   run_and_check_parity ~name:"anonymous_functions" ~code ~expected_stdout:"42 42 99 42 20 10 81\n"

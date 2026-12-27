@@ -4,8 +4,8 @@
 
 ## Fase Atual
 - **Linguagem:** **Sigma** (`.sgm`) — Propósito geral + Computação Científica & Estatística (performance compilada nível C/C++).
-- **Milestone:** `v0.4.0 — Fase C Concluída (release/0.4.0 estabilizada)`
-- **Git Flow:** Branch `release/0.4.0` (estabilização E2E, docs, versão e VSCode concluídos).
+- **Milestone:** `v0.5.0 — Em andamento (Issue #66: palavras-chave estilo Rust)`
+- **Git Flow:** Branch `feature/rust-style-keywords` (Issue `#66`).
 - **Ambiente:** OCaml `5.5.1`, Dune `3.24.2`, Opam `2.6.1`, GCC & Clang operacionais.
 
 ## Funcionalidades Prontas na CLI Unificada (`sigma`)
@@ -57,6 +57,7 @@
 - **22 (Concluído — Issue #56):** Valores padrão (*default parameters*) em `fun`, `act`, métodos de instância/`static`, construtores e lambdas (`param : T = expr`), preenchimento automático em chamadas parciais/nomeadas com precedência sobre *currying*, validação de ordem/modificadores (`E0002`) e tipo (`E0104`), `tests/34_default_params_test.sgm`, **823 asserções**).
 - **23 (Concluído — Issue #24):** Sobrecarga de métodos e funções (`fun`, `act`, métodos de instância/`static`, `virtual`/`override`, `super`, `interface`, diferenciação `val` vs `ref`/`out`, conflitos com defaults `E0155` e assinatura duplicada `E0103`, `tests/35_overloading_test.sgm`, **854 asserções**).
 - **24 (Concluído — Issue #26):** Sobrecarga de operadores (`static operator` unários/binários/relacionais/`++`/`--`, `operator []`/`[]=`/`+=` de instância, `!=` e `+=` auto-derivados com override manual, encadeamento `a < b <= c`, `E0156`, `tests/36_operator_overloading_test.sgm`, **904 asserções**).
+- **25 (Concluído — Issue #66):** Palavras-chave estilo Rust em troca direta (`string`→`str`, `public`→`pub`, `private`→`priv`, `protected`→`prot`, `internal`→`pkg`, `this`→`self`, `fun`→`fn`), com migração completa de `toolchain/`, `stdlib/`, `tests/` (41 suítes, 949 asserções), `docs/`, `editors/vscode/` e `web/` (`tests/39_rust_style_keywords_test.sgm`).
 - **24–30 (Fase D1 — `v0.5.0`):** `math` (`#12`), Runtime/ARC estilo `shared_ptr` (`#13`), `object` (`#25`), `null` safety (`#27`), `switch` pattern matching (`#28`), exceções (`#29`) e biblioteca de primitivos (`#36`).
 - **31–32 (Fase D2 — `v0.6.0`):** base `Collection`/`Enumeration` (`#10`) e coleções dinâmicas (`list`, `stack`, `queue`, `set`, `dict`, `#11`).
 - **33 (Fase E1 — `v0.7.0`):** Biblioteca de Ciência de Dados & CSV (`#14`).

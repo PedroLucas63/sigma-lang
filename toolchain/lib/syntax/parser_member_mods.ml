@@ -38,7 +38,7 @@ let parse_abstract_method hooks st kw_tok ~is_act : (Ast.fun_decl * Span.t, Diag
                  | Ok full_span ->
                    Ok ({ Ast.fd_name; fd_name_span = name_tok.Token.span; fd_type_params;
                          fd_params; fd_ret; fd_where; fd_body = [] }, Span.merge kw_tok.Token.span full_span))))))
-  | _ -> err_at name_tok (Printf.sprintf "expected method name after '%s'" (if is_act then "act" else "fun"))
+  | _ -> err_at name_tok (Printf.sprintf "expected method name after '%s'" (if is_act then "act" else "fn"))
 
 let parse_member_mods st : (bool * Ast.method_modifier * Span.t option, Diagnostic.t) result =
   let is_static, sp0 =

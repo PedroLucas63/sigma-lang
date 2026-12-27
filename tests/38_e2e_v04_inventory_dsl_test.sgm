@@ -2,120 +2,120 @@
 # Integra: record + operator overloading, encadeamento, indexador string,
 # enum com values(), nested types, generics com where T is Interface.
 
-public enum Currency(symbol: string, rate: double) {
+pub enum Currency(symbol: str, rate: double) {
     BRL("R$", 1.0d),
     USD("$", 5.0d),
     EUR("EUR", 6.0d)
 }
 
-public record Money(cents: int) {
-    public static operator +(a: Money, b: Money): Money {
+pub record Money(cents: int) {
+    pub static operator +(a: Money, b: Money): Money {
         return new Money(a.cents + b.cents);
     }
 
-    public static operator *(m: Money, qty: int): Money {
+    pub static operator *(m: Money, qty: int): Money {
         return new Money(m.cents * qty);
     }
 
-    public static operator ==(a: Money, b: Money): bool {
+    pub static operator ==(a: Money, b: Money): bool {
         return a.cents == b.cents;
     }
 
-    public static operator <(a: Money, b: Money): bool {
+    pub static operator <(a: Money, b: Money): bool {
         return a.cents < b.cents;
     }
 
-    public static operator <=(a: Money, b: Money): bool {
+    pub static operator <=(a: Money, b: Money): bool {
         return a.cents <= b.cents;
     }
 
-    public static operator >(a: Money, b: Money): bool {
+    pub static operator >(a: Money, b: Money): bool {
         return a.cents > b.cents;
     }
 
-    public static operator >=(a: Money, b: Money): bool {
+    pub static operator >=(a: Money, b: Money): bool {
         return a.cents >= b.cents;
     }
 }
 
-public interface Priceable {
-    fun price(): Money;
+pub interface Priceable {
+    fn price(): Money;
 }
 
-public class Product : Priceable {
-    public sku: string;
-    public unit_price: Money;
+pub class Product : Priceable {
+    pub sku: str;
+    pub unit_price: Money;
 
-    public Product(sku: string, cents: int) {
-        this.sku = sku;
-        this.unit_price = new Money(cents);
+    pub Product(sku: str, cents: int) {
+        self.sku = sku;
+        self.unit_price = new Money(cents);
     }
 
-    public fun price(): Money {
-        return this.unit_price;
+    pub fn price(): Money {
+        return self.unit_price;
     }
 }
 
-public class Cart {
-    public class LineItem {
-        public prod: Product;
-        public qty: int;
+pub class Cart {
+    pub class LineItem {
+        pub prod: Product;
+        pub qty: int;
     }
 
-    private skus: string[8];
-    private qtys: int[8];
-    private prices: int[8];
-    public count: int;
+    priv skus: str[8];
+    priv qtys: int[8];
+    priv prices: int[8];
+    pub count: int;
 
-    public Cart() {
-        this.skus = ["", "", "", "", "", "", "", ""];
-        this.qtys = [0, 0, 0, 0, 0, 0, 0, 0];
-        this.prices = [0, 0, 0, 0, 0, 0, 0, 0];
-        this.count = 0;
+    pub Cart() {
+        self.skus = ["", "", "", "", "", "", "", ""];
+        self.qtys = [0, 0, 0, 0, 0, 0, 0, 0];
+        self.prices = [0, 0, 0, 0, 0, 0, 0, 0];
+        self.count = 0;
     }
 
-    public act add(p: Product, qty: int = 1) {
+    pub act add(p: Product, qty: int = 1) {
         var line := new Cart.LineItem { prod = p, qty = qty };
-        for (var i := 0; i < this.count; i++) {
-            if (this.skus[i] == line.prod.sku) {
-                this.qtys[i] = this.qtys[i] + line.qty;
+        for (var i := 0; i < self.count; i++) {
+            if (self.skus[i] == line.prod.sku) {
+                self.qtys[i] = self.qtys[i] + line.qty;
                 return;
             }
         }
-        this.skus[this.count] = line.prod.sku;
-        this.qtys[this.count] = line.qty;
-        this.prices[this.count] = line.prod.price().cents;
-        this.count++;
+        self.skus[self.count] = line.prod.sku;
+        self.qtys[self.count] = line.qty;
+        self.prices[self.count] = line.prod.price().cents;
+        self.count++;
     }
 
-    public operator [](sku: string): int {
-        for (var i := 0; i < this.count; i++) {
-            if (this.skus[i] == sku) {
-                return this.qtys[i];
+    pub operator [](sku: str): int {
+        for (var i := 0; i < self.count; i++) {
+            if (self.skus[i] == sku) {
+                return self.qtys[i];
             }
         }
         return 0;
     }
 
-    public operator []=(sku: string, qty: int) {
-        for (var i := 0; i < this.count; i++) {
-            if (this.skus[i] == sku) {
-                this.qtys[i] = qty;
+    pub operator []=(sku: str, qty: int) {
+        for (var i := 0; i < self.count; i++) {
+            if (self.skus[i] == sku) {
+                self.qtys[i] = qty;
                 return;
             }
         }
     }
 
-    public fun total(): Money {
+    pub fn total(): Money {
         var acc := new Money(0);
-        for (var i := 0; i < this.count; i++) {
-            acc = acc + (new Money(this.prices[i]) * this.qtys[i]);
+        for (var i := 0; i < self.count; i++) {
+            acc = acc + (new Money(self.prices[i]) * self.qtys[i]);
         }
         return acc;
     }
 }
 
-fun sum_two<T>(a: T, b: T): Money where T is Priceable {
+fn sum_two<T>(a: T, b: T): Money where T is Priceable {
     return a.price() + b.price();
 }
 

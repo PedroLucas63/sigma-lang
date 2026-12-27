@@ -41,7 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/PedroLucas63/sigma-lang/main/instal
 ```sigma
 record Ponto(x: int, y: int);
 
-fun main(args: string[]): int {
+fn main(args: str[]): int {
     var p := new Ponto(10, 20);
     println("Sigma v0.4.0 -> Ponto(${p.x}, ${p.y})");
     return 0;

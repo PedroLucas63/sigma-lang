@@ -13,7 +13,7 @@ assert(0 < x < 10 ? "dentro" : "fora", "dentro");
 assert(not false and x == 5 ? 100 : 200, 100);
 
 # 3. Associatividade à direita (encadeamento)
-fun classificar(n : int) : string {
+fn classificar(n : int) : str {
     return n < 0 ? "negativo" : n == 0 ? "zero" : n < 10 ? "pequeno" : "grande";
 }
 assert(classificar(-3), "negativo");
@@ -28,7 +28,7 @@ assert(p ? q ? 1 : 2 : 3, 2);
 
 # 5. Curto-circuito (short-circuit): ramo não escolhido não é avaliado
 var calls : int = 0;
-fun inc() : int {
+fn inc() : int {
     calls++;
     return 99;
 }
@@ -72,15 +72,15 @@ assert(t2, 0);
 
 # 9. Tipos definidos pelo usuário e interfaces
 interface Named {
-    fun label() : string;
+    fn label() : str;
 }
-class Dog(n : string) : Named {
-    public name : string = n;
-    public fun label() : string { return "Dog:" + this.name; }
+class Dog(n : str) : Named {
+    pub name : str = n;
+    pub fn label() : str { return "Dog:" + self.name; }
 }
-class Cat(n : string) : Named {
-    public name : string = n;
-    public fun label() : string { return "Cat:" + this.name; }
+class Cat(n : str) : Named {
+    pub name : str = n;
+    pub fn label() : str { return "Cat:" + self.name; }
 }
 var dog : Named = new Dog("Rex");
 var pet : Named = false ? dog : new Cat("Mimi");

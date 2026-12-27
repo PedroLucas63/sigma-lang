@@ -152,7 +152,7 @@ let rec parse_non_decl_stmt hooks st : (Ast.stmt, Diagnostic.t) result =
     err_at tok ~hint:(Printf.sprintf "wrap the declaration in braces, e.g. 'if (cond) { %s x := ...; }'" kw_name)
       (Printf.sprintf "%s is not allowed directly inside an unbraced branch" kw_str)
   | (Token.KW_FUN | Token.KW_ACT) when (peek_next st).kind <> Token.LPAREN ->
-    let kw = if tok.kind = Token.KW_FUN then "fun" else "act" in
+    let kw = if tok.kind = Token.KW_FUN then "fn" else "act" in
     err_at tok ~hint:(Printf.sprintf "wrap the declaration in braces, e.g. 'if (cond) { %s f(...) ... }'" kw)
       (Printf.sprintf "'%s' declaration is not allowed directly inside an unbraced branch" kw)
   | Token.KW_CLASS | Token.KW_STRUCT | Token.KW_RECORD ->

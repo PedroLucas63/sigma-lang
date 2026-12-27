@@ -50,9 +50,9 @@ var ch_tab : char = '\t';
 var ch_zero : char;
 
 var s_lang := "Sigma";
-var s_utf8 : string = "Olá, Σ! こんにちは 🚀\nLinha 2\t(ok)";
-var s_zero : string;
-var s_interp : string = "Hello ${s_lang}! a=${a}, f=${f1}, d=${d2}, dec=${dec1}, bool=${b1}, char=${ch_greek}";
+var s_utf8 : str = "Olá, Σ! こんにちは 🚀\nLinha 2\t(ok)";
+var s_zero : str;
+var s_interp : str = "Hello ${s_lang}! a=${a}, f=${f1}, d=${d2}, dec=${dec1}, bool=${b1}, char=${ch_greek}";
 
 println(a); println(b); println(c); println(d); println(e);
 println(m1); println(m2); println(m3); println(m4); println(m5);
@@ -109,17 +109,17 @@ var m_idiv2 : int = 10 // 3m;
 var m_mod : decimal = -7.5m % 2m;
 var m_pow : decimal = 1.5m ^ 2;
 
-var c_add_c : string = 'A' + 'B';
+var c_add_c : str = 'A' + 'B';
 var c_sub_c : int = 'z' - 'a';
-var c_add_s : string = 'S' + "igma";
-var s_add_c : string = "Sigm" + 'a';
-var s_add_s : string = "Sig" + "ma";
+var c_add_s : str = 'S' + "igma";
+var s_add_c : str = "Sigm" + 'a';
+var s_add_s : str = "Sig" + "ma";
 var c_add_i : char = 'a' + 3;
 var c_sub_i : char = 'd' - 3;
-var c_mul_i : string = 'x' * 4;
-var s_mul_i : string = "ha" * 3;
-var s_mul_0 : string = "ha" * 0;
-var interp_expr : string = "calc=${(10 + 5) * 2}, exact=${0.1m + 0.2m}";
+var c_mul_i : str = 'x' * 4;
+var s_mul_i : str = "ha" * 3;
+var s_mul_0 : str = "ha" * 0;
+var interp_expr : str = "calc=${(10 + 5) * 2}, exact=${0.1m + 0.2m}";
 
 var l1 : bool = not true;
 var l2 : bool = not not true;
@@ -128,7 +128,7 @@ var l4 : bool = true or false;
 var l5 : bool = not false and true or false;
 var l6 : bool = false and false or true;
 var l7 : bool = false and (false or true);
-var l8 : string = "logic=${not false and (true or false)}";
+var l8 : str = "logic=${not false and (true or false)}";
 var l9 : bool = true xor false;
 var l10 : bool = true xor true;
 var l11 : bool = true or true xor true;

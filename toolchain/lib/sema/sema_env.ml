@@ -107,10 +107,10 @@ let module_aliases : (string, loaded_module) Hashtbl.t = Hashtbl.create 16
 let lazy_imports : (string, loaded_module * string * export_kind) Hashtbl.t = Hashtbl.create 16
 
 let vis_to_string = function
-  | Ast.VisPublic -> "public"
-  | Ast.VisProtected -> "protected"
-  | Ast.VisPrivate -> "private"
-  | Ast.VisInternal -> "internal"
+  | Ast.VisPublic -> "pub"
+  | Ast.VisProtected -> "prot"
+  | Ast.VisPrivate -> "priv"
+  | Ast.VisInternal -> "pkg"
 
 let is_vis_accessible = function
   | Ast.VisPublic | Ast.VisInternal -> true

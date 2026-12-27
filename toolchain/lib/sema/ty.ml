@@ -95,7 +95,7 @@ let rec to_string = function
   | Decimal -> "decimal"
   | Bool -> "bool"
   | Char -> "char"
-  | String -> "string"
+  | String -> "str"
   | Tuple tys ->
     "(" ^ String.concat ", " (List.map to_string tys) ^ ")"
   | User (_, name) -> name
@@ -132,7 +132,7 @@ let of_string = function
   | "decimal" -> Some Decimal
   | "bool" -> Some Bool
   | "char" -> Some Char
-  | "string" -> Some String
+  | "str" -> Some String
   | _ -> None
 
 let default_int_value = 0L

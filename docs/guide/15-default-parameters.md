@@ -1,13 +1,13 @@
 # 15. Valores Padrão em Parâmetros (*Default Parameters*)
 
-Funções (`fun`), procedimentos (`act`), métodos (de instância e `static`), construtores e lambdas suportam valores padrão em parâmetros.
+Funções (`fn`), procedimentos (`act`), métodos (de instância e `static`), construtores e lambdas suportam valores padrão em parâmetros.
 
 ---
 
 ## 1. Sintaxe e Regras
 
 ```sigma
-fun conectar(host: string, porta: int = 8080, ssl: bool = true): string {
+fn conectar(host: str, porta: int = 8080, ssl: bool = true): str {
     return host + ":" + porta;
 }
 

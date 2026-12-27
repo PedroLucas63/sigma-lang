@@ -100,7 +100,7 @@ let verify_implements ~span (type_name : string) (implements : string list) (inf
           if cm.um_vis <> Ast.VisPublic then
             errs :=
               Diagnostic.error ~code:"E0145" ~span
-                (Printf.sprintf "interface method '%s.%s' must be 'public'" type_name rm.um_name)
+                (Printf.sprintf "interface method '%s.%s' must be 'pub'" type_name rm.um_name)
               :: !errs
           else if not (Ty.equal cm.um_ret rm.um_ret) then
             errs :=
@@ -127,17 +127,17 @@ let verify_implements ~span (type_name : string) (implements : string list) (inf
             if rf.uf_get <> None && cf.uf_get <> Some Ast.VisPublic then
               errs :=
                 Diagnostic.error ~code:"E0145" ~span
-                  (Printf.sprintf "property '%s.%s' must provide a 'public' getter" type_name rf.uf_name)
+                  (Printf.sprintf "property '%s.%s' must provide a 'pub' getter" type_name rf.uf_name)
                 :: !errs;
             if rf.uf_set <> None && cf.uf_set <> Some Ast.VisPublic then
               errs :=
                 Diagnostic.error ~code:"E0145" ~span
-                  (Printf.sprintf "property '%s.%s' must provide a 'public' setter" type_name rf.uf_name)
+                  (Printf.sprintf "property '%s.%s' must provide a 'pub' setter" type_name rf.uf_name)
                 :: !errs;
             if rf.uf_init <> None && cf.uf_init <> Some Ast.VisPublic && cf.uf_set <> Some Ast.VisPublic then
               errs :=
                 Diagnostic.error ~code:"E0145" ~span
-                  (Printf.sprintf "property '%s.%s' must provide a 'public' init or set accessor" type_name rf.uf_name)
+                  (Printf.sprintf "property '%s.%s' must provide a 'pub' init or set accessor" type_name rf.uf_name)
                 :: !errs
           end)
       req_fields;

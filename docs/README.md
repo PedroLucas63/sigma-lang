@@ -15,7 +15,7 @@ Bem-vindo à documentação oficial da **Sigma**, uma linguagem de programação
    - [03. Condicionais, Laços e Blocos](./guide/03-control-flow-and-blocks.md)
    - [04. Testes Nativos e Projetos (`sigma.toml`)](./guide/04-testing-and-project-management.md)
    - [05. Tuplas, Arrays Estáticos e Referências](./guide/05-tuples-and-arrays.md)
-   - [06. Funções (`fun`), Procedimentos (`act`), Closures e `ref`/`out`](./guide/06-functions-and-actions.md)
+   - [06. Funções (`fn`), Procedimentos (`act`), Closures e `ref`/`out`](./guide/06-functions-and-actions.md)
    - **Estruturas (`guide/structures/`)**
      - [Visão Geral & Quadro Comparativo (`class` vs `struct` vs `record`)](./guide/structures/index.md)
      - [`class` (Referência Mutável)](./guide/structures/class.md)

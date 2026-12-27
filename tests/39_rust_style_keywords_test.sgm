@@ -1,0 +1,43 @@
+# Teste de palavras-chave estilo Rust (Issue #66)
+# Troca direta: string->str, public->pub, private->priv, protected->prot, internal->pkg, this->self, fun->fn
+
+pub class Pessoa {
+    priv nome: str;
+    prot idade: int;
+    pkg codigo: int;
+
+    pub Pessoa(nome: str, idade: int, codigo: int) {
+        self.nome = nome;
+        self.idade = idade;
+        self.codigo = codigo;
+    }
+
+    pub Pessoa(nome: str) : self(nome, 0, 7) {}
+
+    pub fn descricao(): str {
+        return "${self.nome}:${self.idade}:${self.codigo}";
+    }
+}
+
+pub fn aplicar(op: int(int), v: int): int {
+    return op(v);
+}
+
+const p1 := new Pessoa("Ana", 30, 1);
+const p2 := new Pessoa("Bia");
+assert(p1.descricao(), "Ana:30:1", "pub/priv/prot/pkg/self/str/fn em class");
+assert(p2.descricao(), "Bia:0:7", "delegação de construtor com : self(...)");
+
+const dobro := fn(x: int) => x * 2;
+assert(aplicar(dobro, 21), 42, "tipo de função int(int) e lambda fn");
+
+# Palavras antigas deixam de ser reservadas como identificadores comuns
+var public := 10;
+var fun := 20;
+var this := 30;
+assert(public + fun + this, 60, "palavras antigas são identificadores comuns");
+
+# Diagnósticos esperados na troca direta
+assert_error("E0101", "var s: string = \"oi\";", "tipo antigo 'string' deve falhar com E0101");
+assert_error("E0002", "public fun f(): int { return 1; }", "sintaxe antiga 'public fun' deve falhar com E0002");
+assert_error("E0102", "class C { pub fn m(): int { return this.x; } }", "referência antiga 'this.x' deve falhar com E0102");

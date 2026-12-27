@@ -3,15 +3,15 @@
 `struct` modela tipos compostos mutáveis com **semântica de valor**: atribuir ou passar por valor cria uma cópia independente, e `==` / `!=` comparam o conteúdo campo a campo.
 
 ```sigma
-public struct Vetor2D {
-    public x: double;
-    public y: double;
+pub struct Vetor2D {
+    pub x: double;
+    pub y: double;
 
-    public fun norma_quadrada(): double {
+    pub fn norma_quadrada(): double {
         return x * x + y * y;
     }
 
-    public act escalar(fator: double) {
+    pub act escalar(fator: double) {
         x *= fator;
         y *= fator;
     }

@@ -124,7 +124,7 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
                Diagnostic.error
                  ~hint:"the optional 3rd argument of 'assert' is a diagnostic description string"
                  ~code:"E0104" ~span:tm.span
-                 (Printf.sprintf "type mismatch in 'assert' message: expected 'string', found '%s'"
+                 (Printf.sprintf "type mismatch in 'assert' message: expected 'str', found '%s'"
                     (Ty.to_string tm.ty))
                :: !errs;
              None
@@ -173,7 +173,7 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
                Diagnostic.error
                  ~hint:"the optional 3rd argument of 'assert_error' is a diagnostic description string"
                  ~code:"E0104" ~span:tm.span
-                 (Printf.sprintf "type mismatch in 'assert_error' message: expected 'string', found '%s'"
+                 (Printf.sprintf "type mismatch in 'assert_error' message: expected 'str', found '%s'"
                     (Ty.to_string tm.ty))
                :: !errs;
              None
@@ -212,7 +212,7 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
     in
     if not is_top_level then
       Error [ Diagnostic.error ~code:"E0002" ~span:s.span
-                "visibility modifiers on 'fun', 'act', 'var', and 'const' are only allowed at top level" ]
+                "visibility modifiers on 'fn', 'act', 'var', and 'const' are only allowed at top level" ]
     else
       (match hooks.check_stmt env scope_vars loop_stack next_loop_id inner with
        | Error es -> Error es

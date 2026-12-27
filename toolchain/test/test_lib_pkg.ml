@@ -21,7 +21,7 @@ let test_lib_project_and_pack_parity () =
     | Ok s -> s
     | Error e -> cleanup (); failwith e
   in
-  let bad_lib = Source.of_string ~filename:"bad_lib.sgm" ~content:"println(\"oops\");\npublic fun f(): int { return 1; }\n" in
+  let bad_lib = Source.of_string ~filename:"bad_lib.sgm" ~content:"println(\"oops\");\npub fn f(): int { return 1; }\n" in
   (match Driver.build_lib_source ~output_path:(Filename.concat root "bad.so") bad_lib with
    | Error (d :: _) -> assert (d.code = "E0135")
    | _ -> cleanup (); failwith "expected E0135 for top-level executable stmt in --lib");

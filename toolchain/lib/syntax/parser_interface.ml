@@ -54,7 +54,7 @@ let parse_iface_prop_accs st : (Ast.accessor_spec list * Span.t, Diagnostic.t) r
   loop []
 
 let parse_iface_method st kw_tok ~is_act : (Ast.method_decl, Diagnostic.t) result =
-  let kw = if is_act then "act" else "fun" in
+  let kw = if is_act then "act" else "fn" in
   let name_tok = cur st in
   match name_tok.kind with
   | Token.IDENT fd_name ->
@@ -167,7 +167,7 @@ let parse_interface_decl st ~td_vis ~start_span ~td_type_params name name_tok : 
                 | Error e -> Error e
                 | Ok f -> loop (f :: fields) methods)
              | _ ->
-               err_at tok ~hint:"declare 'fun', 'act', or 'prop: Type { get; }' inside interface"
+               err_at tok ~hint:"declare 'fn', 'act', or 'prop: Type { get; }' inside interface"
                  (Printf.sprintf "unexpected token %s in interface '%s'" (Token.kind_to_string tok.kind) name)
          in
          loop [] []

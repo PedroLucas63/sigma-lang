@@ -7,12 +7,12 @@ A Sigma utiliza **monomorfização** em tempo de compilação: cada instanciaç�
 ### Funções, Métodos e Estruturas Genéricas
 
 ```sigma
-public class Caixa<T> {
-    public valor: T { get; set; }
-    public Caixa(v: T) { valor = v; }
+pub class Caixa<T> {
+    pub valor: T { get; set; }
+    pub Caixa(v: T) { valor = v; }
 }
 
-fun identidade<T>(x: T): T {
+fn identidade<T>(x: T): T {
     return x;
 }
 
@@ -23,15 +23,15 @@ var s := identidade("Sigma"); # inferência automática de tipo
 ### Restrições `where` e Wildcard `<?>`
 
 ```sigma
-fun dobro<T>(v: T): T where T is numeric {
+fn dobro<T>(v: T): T where T is numeric {
     return v + v;
 }
 
-fun eco<T>(v: T): T where T is (int | string) {
+fn eco<T>(v: T): T where T is (int | str) {
     return v;
 }
 
-fun mesma_caixa(c: Caixa<?>): bool {
+fn mesma_caixa(c: Caixa<?>): bool {
     return c == c; # wildcard existencial
 }
 ```
@@ -72,7 +72,7 @@ from mod_math import soma, PI;
 import "https://exemplo.com/lib.sgm" as remoto;
 ```
 
-- Top-level sem modificador é `private` por padrão; use `public` ou `internal` para exportar.
+- Top-level sem modificador é `priv` por padrão; use `pub` ou `pkg` para exportar.
 
 ---
 
@@ -80,6 +80,6 @@ import "https://exemplo.com/lib.sgm" as remoto;
 
 ```sigma
 extern "C" from "math.h" {
-    fun sqrt(x: double): double;
+    fn sqrt(x: double): double;
 }
 ```

@@ -386,7 +386,7 @@ var c : int;                    # zero-init -> 0</pre>
         <p>Leitura de dados compatível com tipagem estática forte e mini-linguagem de formatação de strings:</p>
         <ul>
           <li><strong><code>input(...)</code> / <code>read_line()</code> (Leitura sem prompt):</strong> <code>read_line()</code> retorna <code>string</code>; <code>input(out var x: int)</code> lê <code>int</code>; <code>input(out var a: int, out var b: float)</code> lê múltiplos valores separados por espaço; <code>input("{}.{}.{}-{}", out var c1: int, ...)</code> valida a máscara estruturada.</li>
-          <li><strong><code>prompt(&lt;msg&gt;, ...)</code> (Leitura com prompt obrigatório):</strong> Exige o 1º argumento do tipo <code>string</code> (<code>E0104</code>), exibe a mensagem sem quebra de linha e suporta todos os modos: <code>prompt("Nome: ", out var nome: string)</code>, <code>prompt("Data: ", "{}/{}/{}", out var d: int, out var m: int, out var a: int)</code>.</li>
+          <li><strong><code>prompt(&lt;msg&gt;, ...)</code> (Leitura com prompt obrigatório):</strong> Exige o 1º argumento do tipo <code>string</code> (<code>E0104</code>), exibe a mensagem sem quebra de linha e suporta todos os modos: <code>prompt("Nome: ", out var nome: str)</code>, <code>prompt("Data: ", "{}/{}/{}", out var d: int, out var m: int, out var a: int)</code>.</li>
           <li><strong>Formatação em Interpolação (<code>"${expr : [fill][&lt;|&gt;|^][+][0][width][.prec]}"</code>):</strong> Alinhamento à esquerda (<code>&lt;</code>), direita (<code>&gt;</code>) ou centralizado (<code>^</code>) com caractere de preenchimento (ex: <code>"${s:-^10}"</code>), sinal <code>+</code>, zero-padding <code>0</code> (ex: <code>"${n:+06}"</code>) e casas decimais <code>.N</code> para <code>float</code>, <code>double</code> e <code>decimal</code> (ex: <code>"${pi:.2}"</code>) ou truncamento de <code>string</code>.</li>
         </ul>
       </article>
@@ -535,7 +535,7 @@ input("{}.{}.{}-{}", out var c1: int, out var c2: int, out var c3: int, out var 
 println("CPF lido: ${c1:03}.${c2:03}.${c3:03}-${dig:02}");
 
 # 3. prompt(<msg>, ...) com prompt obrigatório e múltiplos tipos
-prompt("Cliente: ", out var cliente: string);
+prompt("Cliente: ", out var cliente: str);
 prompt("Preço e Qtd: ", out var preco: decimal, out var qtd: int);
 var total := preco * qtd;
 println("Cliente: ${cliente:<10} | Total: R$ ${total:*>8.2}");`,

@@ -29,7 +29,7 @@ let test_semver_and_pkg_manager () =
     let m = Manifest.default ~kind:Manifest.KindLib ~version:ver ~name:"math_pkg" () in
     ignore (Manifest.scaffold_project ~root_dir:dir m);
     let oc = open_out (Filename.concat dir "src/lib.sgm") in
-    output_string oc (Printf.sprintf "public fun mult(x: int): int { return x * %d; }\n" mult_val);
+    output_string oc (Printf.sprintf "pub fn mult(x: int): int { return x * %d; }\n" mult_val);
     close_out oc;
     match Pkg_deps.publish_dir_to_store dir with
     | Ok _ -> ()

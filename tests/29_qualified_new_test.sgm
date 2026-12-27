@@ -2,7 +2,7 @@
 
 import mod_math as m;
 
-fun main() : int {
+fn main() : int {
     # 1. Instanciação qualificada com inferência e com anotação explícita
     var v1 := new m.Vetor(3, 4);
     assert(v1.x, 3, "campo x de new m.Vetor");

@@ -1,80 +1,80 @@
 # Suite 16: Metodos de instancia e estaticos (class, struct, record), this, primeira classe e visibilidade
 
-public class Conta {
-    public titular: string;
-    public saldo: decimal { get; private set; } = 0.0m;
-    private pin: int = 1234;
-    protected limite: decimal = 500.0m;
+pub class Conta {
+    pub titular: str;
+    pub saldo: decimal { get; priv set; } = 0.0m;
+    priv pin: int = 1234;
+    prot limite: decimal = 500.0m;
 
-    public act depositar(valor: decimal) {
+    pub act depositar(valor: decimal) {
         if (valor > 0.0m) {
-            this.saldo += valor;
+            self.saldo += valor;
         }
     }
 
-    public fun sacar(valor: decimal): bool {
-        if (valor > 0.0m and valor <= this.saldo + this.limite) {
-            this.saldo -= valor;
+    pub fn sacar(valor: decimal): bool {
+        if (valor > 0.0m and valor <= self.saldo + self.limite) {
+            self.saldo -= valor;
             return true;
         }
         return false;
     }
 
-    public fun validar_pin(tentativa: int): bool {
-        return this.pin == tentativa;
+    pub fn validar_pin(tentativa: int): bool {
+        return self.pin == tentativa;
     }
 
     # Acesso a membros privados de outra instancia do mesmo tipo
-    public act transferir_para(destino: Conta, valor: decimal) {
-        if (this.sacar(valor)) {
+    pub act transferir_para(destino: Conta, valor: decimal) {
+        if (self.sacar(valor)) {
             destino.depositar(valor);
         }
     }
 
-    private fun resumo_interno(): string {
-        return "${this.titular}:${this.saldo}";
+    priv fn resumo_interno(): str {
+        return "${self.titular}:${self.saldo}";
     }
 
-    public fun resumo(): string {
-        return this.resumo_interno();
+    pub fn resumo(): str {
+        return self.resumo_interno();
     }
 
-    public static fun criar_zerada(nome: string): Conta {
+    pub static fn criar_zerada(nome: str): Conta {
         return new Conta { titular = nome, saldo = 0.0m };
     }
 
-    private static fun taxa_interna(): decimal {
+    priv static fn taxa_interna(): decimal {
         return 2.5m;
     }
 
-    public static fun taxa_padrao(): decimal {
+    pub static fn taxa_padrao(): decimal {
         return Conta.taxa_interna();
     }
 }
 
-public struct Ponto {
-    public x: int { get; set; }
-    public y: int { get; set; }
+pub struct Ponto {
+    pub x: int { get; set; }
+    pub y: int { get; set; }
 
-    public fun manhattan(): int {
-        return this.x + this.y;
+    pub fn manhattan(): int {
+        return self.x + self.y;
     }
 
-    public act mover(dx: int, dy: int) {
-        this.x += dx;
-        this.y += dy;
+    pub act mover(dx: int, dy: int) {
+        self.x += dx;
+        self.y += dy;
     }
 
-    public static fun origem(): Ponto {
+    pub static fn origem(): Ponto {
         return new Ponto { x = 0, y = 0 };
     }
 }
 
-public record Config(host: string, porta: int = 8080) {
-    private segredo: string = "ok";
+pub record Config(host: str, porta: int = 8080) {
+    priv segredo: str = "ok";
 
-    public fun url(): string {
-        return "${this.host}:${this.porta}:${this.segredo}";
+    pub fn url(): str {
+        return "${self.host}:${self.porta}:${self.segredo}";
     }
 }
 
@@ -114,15 +114,15 @@ var cfg := new Config("localhost");
 assert(cfg.url(), "localhost:8080:ok", "metodo de record acessa campo privado");
 
 # 5. Diagnosticos estaticos
-assert_error("E0124", "class A { private fun f(): int { return 1; } } var a := new A {}; var x := a.f();", "metodo private inacessivel fora do tipo");
-assert_error("E0124", "class A { protected fun f(): int { return 1; } } var a := new A {}; var x := a.f();", "metodo protected inacessivel fora do tipo");
-assert_error("E0124", "class A { private static fun f(): int { return 1; } } var x := A.f();", "metodo estatico private inacessivel");
-assert_error("E0127", "class A { public fun f(): int { return 1; } } var x := A.f();", "metodo de instancia nao pode ser chamado via tipo");
-assert_error("E0127", "class A { public static fun f(): int { return 1; } } var a := new A {}; var x := a.f();", "metodo estatico nao pode ser chamado via instancia");
+assert_error("E0124", "class A { priv fn f(): int { return 1; } } var a := new A {}; var x := a.f();", "metodo private inacessivel fora do tipo");
+assert_error("E0124", "class A { prot fn f(): int { return 1; } } var a := new A {}; var x := a.f();", "metodo protected inacessivel fora do tipo");
+assert_error("E0124", "class A { priv static fn f(): int { return 1; } } var x := A.f();", "metodo estatico private inacessivel");
+assert_error("E0127", "class A { pub fn f(): int { return 1; } } var x := A.f();", "metodo de instancia nao pode ser chamado via tipo");
+assert_error("E0127", "class A { pub static fn f(): int { return 1; } } var a := new A {}; var x := a.f();", "metodo estatico nao pode ser chamado via instancia");
 assert_error("E0127", "class A {} var x := A.nao_existe();", "metodo estatico inexistente");
-assert_error("E0128", "var x := this;", "this fora de metodo de instancia");
-assert_error("E0128", "class A { public static fun f(): int { var x := this; return 1; } }", "this dentro de metodo static");
-assert_error("E0107", "struct S { public x: int; public act inc() { this.x++; } } const s := new S { 1 }; s.inc();", "metodo mutante bloqueado em const struct");
-assert_error("E0107", "record R(x: int) { public act setx(v: int) { this.x = v; } }", "metodo de record nao pode mutar this");
-assert_error("E0110", "class A { public fun f(): int { var x := 1; } }", "metodo fun sem retorno garantido");
-assert_error("E0103", "class A { public x: int; public fun x(): int { return 1; } }", "conflito de nome entre campo e metodo");
+assert_error("E0128", "var x := self;", "this fora de metodo de instancia");
+assert_error("E0128", "class A { pub static fn f(): int { var x := self; return 1; } }", "this dentro de metodo static");
+assert_error("E0107", "struct S { pub x: int; pub act inc() { self.x++; } } const s := new S { 1 }; s.inc();", "metodo mutante bloqueado em const struct");
+assert_error("E0107", "record R(x: int) { pub act setx(v: int) { self.x = v; } }", "metodo de record nao pode mutar this");
+assert_error("E0110", "class A { pub fn f(): int { var x := 1; } }", "metodo fun sem retorno garantido");
+assert_error("E0103", "class A { pub x: int; pub fn x(): int { return 1; } }", "conflito de nome entre campo e metodo");

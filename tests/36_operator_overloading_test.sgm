@@ -1,155 +1,155 @@
 # Suite 36: Sobrecarga de Operadores (Issue #26) — Paridade VM / C99
 
-public struct Vec2 {
-    public x: double;
-    public y: double;
+pub struct Vec2 {
+    pub x: double;
+    pub y: double;
 
-    public Vec2(x: double, y: double) {
-        this.x = x;
-        this.y = y;
+    pub Vec2(x: double, y: double) {
+        self.x = x;
+        self.y = y;
     }
 
-    public static operator +(v: Vec2): Vec2 {
+    pub static operator +(v: Vec2): Vec2 {
         return new Vec2(v.x, v.y);
     }
 
-    public static operator -(v: Vec2): Vec2 {
+    pub static operator -(v: Vec2): Vec2 {
         return new Vec2(-v.x, -v.y);
     }
 
-    public static operator +(a: Vec2, b: Vec2): Vec2 {
+    pub static operator +(a: Vec2, b: Vec2): Vec2 {
         return new Vec2(a.x + b.x, a.y + b.y);
     }
 
-    public static operator -(a: Vec2, b: Vec2): Vec2 {
+    pub static operator -(a: Vec2, b: Vec2): Vec2 {
         return new Vec2(a.x - b.x, a.y - b.y);
     }
 
-    public static operator *(v: Vec2, s: double): Vec2 {
+    pub static operator *(v: Vec2, s: double): Vec2 {
         return new Vec2(v.x * s, v.y * s);
     }
 
-    public static operator *(s: double, v: Vec2): Vec2 {
+    pub static operator *(s: double, v: Vec2): Vec2 {
         return new Vec2(v.x * s, v.y * s);
     }
 
-    public static operator /(v: Vec2, s: double): Vec2 {
+    pub static operator /(v: Vec2, s: double): Vec2 {
         return new Vec2(v.x / s, v.y / s);
     }
 
-    public static operator %(a: Vec2, b: Vec2): Vec2 {
+    pub static operator %(a: Vec2, b: Vec2): Vec2 {
         return new Vec2(a.x % b.x, a.y % b.y);
     }
 
-    public static operator ^(v: Vec2, p: int): Vec2 {
+    pub static operator ^(v: Vec2, p: int): Vec2 {
         return new Vec2(v.x ^ p, v.y ^ p);
     }
 
-    public static operator ==(a: Vec2, b: Vec2): bool {
+    pub static operator ==(a: Vec2, b: Vec2): bool {
         return a.x == b.x and a.y == b.y;
     }
 
-    public static operator <(a: Vec2, b: Vec2): bool {
+    pub static operator <(a: Vec2, b: Vec2): bool {
         return (a.x + a.y) < (b.x + b.y);
     }
 
-    public static operator <=(a: Vec2, b: Vec2): bool {
+    pub static operator <=(a: Vec2, b: Vec2): bool {
         return (a.x + a.y) <= (b.x + b.y);
     }
 
-    public static operator >(a: Vec2, b: Vec2): bool {
+    pub static operator >(a: Vec2, b: Vec2): bool {
         return (a.x + a.y) > (b.x + b.y);
     }
 
-    public static operator >=(a: Vec2, b: Vec2): bool {
+    pub static operator >=(a: Vec2, b: Vec2): bool {
         return (a.x + a.y) >= (b.x + b.y);
     }
 
-    public static operator ++(v: Vec2): Vec2 {
+    pub static operator ++(v: Vec2): Vec2 {
         return new Vec2(v.x + 1.0d, v.y + 1.0d);
     }
 
-    public static operator --(v: Vec2): Vec2 {
+    pub static operator --(v: Vec2): Vec2 {
         return new Vec2(v.x - 1.0d, v.y - 1.0d);
     }
 
-    public operator [](i: int): double {
+    pub operator [](i: int): double {
         if (i == 0) {
-            return this.x;
+            return self.x;
         }
-        return this.y;
+        return self.y;
     }
 
-    public operator []=(i: int, val: double) {
+    pub operator []=(i: int, val: double) {
         if (i == 0) {
-            this.x = val;
+            self.x = val;
         } else {
-            this.y = val;
+            self.y = val;
         }
     }
 }
 
-public class StrBox {
-    public keys: string[4];
-    public vals: int[4];
-    public count: int;
+pub class StrBox {
+    pub keys: str[4];
+    pub vals: int[4];
+    pub count: int;
 
-    public StrBox() {
-        this.keys = ["", "", "", ""];
-        this.vals = [0, 0, 0, 0];
-        this.count = 0;
+    pub StrBox() {
+        self.keys = ["", "", "", ""];
+        self.vals = [0, 0, 0, 0];
+        self.count = 0;
     }
 
-    public operator [](k: string): int {
-        for (var i := 0; i < this.count; i++) {
-            if (this.keys[i] == k) {
-                return this.vals[i];
+    pub operator [](k: str): int {
+        for (var i := 0; i < self.count; i++) {
+            if (self.keys[i] == k) {
+                return self.vals[i];
             }
         }
         return -1;
     }
 
-    public operator []=(k: string, v: int) {
-        for (var i := 0; i < this.count; i++) {
-            if (this.keys[i] == k) {
-                this.vals[i] = v;
+    pub operator []=(k: str, v: int) {
+        for (var i := 0; i < self.count; i++) {
+            if (self.keys[i] == k) {
+                self.vals[i] = v;
                 return;
             }
         }
-        this.keys[this.count] = k;
-        this.vals[this.count] = v;
-        this.count++;
+        self.keys[self.count] = k;
+        self.vals[self.count] = v;
+        self.count++;
     }
 }
 
-public class Acc {
-    public total: int;
+pub class Acc {
+    pub total: int;
 
-    public Acc(v: int) {
-        this.total = v;
+    pub Acc(v: int) {
+        self.total = v;
     }
 
-    public operator +=(delta: int) {
-        this.total = this.total + delta;
+    pub operator +=(delta: int) {
+        self.total = self.total + delta;
     }
 
-    public static operator ==(a: Acc, b: Acc): bool {
+    pub static operator ==(a: Acc, b: Acc): bool {
         return a.total == b.total;
     }
 
-    public static operator !=(a: Acc, b: Acc): bool {
+    pub static operator !=(a: Acc, b: Acc): bool {
         return a.total != b.total;
     }
 }
 
-public record Tag(id: int) {
-    public static operator +(a: Tag, b: Tag): Tag {
+pub record Tag(id: int) {
+    pub static operator +(a: Tag, b: Tag): Tag {
         return new Tag(a.id + b.id);
     }
 }
 
 var mid_calls := 0;
-fun make_mid(): Vec2 {
+fn make_mid(): Vec2 {
     mid_calls++;
     return new Vec2(3.0d, 3.0d);
 }
@@ -250,9 +250,9 @@ var t3 := t1 + t2;
 assert(t3.id, 7);
 
 # 8. Diagnósticos
-assert_error("E0156", "struct Bad1 { public operator +(a: Bad1, b: Bad1): Bad1 { return a; } }");
-assert_error("E0156", "struct Bad2 { public static operator +(a: int, b: int): int { return a + b; } }");
-assert_error("E0156", "struct Bad3 { public static operator ==(a: Bad3, b: Bad3): int { return 1; } }");
-assert_error("E0156", "record BadRec(x: int) { public operator []=(i: int, v: int) { } }");
-assert_error("E0156", "struct Bad4 { public static operator +(ref a: Bad4, b: Bad4): Bad4 { return a; } }");
-assert_error("E0125", "record R(x: int) { public static operator +(a: R, b: R): R { return new R(a.x + b.x); } } var r := new R(1); r += new R(2);");
+assert_error("E0156", "struct Bad1 { pub operator +(a: Bad1, b: Bad1): Bad1 { return a; } }");
+assert_error("E0156", "struct Bad2 { pub static operator +(a: int, b: int): int { return a + b; } }");
+assert_error("E0156", "struct Bad3 { pub static operator ==(a: Bad3, b: Bad3): int { return 1; } }");
+assert_error("E0156", "record BadRec(x: int) { pub operator []=(i: int, v: int) { } }");
+assert_error("E0156", "struct Bad4 { pub static operator +(ref a: Bad4, b: Bad4): Bad4 { return a; } }");
+assert_error("E0125", "record R(x: int) { pub static operator +(a: R, b: R): R { return new R(a.x + b.x); } } var r := new R(1); r += new R(2);");

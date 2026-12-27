@@ -1,53 +1,53 @@
 # Suite 17: Construtores primarios, construtores gerais, new(...) { ... } e this implicito
 
-public class Ponto(x: int, y: int = 0) {
-    public x: int { get; private set; } = x;
-    public y: int { get; private set; } = y;
-    public z: int { get; init; } = 0;
+pub class Ponto(x: int, y: int = 0) {
+    pub x: int { get; priv set; } = x;
+    pub y: int { get; priv set; } = y;
+    pub z: int { get; init; } = 0;
 
     # Construtor geral adicional com shadowing -> this. obrigatorio
-    public Ponto(x: int, y: int, z: int) {
-        this.x = x;
-        this.y = y;
-        this.z = z;
+    pub Ponto(x: int, y: int, z: int) {
+        self.x = x;
+        self.y = y;
+        self.z = z;
     }
 
     # Metodo sem shadowing -> this nao obrigatorio
-    public fun soma(): int {
+    pub fn soma(): int {
         return x + y + z;
     }
 
-    public act deslocar(dx: int, dy: int) {
+    pub act deslocar(dx: int, dy: int) {
         x += dx;
         y += dy;
     }
 }
 
-public class ConfigVazia() {
-    public host: string { get; init; } = "localhost";
-    public porta: int { get; set; } = 8080;
+pub class ConfigVazia() {
+    pub host: str { get; init; } = "localhost";
+    pub porta: int { get; set; } = 8080;
 }
 
-public struct Retangulo(largura: int, altura: int) {
-    public largura: int { get; set; } = largura;
-    public altura: int { get; set; } = altura;
-    public area: int { get; } = largura * altura;
+pub struct Retangulo(largura: int, altura: int) {
+    pub largura: int { get; set; } = largura;
+    pub altura: int { get; set; } = altura;
+    pub area: int { get; } = largura * altura;
 
-    public Retangulo(lado: int) : this(lado, lado) {}
+    pub Retangulo(lado: int) : self(lado, lado) {}
 
-    public fun perimetro(): int {
+    pub fn perimetro(): int {
         return 2 * (largura + altura);
     }
 }
 
-public class Cofre {
-    public codigo: int { get; }
+pub class Cofre {
+    pub codigo: int { get; }
 
-    private Cofre(c: int) {
+    priv Cofre(c: int) {
         codigo = c; # escrita em { get; } permitida dentro do construtor (sem shadowing)
     }
 
-    public static fun abrir(c: int): Cofre {
+    pub static fn abrir(c: int): Cofre {
         return new Cofre(c);
     }
 }
@@ -87,10 +87,10 @@ var cf := Cofre.abrir(4242);
 assert(cf.codigo, 4242, "construtor privado chamado por metodo estatico");
 
 # 7. Diagnosticos estaticos
-assert_error("E0102", "class A(x: int) { public y: int = 0; public fun f(): int { return x; } }", "parametro de construtor primario nao e visivel em metodos");
-assert_error("E0121", "class A(x: int) { public x: int = x; } var a := new A { x = 1 };", "tipo com construtor rejeita new { ... }");
-assert_error("E0121", "class A(x: int) { public x: int = x; } var a : A;", "tipo com construtor obrigatorio rejeita zero-init");
-assert_error("E0124", "class A { private A() {} } var a := new A();", "construtor privado inacessivel externamente");
-assert_error("E0125", "class A() { public x: int { get; } = 1; } var a := new A() { x = 2 };", "read-only nao pode ser inicializado em new() { ... }");
-assert_error("E0002", "class A() { public x: int { get; set; } } var a := new A() { 10 };", "inicializador apos () exige campo = valor");
-assert_error("E0002", "class A { public B() {} }", "nome do construtor deve coincidir com o tipo");
+assert_error("E0102", "class A(x: int) { pub y: int = 0; pub fn f(): int { return x; } }", "parametro de construtor primario nao e visivel em metodos");
+assert_error("E0121", "class A(x: int) { pub x: int = x; } var a := new A { x = 1 };", "tipo com construtor rejeita new { ... }");
+assert_error("E0121", "class A(x: int) { pub x: int = x; } var a : A;", "tipo com construtor obrigatorio rejeita zero-init");
+assert_error("E0124", "class A { priv A() {} } var a := new A();", "construtor privado inacessivel externamente");
+assert_error("E0125", "class A() { pub x: int { get; } = 1; } var a := new A() { x = 2 };", "read-only nao pode ser inicializado em new() { ... }");
+assert_error("E0002", "class A() { pub x: int { get; set; } } var a := new A() { 10 };", "inicializador apos () exige campo = valor");
+assert_error("E0002", "class A { pub B() {} }", "nome do construtor deve coincidir com o tipo");

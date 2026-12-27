@@ -1,85 +1,85 @@
 # Suíte 32: Herança, abstract, sealed, virtual, override, super, is/smart-cast, cast e tipos aninhados
 
-public interface IDescrivivel {
-    fun etiqueta() : string;
+pub interface IDescrivivel {
+    fn etiqueta() : str;
 }
 
-public abstract class Forma {
-    protected nome : string = "Forma";
+pub abstract class Forma {
+    prot nome : str = "Forma";
 
-    protected Forma(n : string) {
-        this.nome = n;
+    prot Forma(n : str) {
+        self.nome = n;
     }
 
-    public abstract fun area() : double;
+    pub abstract fn area() : double;
 
-    public virtual fun descrever() : string {
-        return "Forma: " + this.nome;
+    pub virtual fn descrever() : str {
+        return "Forma: " + self.nome;
     }
 }
 
-public sealed class Circulo : Forma, IDescrivivel {
-    public raio : double = 1.0d;
+pub sealed class Circulo : Forma, IDescrivivel {
+    pub raio : double = 1.0d;
 
-    public Circulo(r : double) : super("Circulo") {
-        this.raio = r;
+    pub Circulo(r : double) : super("Circulo") {
+        self.raio = r;
     }
 
-    public override fun area() : double {
-        return 3.0d * this.raio * this.raio;
+    pub override fn area() : double {
+        return 3.0d * self.raio * self.raio;
     }
 
-    public sealed override fun descrever() : string {
+    pub sealed override fn descrever() : str {
         return super.descrever() + " ok";
     }
 
-    public fun etiqueta() : string {
-        return "C:" + this.nome;
+    pub fn etiqueta() : str {
+        return "C:" + self.nome;
     }
 }
 
-public class Retangulo : Forma {
-    public w : double = 2.0d;
-    public h : double = 3.0d;
+pub class Retangulo : Forma {
+    pub w : double = 2.0d;
+    pub h : double = 3.0d;
 
-    public Retangulo(w : double, h : double) : super("Retangulo") {
-        this.w = w;
-        this.h = h;
+    pub Retangulo(w : double, h : double) : super("Retangulo") {
+        self.w = w;
+        self.h = h;
     }
 
-    public override fun area() : double {
-        return this.w * this.h;
+    pub override fn area() : double {
+        return self.w * self.h;
     }
 }
 
 # Herança com Tipos Aninhados
-public class Outer {
-    public abstract class BaseItem {
-        protected base_val : int = 10;
-        public abstract fun valor() : int;
-        public virtual fun bonus() : int { return 1; }
+pub class Outer {
+    pub abstract class BaseItem {
+        prot base_val : int = 10;
+        pub abstract fn valor() : int;
+        pub virtual fn bonus() : int { return 1; }
     }
 
-    public sealed class ItemFixo : BaseItem {
-        public override fun valor() : int { return this.base_val + 32; }
-        public override fun bonus() : int { return super.bonus() + 4; }
+    pub sealed class ItemFixo : BaseItem {
+        pub override fn valor() : int { return self.base_val + 32; }
+        pub override fn bonus() : int { return super.bonus() + 4; }
     }
 }
 
-public class ExternalSubItem : Outer.BaseItem {
-    public override fun valor() : int { return this.base_val * 2; }
+pub class ExternalSubItem : Outer.BaseItem {
+    pub override fn valor() : int { return self.base_val * 2; }
 }
 
 # Generics com variância (? extends / ? super)
-public class Caixa<T>(v : T) {
-    public item : T = v;
+pub class Caixa<T>(v : T) {
+    pub item : T = v;
 }
 
-fun ler_caixa_forma(c : Caixa<? extends Forma>) : int {
+fn ler_caixa_forma(c : Caixa<? extends Forma>) : int {
     return 1;
 }
 
-fun aceitar_super_circulo(c : Caixa<? super Circulo>) : int {
+fn aceitar_super_circulo(c : Caixa<? super Circulo>) : int {
     return 2;
 }
 
@@ -130,8 +130,8 @@ assert(aceitar_super_circulo(cc), 2);
 # 6. Diagnósticos esperados
 assert_error("E0149", "abstract class A {} var x := new A {};", "abstract class cannot be instantiated");
 assert_error("E0148", "sealed class S {} class Sub : S {}", "cannot inherit from sealed class");
-assert_error("E0150", "abstract class A { public abstract fun f() : int; } class B : A {}", "concrete class must implement abstract method");
+assert_error("E0150", "abstract class A { pub abstract fn f() : int; } class B : A {}", "concrete class must implement abstract method");
 assert_error("E0150", "class A {} struct S : A {}", "struct cannot inherit from class");
-assert_error("E0151", "class A { public virtual fun f() : int { return 1; } } class B : A { public fun f() : int { return 2; } }", "missing override");
-assert_error("E0151", "class A {} class B : A { public override fun f() : int { return 1; } }", "override without base method");
-assert_error("E0148", "class A { public fun f() : int { return 1; } } class B : A { public override fun f() : int { return 2; } }", "override non-virtual");
+assert_error("E0151", "class A { pub virtual fn f() : int { return 1; } } class B : A { pub fn f() : int { return 2; } }", "missing override");
+assert_error("E0151", "class A {} class B : A { pub override fn f() : int { return 1; } }", "override without base method");
+assert_error("E0148", "class A { pub fn f() : int { return 1; } } class B : A { pub override fn f() : int { return 2; } }", "override non-virtual");

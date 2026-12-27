@@ -133,7 +133,7 @@ let detect_entry_point ?entry_name (prog : Typed_ast.program)
        Error
          [
            Diagnostic.error
-             ~hint:"declare a top-level 'act' or 'fun' matching one of: '()', '(args: string[])', '(): int', '(args: string[]): int'"
+             ~hint:"declare a top-level 'act' or 'fn' matching one of: '()', '(args: str[])', '(): int', '(args: str[]): int'"
              ~code:"E0123" ~span:Sigma_common.Span.dummy
              (Printf.sprintf "entry point function '%s' not found at top level" name);
          ]

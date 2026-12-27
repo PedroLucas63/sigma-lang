@@ -184,7 +184,7 @@ var l := [(10, 20), (20, 30), (30, 40)];
 foreach (var (a, b) in l) println(a + b);
 
 var triplas := [(1, "um", true), (2, "dois", false), (3, "tres", true)];
-foreach (const (id, nome, ok) : (int, string, bool) in triplas) {
+foreach (const (id, nome, ok) : (int, str, bool) in triplas) {
   if (ok) println(id, nome);
 }
 

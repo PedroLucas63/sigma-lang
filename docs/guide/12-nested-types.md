@@ -7,20 +7,20 @@ Tipos (`class`, `struct`, `record`, `interface` e `enum`) podem ser declarados d
 ## 1. Sintaxe e Visibilidade
 
 ```sigma
-public class Pedido {
-    public class Item {
-        public sku: string;
-        public qtd: int;
+pub class Pedido {
+    pub class Item {
+        pub sku: str;
+        pub qtd: int;
     }
 
-    private enum Estado { ABERTO, FECHADO }
+    priv enum Estado { ABERTO, FECHADO }
 }
 
 var item := new Pedido.Item { sku = "ABC", qtd = 2 };
 ```
 
-- O modificador padrão de um tipo aninhado é `private` (acessível apenas dentro da estrutura envolvente, `E0124`).
-- Use `public` ou `internal` para expor o tipo aninhado externamente via `Outer.Inner` ou em múltiplos níveis (`Outer.Middle.Inner`).
+- O modificador padrão de um tipo aninhado é `priv` (acessível apenas dentro da estrutura envolvente, `E0124`).
+- Use `pub` ou `pkg` para expor o tipo aninhado externamente via `Outer.Inner` ou em múltiplos níveis (`Outer.Middle.Inner`).
 
 ---
 

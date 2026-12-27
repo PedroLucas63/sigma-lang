@@ -15,11 +15,11 @@ let mk_getter_method ~enum_name ~enum_ty ~span ~mname ~slot_idx ~ret_ty =
       um_is_static = false; um_mod = Ast.MModNone; um_params = []; um_param_names = [];
       um_defaults = []; um_ret = ret_ty; um_mutates_this = false }
   in
-  let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "this"; ty = enum_ty; span } in
+  let this_e = { Typed_ast.desc = Typed_ast.TExprIdent "self"; ty = enum_ty; span } in
   let field_e = { Typed_ast.desc = Typed_ast.TExprField (this_e, mname, slot_idx); ty = ret_ty; span } in
   let fd : Typed_ast.fun_decl =
     { tf_name = mangled; tf_name_span = span;
-      tf_params = [ { tp_name = "this"; tp_ty = enum_ty; tp_mode = Ty.ParamVal } ];
+      tf_params = [ { tp_name = "self"; tp_ty = enum_ty; tp_mode = Ty.ParamVal } ];
       tf_ret = ret_ty; tf_captures = [];
       tf_body = [ { Typed_ast.desc = Typed_ast.TStmtReturn (Some field_e); span } ] }
   in
@@ -96,7 +96,7 @@ let check_enum_decl hooks (env : env) ~(is_top_level : bool) (span : Span.t) (ed
          | Ok (Ty.Int | Ty.String | Ty.Char as t) -> Ok t
          | Ok other ->
            Error [ Diagnostic.error ~code:"E0154" ~span:(Ast.type_expr_span te)
-                     (Printf.sprintf "enum underlying type must be 'int', 'string', or 'char', found '%s'" (Ty.to_string other)) ])
+                     (Printf.sprintf "enum underlying type must be 'int', 'str', or 'char', found '%s'" (Ty.to_string other)) ])
     in
     match under_res with
     | Error es -> Error es

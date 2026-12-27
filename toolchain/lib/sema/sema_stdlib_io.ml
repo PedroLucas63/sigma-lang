@@ -200,7 +200,7 @@ let check_input_call hooks (env : env) (call_expr : Ast.expr) ~(has_prompt : boo
             if tp.ty <> Ty.String then
               Error
                 (Diagnostic.error ~code:"E0104" ~span:tp.span
-                   (Printf.sprintf "prompt message must be of type 'string', found '%s'" (Ty.to_string tp.ty)))
+                   (Printf.sprintf "prompt message must be of type 'str', found '%s'" (Ty.to_string tp.ty)))
             else Ok (Some tp, rest)
   in
   match prompt_and_rest with
@@ -221,7 +221,7 @@ let check_input_call hooks (env : env) (call_expr : Ast.expr) ~(has_prompt : boo
              Error
                (Diagnostic.error ~code:"E0104" ~span:tmask.span
                   ~hint:"pass a string mask (e.g. \"{}/{}\") or use 'out' for target arguments"
-                  (Printf.sprintf "mask argument to '%s' must be of type 'string', found '%s'" fn_name (Ty.to_string tmask.ty)))
+                  (Printf.sprintf "mask argument to '%s' must be of type 'str', found '%s'" fn_name (Ty.to_string tmask.ty)))
            else if tail = [] then
              Error
                (Diagnostic.error ~code:"E0110" ~span:call_expr.span

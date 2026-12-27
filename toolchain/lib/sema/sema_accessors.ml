@@ -84,13 +84,13 @@ let rec expr_mutates_this (e : Typed_ast.expr) : bool =
 
 and lval_mutates_this = function
   | Typed_ast.TLValField (base, _, _) | Typed_ast.TLValIfaceProp (base, _, _) ->
-    (match base.desc with Typed_ast.TExprIdent "this" -> true | _ -> lval_mutates_this_expr base)
+    (match base.desc with Typed_ast.TExprIdent "self" -> true | _ -> lval_mutates_this_expr base)
   | Typed_ast.TLValIndex (base, _) -> lval_mutates_this_expr base
   | Typed_ast.TLValIdent _ -> false
 
 and lval_mutates_this_expr (e : Typed_ast.expr) : bool =
   match e.desc with
-  | Typed_ast.TExprIdent "this" -> true
+  | Typed_ast.TExprIdent "self" -> true
   | Typed_ast.TExprField (s, _, _) | Typed_ast.TExprIndex (s, _) -> lval_mutates_this_expr s
   | _ -> false
 
