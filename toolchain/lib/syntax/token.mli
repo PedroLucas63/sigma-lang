@@ -7,6 +7,10 @@ type kind =
   | KW_CONST
   | KW_IF
   | KW_ELSE
+  | KW_SWITCH
+  | KW_CASE
+  | KW_DEFAULT
+  | KW_WHEN
   | KW_WHILE
   | KW_FOR
   | KW_FOREACH

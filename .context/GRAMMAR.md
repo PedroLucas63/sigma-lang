@@ -10,6 +10,10 @@
 | Palavra-chave | `KW_CONST` | `const` |
 | Palavra-chave | `KW_IF` | `if` |
 | Palavra-chave | `KW_ELSE` | `else` |
+| Palavra-chave | `KW_SWITCH` | `switch` |
+| Palavra-chave | `KW_CASE` | `case` |
+| Palavra-chave | `KW_DEFAULT` | `default` |
+| Palavra-chave | `KW_WHEN` | `when` |
 | Palavra-chave | `KW_WHILE` | `while` |
 | Palavra-chave | `KW_FOR` | `for` |
 | Palavra-chave | `KW_FOREACH` | `foreach` |
@@ -171,6 +175,7 @@ record_params ::= record_param ( "," record_param )* ","? ;
 record_param  ::= visibility? IDENT ":" type_expr ( "=" expr )? ;
 
 non_decl_stmt ::= if_stmt
+                | switch_stmt
                 | loop_stmt
                 | break_stmt ";"
                 | continue_stmt ";"
@@ -185,6 +190,17 @@ multi_lhs     ::= "(" lval_target ( "," lval_target )+ ","? ")" ;
 multi_assign  ::= multi_lhs "=" expr ;
 
 if_stmt       ::= "if" "(" expr ")" non_decl_stmt ( "else" non_decl_stmt )? ;
+
+switch_stmt   ::= "switch" "(" expr ")" "{" switch_arm* "}" ;
+switch_arm    ::= ( "case" pattern_list ( "when" expr )? | "default" ) ":" stmt* ;
+switch_expr   ::= "switch" "(" expr ")" "{" switch_earm ( "," switch_earm )* ","? "}" ;
+switch_earm   ::= ( "case" pattern_list ( "when" expr )? | "default" ) "=>" expr ;
+pattern_list  ::= pattern ( "|" pattern )* ;
+pattern       ::= "null"
+                | "var" IDENT
+                | expr ".." expr
+                | type_expr IDENT?
+                | expr ;
 
 loop_stmt     ::= ( IDENT ":" )? ( while_stmt | for_stmt | foreach_stmt ) ;
 while_stmt    ::= "while" "(" expr ")" non_decl_stmt ;
@@ -235,7 +251,7 @@ logical_xor   ::= logical_and ( "xor" logical_and )* ;
 logical_and   ::= logical_not ( "and" logical_not )* ;
 logical_not   ::= "not" logical_not
                 | relational ;
-relational    ::= shift ( REL_OP shift ( REL_OP shift )? | "is" ( "not"? "null" | type_expr ( "var" IDENT )? ) | "as" type_expr )? ;
+relational    ::= shift ( REL_OP shift ( REL_OP shift )? | "is" ( "not"? "null" | type_expr IDENT? ) | "as" type_expr )? ;
 REL_OP        ::= "==" | "!=" | "<" | ">" | "<=" | ">=" ;
 shift         ::= additive ( ( "<<" | ">>" ) additive )* ;
 additive      ::= mult ( ( "+" | "-" ) mult )* ;
@@ -258,6 +274,7 @@ primary       ::= INT
                 | IDENT
                 | "self"
                 | new_expr
+                | switch_expr
                 | lambda_expr
                 | "(" expr ")"
                 | "(" elem_or_spread ( "," elem_or_spread )* ","? ")"

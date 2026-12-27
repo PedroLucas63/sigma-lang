@@ -48,7 +48,7 @@ and pp_expr fmt (e : expr) =
   | ExprSuper -> Format.fprintf fmt "super"
   | ExprIs { is_expr; is_type; is_bind } ->
     Format.fprintf fmt "(%a is %s%s)" pp_expr is_expr (type_expr_to_string is_type)
-      (match is_bind with Some (n, _) -> " var " ^ n | None -> "")
+      (match is_bind with Some (n, _) -> " " ^ n | None -> "")
   | ExprCast { cast_type; cast_expr } ->
     Format.fprintf fmt "((%s) %a)" (type_expr_to_string cast_type) pp_expr cast_expr
   | ExprTuple items ->
@@ -128,6 +128,8 @@ and pp_expr fmt (e : expr) =
       pp_expr e3
   | ExprTernary (c, t, f) ->
     Format.fprintf fmt "(%a ? %a : %a)" pp_expr c pp_expr t pp_expr f
+  | ExprSwitch { sw_expr; sw_earms } ->
+    Format.fprintf fmt "switch (%a) { %d arms }" pp_expr sw_expr (List.length sw_earms)
   | ExprAssign (lval, op, rhs) ->
     Format.fprintf fmt "(%a %s %a)" pp_lvalue lval (assign_op_to_string op) pp_expr rhs
   | ExprIncDec (PreInc, lval) ->
@@ -172,6 +174,8 @@ and pp_stmt fmt (s : stmt) =
     Format.fprintf fmt "if (%a) %a" pp_expr cond pp_stmt then_branch
   | StmtIf { cond; then_branch; else_branch = Some eb } ->
     Format.fprintf fmt "if (%a) %a else %a" pp_expr cond pp_stmt then_branch pp_stmt eb
+  | StmtSwitch { sw_expr; sw_arms } ->
+    Format.fprintf fmt "switch (%a) { %d arms }" pp_expr sw_expr (List.length sw_arms)
   | StmtWhile { label; cond; body } ->
     Format.fprintf fmt "%swhile (%a) %a" (format_label label) pp_expr cond pp_stmt body
   | StmtFor { label; init; cond; step; body } ->

@@ -1,0 +1,120 @@
+# Test 44: switch com Pattern Matching (#28)
+
+from io import println;
+
+class Animal {
+    pub nome: str;
+    pub idade: int;
+    pub Animal(nome: str, idade: int) {
+        self.nome = nome;
+        self.idade = idade;
+    }
+}
+
+class Cachorro : Animal {
+    pub Cachorro(nome: str, idade: int) : super(nome, idade) {}
+}
+
+class Gato : Animal {
+    pub Gato(nome: str, idade: int) : super(nome, idade) {}
+}
+
+class Peixe : Animal {
+    pub Peixe(nome: str, idade: int) : super(nome, idade) {}
+}
+
+# 1. Statement switch sem fallthrough, valores, faixas inclusivas e multi-pattern '|'
+fn conceito(nota: int): str {
+    var res := "";
+    switch (nota) {
+        case 9..10:
+            res = "A";
+        case 7 | 8:
+            res = "B";
+        case 5..6:
+            res = "C";
+        default:
+            res = "D";
+    }
+    return res;
+}
+
+assert(conceito(10), "A", "range inclusivo limite superior");
+assert(conceito(9), "A", "range inclusivo limite inferior");
+assert(conceito(8), "B", "multi-pattern 7 | 8 (8)");
+assert(conceito(7), "B", "multi-pattern 7 | 8 (7)");
+assert(conceito(6), "C", "range 5..6 (6)");
+assert(conceito(4), "D", "default branch");
+
+# 2. Switch expression com 'case ... => ...' e 'default => ...'
+fn descrever_numero(n: int): str {
+    return switch (n) {
+        case 0 => "zero",
+        case 1 | 2 => "pequeno",
+        case 3..9 => "medio",
+        case var x when x >= 100 => "enorme:${x}",
+        default => "outro",
+    };
+}
+
+assert(descrever_numero(0), "zero", "switch expr literal");
+assert(descrever_numero(2), "pequeno", "switch expr multi-pattern");
+assert(descrever_numero(5), "medio", "switch expr range");
+assert(descrever_numero(150), "enorme:150", "switch expr var + when guard");
+assert(descrever_numero(42), "outro", "switch expr default");
+
+# 3. Type patterns, bindings sem 'var', 'when' guard e multi-pattern de tipos 'Cachorro a | Gato a'
+fn classificar_animal(an: Animal): str {
+    switch (an) {
+        case Cachorro c when c.idade > 5:
+            return "cachorro_idoso:${c.nome}";
+        case Cachorro a | Gato a:
+            return "pet:${a.nome}";
+        case Peixe:
+            return "peixe";
+        default:
+            return "outro";
+    }
+}
+
+assert(classificar_animal(new Cachorro("Rex", 8)), "cachorro_idoso:Rex", "type pattern + when");
+assert(classificar_animal(new Cachorro("Bidu", 2)), "pet:Bidu", "multi-pattern tipo (1)");
+assert(classificar_animal(new Gato("Mimi", 4)), "pet:Mimi", "multi-pattern tipo (2)");
+assert(classificar_animal(new Peixe("Nemo", 1)), "peixe", "type pattern sem binding");
+
+# 4. Escrutínio avaliado apenas uma vez
+var eval_count := 0;
+fn next_val(): int {
+    eval_count++;
+    return 7;
+}
+
+var r_once := switch (next_val()) {
+    case 1 => "um",
+    case 2 => "dois",
+    case 7 => "sete",
+    default => "outro",
+};
+assert(r_once, "sete", "switch expr avalia match");
+assert(eval_count, 1, "escrutinio avaliado exatamente uma vez");
+
+# 5. Nullable e 'case null:'
+fn nome_seguro(s: str?): str {
+    return switch (s) {
+        case null => "N/A",
+        case "admin" => "ADMIN",
+        default => "ok",
+    };
+}
+
+assert(nome_seguro(null), "N/A", "case null");
+assert(nome_seguro("admin"), "ADMIN", "case str em nullable");
+assert(nome_seguro("bob"), "ok", "default em nullable");
+
+# 6. Erros esperados
+assert_error("E0159", "var x := 1; switch (x) { case \"a\": x = 2; default: x = 3; }", "padrao incompativel");
+assert_error("E0161", "var x := 1; switch (x) { case var n when n: x = 2; default: x = 3; }", "when nao booleano");
+assert_error("E0162", "var x := 1; var y := switch (x) { case 1 => 2, };", "switch expr sem default");
+assert_error("E0002", "var o: object = 1; if (o is int var n) { var y := n; }", "is sem var obrigatorio");
+
+println("switch pattern matching tests passed!");

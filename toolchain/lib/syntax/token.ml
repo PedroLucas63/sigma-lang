@@ -5,6 +5,10 @@ type kind =
   | KW_CONST
   | KW_IF
   | KW_ELSE
+  | KW_SWITCH
+  | KW_CASE
+  | KW_DEFAULT
+  | KW_WHEN
   | KW_WHILE
   | KW_FOR
   | KW_FOREACH
@@ -121,6 +125,10 @@ let kind_to_string = function
   | KW_CONST -> "'const'"
   | KW_IF -> "'if'"
   | KW_ELSE -> "'else'"
+  | KW_SWITCH -> "'switch'"
+  | KW_CASE -> "'case'"
+  | KW_DEFAULT -> "'default'"
+  | KW_WHEN -> "'when'"
   | KW_WHILE -> "'while'"
   | KW_FOR -> "'for'"
   | KW_FOREACH -> "'foreach'"

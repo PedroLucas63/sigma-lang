@@ -24,6 +24,11 @@ let rec expr_uses_ident (target : string) (e : Ast.expr) : bool =
   | Ast.ExprIs { is_expr = s; _ } | Ast.ExprCast { cast_expr = s; _ } -> expr_uses_ident target s
   | Ast.ExprCoalesce (l, r) -> expr_uses_ident target l || expr_uses_ident target r
   | Ast.ExprNullField (b, _) | Ast.ExprAs { as_expr = b; _ } -> expr_uses_ident target b
+  | Ast.ExprSwitch { sw_expr; sw_earms } ->
+    expr_uses_ident target sw_expr
+    || List.exists (fun (a : Ast.switch_earm) ->
+         expr_uses_ident target a.sea_expr
+         || (match a.sea_guard with Some g -> expr_uses_ident target g | None -> false)) sw_earms
   | Ast.ExprLambda _ | Ast.ExprInt _ | Ast.ExprFloat _ | Ast.ExprDouble _ | Ast.ExprDecimal _
   | Ast.ExprBool _ | Ast.ExprChar _ | Ast.ExprString _ | Ast.ExprNull | Ast.ExprThis | Ast.ExprSuper -> false
 

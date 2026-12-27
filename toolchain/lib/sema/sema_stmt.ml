@@ -105,6 +105,8 @@ let check_stmt_inner hooks (env : env) (scope_vars : string list ref)
      | [], Some tc, Some tthen, Some telse ->
        Ok { Typed_ast.desc = Typed_ast.TStmtIf { cond = tc; then_branch = tthen; else_branch = telse }; span = s.span }
      | errors, _, _, _ -> Error errors)
+  | Ast.StmtSwitch { sw_expr; sw_arms } ->
+    Sema_switch.check_switch_stmt hooks env scope_vars loop_stack next_loop_id s.span sw_expr sw_arms
   | Ast.StmtWhile { label; cond; body } ->
     Sema_stmt_loops.check_while_stmt hooks env loop_stack next_loop_id s.span label cond body
   | Ast.StmtFor { label; init; cond; step; body } ->

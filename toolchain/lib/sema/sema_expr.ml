@@ -22,8 +22,7 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
   | Ast.ExprBool b -> Ok { Typed_ast.desc = Typed_ast.TExprBool b; ty = Ty.Bool; span = e.span }
   | Ast.ExprChar c -> Ok { Typed_ast.desc = Typed_ast.TExprChar c; ty = Ty.Char; span = e.span }
   | Ast.ExprString s -> Ok { Typed_ast.desc = Typed_ast.TExprString s; ty = Ty.String; span = e.span }
-  | Ast.ExprNull -> Ok { Typed_ast.desc = Typed_ast.TExprNull; ty = Ty.Null; span = e.span }
-  | Ast.ExprCoalesce (lhs, rhs) -> Sema_null.check_coalesce hooks env ~span:e.span lhs rhs
+  | Ast.ExprNull -> Ok { Typed_ast.desc = Typed_ast.TExprNull; ty = Ty.Null; span = e.span } | Ast.ExprCoalesce (lhs, rhs) -> Sema_null.check_coalesce hooks env ~span:e.span lhs rhs
   | Ast.ExprNullField (recv, field) -> Sema_null.check_null_field hooks env ~span:e.span recv field
   | Ast.ExprAs { as_expr; as_type } -> Sema_null.check_as_expr hooks env ~span:e.span as_expr as_type
   | Ast.ExprInterp parts ->
@@ -296,5 +295,6 @@ let check_expr_any hooks (env : env) (e : Ast.expr) : (Typed_ast.expr, Diagnosti
   | Ast.ExprBinary (op, lhs, rhs) -> Sema_expr_ops.check_binary_expr hooks env e.span op lhs rhs
   | Ast.ExprChainCmp (e1, op1, e2, op2, e3) -> Sema_expr_ops.check_chain_cmp hooks env e.span e1 op1 e2 op2 e3
   | Ast.ExprTernary (c, t, f) -> Sema_expr_ops.check_ternary_expr hooks env e.span c t f
+  | Ast.ExprSwitch { sw_expr; sw_earms } -> Sema_switch.check_switch_expr hooks env e.span sw_expr sw_earms
   | Ast.ExprAssign (lval, op, rhs) -> Sema_expr_ops.check_assign_expr hooks env e.span lval op rhs
   | Ast.ExprIncDec (inc_op, lval) -> Sema_expr_ops.check_incdec_expr hooks env e.span inc_op lval
