@@ -60,64 +60,17 @@ pub fn round(x: double): double { return x >= 0.0d ? floor(x + 0.5d) : ceil(x - 
 pub fn fract(x: double): double { return x - floor(x); }
 pub fn fmod(x: double, y: double): double { return x - trunc(x / y) * y; }
 
-# ── Roots & Integer Power ──────────────────────────────────────────────────────
-pub fn sqrt(x: double): double {
-    if (x < 0.0d) { return nan; }
-    if (x == 0.0d) { return 0.0d; }
-    var g := x > 1.0d ? x * 0.5d : 1.0d;
-    for (var i := 0; i < 64; i++) {
-        var next := 0.5d * (g + x / g);
-        if (abs(next - g) <= 1.0e-15d * abs(next)) { return next; }
-        g = next;
-    }
-    return g;
-}
-
-pub fn cbrt(x: double): double {
-    if (x == 0.0d) { return 0.0d; }
-    var ax := abs(x);
-    var g := ax > 1.0d ? ax / 3.0d : 1.0d;
-    for (var i := 0; i < 64; i++) {
-        var next := (2.0d * g + ax / (g * g)) / 3.0d;
-        if (abs(next - g) <= 1.0e-15d * abs(next)) { return x < 0.0d ? -next : next; }
-        g = next;
-    }
-    return x < 0.0d ? -g : g;
-}
-
-pub fn hypot(x: double, y: double): double { return sqrt(x * x + y * y); }
-
-pub fn powInt(base: double, exp: int): double {
-    if (exp == 0) { return 1.0d; }
-    var b := exp < 0 ? 1.0d / base : base;
-    var e := exp < 0 ? -exp : exp;
-    var res := 1.0d;
-    while (e > 0) {
-        if (e % 2 == 1) { res = res * b; }
-        b = b * b;
-        e = e // 2;
-    }
-    return res;
-}
+# ── Roots & Powers (using native '^') ──────────────────────────────────────────
+pub fn sqrt(x: double): double { return x < 0.0d ? nan : x ^ 0.5d; }
+pub fn cbrt(x: double): double { return x < 0.0d ? -((-x) ^ (1.0d / 3.0d)) : x ^ (1.0d / 3.0d); }
+pub fn hypot(x: double, y: double): double { return (x * x + y * y) ^ 0.5d; }
+pub fn powInt(base: double, exp: int): double { return base ^ (exp * 1.0d); }
+pub fn pow(base: double, exponent: double): double { return base ^ exponent; }
 
 # ── Exponential & Logarithms ───────────────────────────────────────────────────
-pub fn exp(x: double): double {
-    if (x > 709.0d) { return inf; }
-    if (x < -745.0d) { return 0.0d; }
-    var k := round(x * LOG2E) // 1;
-    var r := x - k * LN2;
-    var term := 1.0d;
-    var total := 1.0d;
-    for (var i := 1; i <= 25; i++) {
-        term = term * r / (i * 1.0d);
-        total = total + term;
-        if (abs(term) <= 1.0e-16d * abs(total)) { break; }
-    }
-    return total * powInt(2.0d, k);
-}
-
-pub fn exp2(x: double): double { return exp(x * LN2); }
-pub fn expm1(x: double): double { return abs(x) < 1.0e-5d ? x + 0.5d * x * x + (x * x * x) / 6.0d : exp(x) - 1.0d; }
+pub fn exp(x: double): double { return E ^ x; }
+pub fn exp2(x: double): double { return 2.0d ^ x; }
+pub fn expm1(x: double): double { return abs(x) < 1.0e-5d ? x + 0.5d * x * x + (x * x * x) / 6.0d : (E ^ x) - 1.0d; }
 
 pub fn ln(x: double): double {
     if (x < 0.0d) { return nan; }
@@ -143,14 +96,6 @@ pub fn log2(x: double): double { return ln(x) * LOG2E; }
 pub fn log10(x: double): double { return ln(x) * LOG10E; }
 pub fn log(x: double, base: double): double { return ln(x) / ln(base); }
 pub fn log1p(x: double): double { return ln(1.0d + x); }
-pub fn pow(base: double, exponent: double): double {
-    if (exponent == 0.0d) { return 1.0d; }
-    if (base == 0.0d) { return 0.0d; }
-    if (exponent == trunc(exponent) and abs(exponent) < 1.0e9d) {
-        return powInt(base, exponent // 1);
-    }
-    return exp(exponent * ln(base));
-}
 
 # ── Trigonometry ───────────────────────────────────────────────────────────────
 fn reduceAngle(x: double): double {
