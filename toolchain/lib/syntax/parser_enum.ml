@@ -21,7 +21,7 @@ let parse_meta_params st ~ctx_name : (Ast.field_decl list, Diagnostic.t) result 
             | Error e -> Error e
             | Ok field_type ->
               let f : Ast.field_decl =
-                { field_vis = Some Ast.VisPrivate; field_is_positional = true;
+                { field_vis = Some Ast.VisPrivate; field_is_weak = false; field_is_positional = true;
                   field_name; field_span = Span.merge tok.span (Ast.type_expr_span field_type);
                   field_type; field_accessors = None; field_default = None }
               in

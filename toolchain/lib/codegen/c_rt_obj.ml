@@ -33,6 +33,8 @@ typedef struct {
 
 struct sgm_obj {
   int64_t rc;
+  int64_t weak_rc;
+  bool alive;
   bool is_tuple;
   int kind;
   const char *type_name;
@@ -114,6 +116,8 @@ __attribute__((unused)) static const char* sgm_fmt_fn(sgm_fn_t *f) { (void)f; re
 __attribute__((unused)) static sgm_obj_t* sgm_obj_alloc(bool is_tuple, int64_t len) {
   sgm_obj_t *o = (sgm_obj_t*)malloc(sizeof(sgm_obj_t));
   o->rc = 1;
+  o->weak_rc = 1;
+  o->alive = true;
   o->is_tuple = is_tuple;
   o->kind = is_tuple ? 1 : 0;
   o->type_name = NULL;
@@ -126,6 +130,8 @@ __attribute__((unused)) static sgm_obj_t* sgm_obj_alloc(bool is_tuple, int64_t l
 __attribute__((unused)) static sgm_obj_t* sgm_user_alloc(int kind, const char *type_name, int64_t len) {
   sgm_obj_t *o = (sgm_obj_t*)malloc(sizeof(sgm_obj_t));
   o->rc = 1;
+  o->weak_rc = 1;
+  o->alive = true;
   o->is_tuple = false;
   o->kind = kind;
   o->type_name = type_name;

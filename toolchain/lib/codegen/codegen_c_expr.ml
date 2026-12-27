@@ -181,8 +181,7 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
   | Typed_ast.TExprIndex (target, idx) ->
     Printf.sprintf "(sgm_obj_slot(%s, %s)->u.%s)"
       (hooks.emit_expr target) (hooks.emit_expr idx) (c_val_union_field e.ty)
-  | Typed_ast.TExprField (target, _, idx) ->
-    Printf.sprintf "((%s)->items[%d].u.%s)" (hooks.emit_expr target) idx (c_val_union_field e.ty)
+  | Typed_ast.TExprField (target, _, idx) -> (match e.ty with Ty.Object | Ty.Nullable _ | Ty.Null -> Printf.sprintf "((%s)->items[%d])" (hooks.emit_expr target) idx | _ -> Printf.sprintf "((%s)->items[%d].u.%s)" (hooks.emit_expr target) idx (c_val_union_field e.ty))
   | Typed_ast.TExprIfaceGetProp { tig_recv; tig_prop; _ } ->
     Printf.sprintf "(_sgm_iface_get_prop(%s, %s).u.%s)"
       (hooks.emit_expr tig_recv) (escape_c_string tig_prop) (c_val_union_field e.ty)

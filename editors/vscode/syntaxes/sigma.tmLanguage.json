@@ -47,7 +47,7 @@
         },
         {
           "name": "storage.modifier.visibility.sigma",
-          "match": "\\b(pub|prot|priv|pkg|static|abstract|sealed|virtual|override)\\b"
+          "match": "\\b(pub|prot|priv|pkg|static|abstract|sealed|virtual|override|weak)\\b"
         },
         {
           "name": "keyword.other.module.sigma",

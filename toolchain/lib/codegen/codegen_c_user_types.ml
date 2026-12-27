@@ -29,6 +29,9 @@ let emit_field_assign hooks (e : Typed_ast.expr) (target : Typed_ast.expr) (idx 
     (op : Ast.assign_op) (rhs : Typed_ast.expr) : string =
   let field = c_val_union_field e.ty in
   match op, e.ty with
+  | Ast.AssignEq, (Ty.Object | Ty.Nullable _ | Ty.Null) ->
+    let c_rhs = emit_copy_if_struct rhs (hooks.emit_expr rhs) in
+    Printf.sprintf "((%s)->items[%d] = (%s))" (hooks.emit_expr target) idx (emit_box_val rhs.ty c_rhs)
   | Ast.AssignEq, _ ->
     let c_rhs = emit_copy_if_struct rhs (hooks.emit_expr rhs) in
     Printf.sprintf "((%s)->items[%d].u.%s = (%s))" (hooks.emit_expr target) idx field c_rhs

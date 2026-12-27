@@ -193,6 +193,7 @@ and accessor_body = AccAuto | AccExpr of expr | AccBlock of stmt list
 and accessor_spec = { acc_kind : accessor_kind; acc_vis : visibility option; acc_body : accessor_body; acc_span : Span.t }
 and field_decl = {
   field_vis : visibility option;
+  field_is_weak : bool;
   field_is_positional : bool;
   field_name : string;
   field_span : Span.t;

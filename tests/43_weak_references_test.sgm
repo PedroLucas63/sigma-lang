@@ -1,0 +1,33 @@
+# Teste de referências fracas 'weak T?' (Issue #27 — PR 2)
+
+pub class No {
+    pub nome: str;
+    pub proximo: No?;
+    pub weak anterior: No?;
+
+    pub No(nome: str) {
+        self.nome = nome;
+    }
+}
+
+# 1. Lista duplamente ligada sem ciclo forte
+var a := new No("A");
+var b := new No("B");
+a.proximo = b;
+b.anterior = a;
+
+assert(a.proximo?.nome ?? "N/A", "B", "acesso forte a.proximo");
+assert(b.anterior?.nome ?? "N/A", "A", "acesso fraco b.anterior");
+
+var prev := b.anterior;
+var prev_nome := "";
+if (prev != null) {
+    prev_nome = prev.nome;
+}
+assert(prev_nome, "A", "narrowing em referência weak T?");
+
+# 2. Diagnósticos estáticos para uso inválido de 'weak'
+assert_error("E0158", "class C { pub weak x: int; }", "weak em int não-anulável");
+assert_error("E0158", "class C { pub weak x: int?; }", "weak em primitivo anulável int?");
+assert_error("E0158", "class A {} class C { pub weak x: A; }", "weak em class não-anulável A");
+assert_error("E0158", "struct S {} class C { pub weak x: S?; }", "weak em struct anulável S?");
