@@ -49,6 +49,29 @@ __attribute__((unused)) static void* sgm_arena_alloc(size_t n) {
   return ptr;
 }
 
+typedef struct {
+  sgm_arena_chunk_t *chunk;
+  size_t used;
+} sgm_arena_mark_t;
+
+__attribute__((unused)) static sgm_arena_mark_t sgm_arena_mark(void) {
+  sgm_arena_mark_t m;
+  m.chunk = sgm_global_arena;
+  m.used = sgm_global_arena ? sgm_global_arena->used : 0;
+  return m;
+}
+
+__attribute__((unused)) static void sgm_arena_reset(sgm_arena_mark_t m) {
+  sgm_arena_chunk_t *c = sgm_global_arena;
+  while (c && c != m.chunk) {
+    sgm_arena_chunk_t *next = c->next;
+    free(c);
+    c = next;
+  }
+  sgm_global_arena = m.chunk;
+  if (m.chunk) m.chunk->used = m.used;
+}
+
 __attribute__((unused)) static void sgm_arena_free_all(void) {
   sgm_arena_chunk_t *c = sgm_global_arena;
   while (c) {
@@ -115,5 +138,11 @@ __attribute__((unused)) static void sgm_val_retain(sgm_val_t v) {
 __attribute__((unused)) static void sgm_val_release(sgm_val_t v) {
   if (v.tag == SGM_TAG_OBJ) sgm_obj_release(v.u.obj);
   else if (v.tag == SGM_TAG_FN) sgm_fn_release(v.u.fn);
+}
+
+__attribute__((unused)) static sgm_val_t sgm_fn_invoke_tmp(sgm_fn_t *g) {
+  sgm_val_t r = g->fp(g->vals, g);
+  sgm_fn_release(g);
+  return r;
 }
 |}

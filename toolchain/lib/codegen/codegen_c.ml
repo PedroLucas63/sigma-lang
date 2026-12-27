@@ -45,8 +45,13 @@ let emit_fun_def (buf : Buffer.t) (fd : Typed_ast.fun_decl) : unit =
     fd.tf_params;
   Codegen_c_escape.reset ();
   Codegen_c_escape.push_scope ();
+  if Codegen_c_escape.can_use_frame_arena fd then begin
+    Buffer.add_string buf "  sgm_arena_mark_t _sgm_amark = sgm_arena_mark();\n";
+    Codegen_c_escape.set_arena_mark (Some "_sgm_amark")
+  end;
   List.iter (hooks.emit_stmt buf "  ") fd.tf_body;
   Codegen_c_escape.emit_pop_scope buf "  ";
+  Codegen_c_escape.emit_arena_reset_if_active buf "  ";
   Buffer.add_string buf "  return sgm_val_i64(0);\n}\n\n"
 
 let rec emit_toplevel_stmt (buf : Buffer.t) (indent : string) (s : Typed_ast.stmt) : unit =
@@ -190,7 +195,7 @@ let emit_c_internal ?(test_mode = false) ?(as_lib = false) ?entry_name (prog : T
         Buffer.add_string buf "  sgm_val_t _sgm_entry_argv[1] = { sgm_val_obj(_sgm_cli_args) };\n";
         Buffer.add_string buf "  int64_t _sgm_entry_idxs[1] = { 0 };\n";
         Buffer.add_string buf
-          (Printf.sprintf "  sgm_val_t _sgm_entry_ret = sgm_fn_invoke(sgm_fn_bind(%s, 1, _sgm_entry_idxs, _sgm_entry_argv));\n"
+          (Printf.sprintf "  sgm_val_t _sgm_entry_ret = sgm_fn_invoke_tmp(sgm_fn_bind(%s, 1, _sgm_entry_idxs, _sgm_entry_argv));\n"
              main_var);
         Buffer.add_string buf "  sgm_obj_release(_sgm_cli_args);\n";
         if ep = Typecheck.EntryFunIntArgs then

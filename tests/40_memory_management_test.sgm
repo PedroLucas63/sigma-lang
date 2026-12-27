@@ -75,3 +75,21 @@ for (var j := 0; j < 20; j++) {
     txt = txt + "a";
 }
 assert(txt, "aaaaaaaaaaaaaaaaaaaa", "concatenação dinâmica de strings na arena");
+
+# Frame arena reset em função escalar que gera strings temporárias (zero crescimento em loop)
+fn format_temp_sum(n: int): int {
+    var acc := 0;
+    for (var i := 0; i < n; i++) {
+        var s := "tmp-${i}";
+        if (s != "") {
+            acc += 1;
+        }
+    }
+    return acc;
+}
+
+var fmt_count := 0;
+for (var r := 0; r < 50; r++) {
+    fmt_count += format_temp_sum(20);
+}
+assert(fmt_count, 1000, "frame arena reset reutiliza memória em 1000 strings temporárias");

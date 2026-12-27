@@ -171,8 +171,8 @@ let emit_expr hooks (e : Typed_ast.expr) : string =
     let tail =
       if not full then bound
       else match e.ty with
-        | Ty.Void -> Printf.sprintf "(void)sgm_fn_invoke(%s)" bound
-        | ty -> Printf.sprintf "sgm_fn_invoke(%s).u.%s" bound (c_val_union_field ty)
+        | Ty.Void -> Printf.sprintf "(void)sgm_fn_invoke_tmp(%s)" bound
+        | ty -> Printf.sprintf "sgm_fn_invoke_tmp(%s).u.%s" bound (c_val_union_field ty)
     in
     Printf.sprintf "__extension__ ({ sgm_fn_t *%s = %s; sgm_val_t %s[%d]; %s %s; })"
       fv (hooks.emit_expr callee) av (max n 1) sets tail
