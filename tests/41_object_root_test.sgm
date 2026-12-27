@@ -72,14 +72,14 @@ assert(s_cast, "Sigma", "downcast explícito (str) os");
 
 # 5. Ternário heterogêneo unificado para object (qualquer contexto + interpolação)
 var has_val := false;
-var nan := "N/A";
+var na := "N/A";
 var opt_val := 10;
-var r1: object = has_val ? opt_val : nan;
-var r2: object = true ? opt_val : nan;
+var r1: object = has_val ? opt_val : na;
+var r2: object = true ? opt_val : na;
 assert(r1.toString(), "N/A", "ternário heterogêneo false -> str boxed em object");
 assert(r2.toString(), "10", "ternário heterogêneo true -> int boxed em object");
-assert("${has_val ? opt_val : nan}", "N/A", "ternário heterogêneo em interpolação false");
-assert("${true ? opt_val : nan}", "10", "ternário heterogêneo em interpolação true");
+assert("${has_val ? opt_val : na}", "N/A", "ternário heterogêneo em interpolação false");
+assert("${true ? opt_val : na}", "10", "ternário heterogêneo em interpolação true");
 
 # 6. Diagnósticos
 assert_error("E0149", "class Bad { pub override fn toString(): int { return 1; } }", "assinatura inválida em override toString");

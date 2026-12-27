@@ -1,10 +1,10 @@
 # Sigma Standard Library — Input/Output (io)
 # Auto-imported lazily (from io import *) into every Sigma program.
 
-pub fn read_line(): str {
+pub fn readLine(): str {
     return __READ_LINE();
 }
 
-pub fn read_block(): str {
+pub fn readBlock(): str {
     return __READ_BLOCK();
 }

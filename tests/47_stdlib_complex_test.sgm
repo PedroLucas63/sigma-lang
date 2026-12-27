@@ -1,0 +1,60 @@
+# Test 47: Números complexos (stdlib/complex.sgm — 100% Sigma, camelCase)
+
+from io import println;
+import math;
+from complex import Complex;
+
+fn approx(a: double, b: double, eps: double): bool {
+    return math.abs(a - b) <= eps;
+}
+
+var a := new Complex(3.0d, 4.0d);
+var b := new Complex(1.0d, -2.0d);
+
+# Validações
+assert(Complex.real(5.0d).isReal(), true, "isReal");
+assert(Complex.imag(2.0d).isImag(), true, "isImag");
+assert(new Complex(0.0d, 0.0d).isZero(), true, "isZero");
+assert(new Complex(nan, 0.0d).isNan(), true, "isNan");
+assert(new Complex(inf, 0.0d).isInf(), true, "isInf");
+assert(a.isFinite(), true, "isFinite");
+
+# Operações básicas
+var sum := a + b;
+assert(sum.re, 4.0d, "soma re");
+assert(sum.im, 2.0d, "soma im");
+
+var diff := a - b;
+assert(diff.re, 2.0d, "sub re");
+assert(diff.im, 6.0d, "sub im");
+
+var prod := a * b;
+assert(prod.re, 11.0d, "mul re");
+assert(prod.im, -2.0d, "mul im");
+
+var quot := a / b;
+assert(approx(quot.re, -1.0d, 1.0e-12d), true, "div re");
+assert(approx(quot.im, 2.0d, 1.0e-12d), true, "div im");
+
+var neg := -a;
+assert(neg.re, -3.0d, "neg re");
+assert(neg.im, -4.0d, "neg im");
+
+# Propriedades, exponencial e raiz
+assert(a.conj().im, -4.0d, "conj");
+assert(approx(a.abs(), 5.0d, 1.0e-12d), true, "abs");
+assert(approx(a.absSq(), 25.0d, 1.0e-12d), true, "absSq");
+
+var euler := new Complex(0.0d, math.PI).exp();
+assert(approx(euler.re, -1.0d, 1.0e-12d), true, "e^(i*pi) re == -1");
+assert(approx(euler.im, 0.0d, 1.0e-12d), true, "e^(i*pi) im == 0");
+
+var sq := new Complex(-1.0d, 0.0d).sqrt();
+assert(approx(sq.re, 0.0d, 1.0e-12d), true, "sqrt(-1) re == 0");
+assert(approx(sq.im, 1.0d, 1.0e-12d), true, "sqrt(-1) im == 1");
+
+var pol := Complex.fromPolar(2.0d, math.PI / 2.0d);
+assert(approx(pol.re, 0.0d, 1.0e-12d), true, "fromPolar re");
+assert(approx(pol.im, 2.0d, 1.0e-12d), true, "fromPolar im");
+
+println("stdlib complex tests passed!");

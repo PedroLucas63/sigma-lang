@@ -119,16 +119,16 @@ println("${titulo:.3}");      # "Sig" (truncamento de string em 3 caracteres)
 
 ---
 
-## 4.1. Entrada de Dados Estaticamente Tipada (`read_line`, `input` e `prompt`)
+## 4.1. Entrada de Dados Estaticamente Tipada (`readLine`, `input` e `prompt`)
 
 A Sigma resolve a entrada de dados com tipagem estática através da biblioteca padrão `io`:
-- **`read_line()` / `read_block()`** — lê texto bruto do `stdin` como `str`.
+- **`readLine()` / `readBlock()`** — lê texto bruto do `stdin` como `str`.
 - **`input(out ...)`** — lê do `stdin` **sem** exibir mensagem de prompt, preenchendo parâmetros `out` / `out var`.
 - **`prompt(<msg>, out ...)`** — **obriga** o 1º argumento a ser a mensagem de prompt (`str`), imprime-a sem quebra de linha e lê do `stdin`.
 
 ```sigma
-# 1. Leitura sem prompt via read_line() e input(out ...)
-var linha := read_line();                                      # -> string
+# 1. Leitura sem prompt via readLine() e input(out ...)
+var linha := readLine();                                      # -> string
 input(out var idade: int);                                     # -> int
 input(out var peso: float, out var altura: float);             # -> (float, float)
 input("{}.{}.{}-{}", out var p1: int, out var p2: int, out var p3: int, out var dig: int);

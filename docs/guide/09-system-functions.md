@@ -18,16 +18,16 @@ println(); # apenas quebra de linha
 
 ---
 
-## 2. Entrada Padrão (`read_line`, `read_block`, `input` e `prompt`)
+## 2. Entrada Padrão (`readLine`, `readBlock`, `input` e `prompt`)
 
-- `read_line()` — lê uma linha inteira do `stdin` como `str` (sem `\n` final).
-- `read_block()` — lê todo o restante do `stdin` como `str`.
+- `readLine()` — lê uma linha inteira do `stdin` como `str` (sem `\n` final).
+- `readBlock()` — lê todo o restante do `stdin` como `str`.
 - `input(out var x: T, ...)` — lê uma linha e faz parsing estático para os alvos `out` especificados.
 - `input("...{}...", out ...)` / `input("...{0}...", out ...)` — extrai valores delimitados por máscara literal (`{}` sequencial ou `{0}` posicional).
 - `prompt(msg, out ...)` — exibe `msg` (sem `\n`) antes de realizar a leitura com as mesmas regras de `input`.
 
 ```sigma
-var linha := read_line();
+var linha := readLine();
 input(out var idade: int);
 prompt("Dois números: ", out var a: int, out var b: double);
 input("{}:{}", out var h: int, out var m: int);

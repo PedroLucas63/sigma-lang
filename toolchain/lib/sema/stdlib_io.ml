@@ -2,11 +2,11 @@ open Sigma_common
 
 let io_sgm_source =
   {|# Sigma Standard Library — Input/Output (io)
-pub fn read_line(): str {
+pub fn readLine(): str {
     return __READ_LINE();
 }
 
-pub fn read_block(): str {
+pub fn readBlock(): str {
     return __READ_BLOCK();
 }
 |}
