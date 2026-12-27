@@ -106,7 +106,7 @@ export default defineConfig({
     ],
 
     footer: {
-      message: 'Linguagem Sigma v0.4.0 — Interpretador VM + Compilador Nativo C99',
+      message: 'Linguagem Sigma v0.5.0 — Interpretador VM + Compilador Nativo C99',
       copyright: 'MIT License'
     }
   }
