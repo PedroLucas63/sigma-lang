@@ -77,6 +77,7 @@ let rec is_compatible ~expected ~actual =
   | Nullable e', Nullable a' -> is_compatible ~expected:e' ~actual:a'
   | Nullable e', a' -> is_compatible ~expected:e' ~actual:a'
   | _, (Null | Nullable _) -> false
+  | DynArray e', Array (a', _) -> equal e' a'
   | User (KindInterface, iname), User (_, cname) ->
     iname = cname || !iface_implements_hook cname iname
   | User (KindClass, bname), User (KindClass, cname) ->

@@ -164,6 +164,11 @@ let check_qualified_new hooks (env : env) ~(span : Span.t) ~(is_ctor : bool)
           if not (Hashtbl.mem user_types exp_info.ut_name) then
             Hashtbl.replace user_types exp_info.ut_name exp_info;
           check_generic_new hooks env ~span ~is_ctor exp_info.ut_name targs args inits
+        | Some (_, ExpGenericType td) ->
+          Sema_modules.mark_used m member;
+          if not (Hashtbl.mem generic_types td.Ast.td_name) then
+            Hashtbl.replace generic_types td.Ast.td_name td;
+          check_generic_new hooks env ~span ~is_ctor td.Ast.td_name targs args inits
         | Some (_, (ExpVal _ | ExpBuiltinIo _)) ->
           Error (Diagnostic.error ~code:"E0101" ~span
                    (Printf.sprintf "'%s' is not a type and cannot be instantiated with 'new'" name))

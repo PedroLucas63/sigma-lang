@@ -14,7 +14,7 @@ let resolve_ctor_params (hooks : hooks) (env : env) (cps : Ast.ctor_param list)
         errs := Diagnostic.error ~code:"E0112" ~span:cp.cp_span
                   (Printf.sprintf "duplicate constructor parameter '%s'" cp.cp_name) :: !errs;
       Hashtbl.replace seen cp.cp_name ();
-      match resolve_type_expr cp.cp_type None with
+      match resolve_type_expr ~allow_unsized:true cp.cp_type None with
       | Error err -> errs := err :: !errs
       | Ok ty ->
         if ty = Ty.Void then

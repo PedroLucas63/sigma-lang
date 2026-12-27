@@ -42,3 +42,14 @@ let resolve_module_path ~(from_file : string) ~(is_path : bool) (target : string
   match List.find_opt Sys.file_exists candidates with
   | Some p -> Some (normalize_path p)
   | None -> None
+
+let stdlib_source_opt ~(is_path : bool) (target : string) : (string * Sigma_common.Source.t) option =
+  if is_path then None
+  else
+    match target with
+    | "io" -> Some (Stdlib_io.module_key, Stdlib_io.get_source ())
+    | "math" -> Some (Stdlib_math.module_key, Stdlib_math.get_source ())
+    | "complex" -> Some (Stdlib_complex.module_key, Stdlib_complex.get_source ())
+    | "types" -> Some (Stdlib_types.module_key, Stdlib_types.get_source ())
+    | "collections" -> Some (Stdlib_collections.module_key, Stdlib_collections.get_source ())
+    | _ -> None

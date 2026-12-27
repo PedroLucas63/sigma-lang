@@ -248,7 +248,7 @@ let resolve_fun_signature (fd : Ast.fun_decl)
         :: !errs;
       None
     | Some te ->
-      (match resolve_type_expr te None with
+      (match resolve_type_expr ~allow_unsized:true te None with
        | Ok ty -> Some ty
        | Error err -> errs := err :: !errs; None)
   in

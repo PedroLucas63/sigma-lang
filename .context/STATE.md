@@ -4,10 +4,10 @@
 
 ## Fase Atual
 - **Linguagem:** **Sigma** (`.sgm`) — Propósito geral + Computação Científica & Estatística (performance compilada nível C/C++).
-- **Milestone:** `v0.5.0 — Fase de Estabilização` (`develop` em `ee3a88a`, todas as features de `v0.5.0` integradas).
-- **Git Flow:** Branch `feature/stabilize-v050-sync` (base `develop`).
+- **Milestone:** `v0.6.0 — Coleções Dinâmicas` (`v0.5.0` lançada em `main`).
+- **Git Flow:** Branch `feature/collections-base` (base `develop`).
 - **Ambiente:** OCaml `5.5.1`, Dune `3.24.2`, Opam `2.6.1`, GCC & Clang operacionais.
-- **Baseline:** `dune runtest` PASS | **50/50 suites | 1160/1160 asserções | VM == C99 OK** | **190 arquivos | >500: 0 | 301–500: 0**.
+- **Baseline:** `dune runtest` PASS | **54/54 suites | 1247/1247 asserções | VM == C99 OK** | **193 arquivos | >500: 0 | 301–500: 0**.
 
 ## Funcionalidades Prontas (`v0.1.0` → `v0.5.0`)
 - [x] Núcleo: comentários `#`/`/* */`, primitivos `int`/`float`/`double`/`decimal`/`bool`/`char`/`str`/`object`, literais `inf`/`nan`, aritmética (`//` trunc., `%` euclidiano, `^`), lógicos/bitwise (`and`/`or`/`xor`/`not`/`<<`/`>>`), ternário, atribuições compostas, `++`/`--`, strings interpoladas `${expr:spec}`.
@@ -16,14 +16,13 @@
 - [x] Tipos & OOP: `class`, `struct`, `record`, `interface`, `enum`, nested types, herança única (`abstract`/`sealed`/`virtual`/`override`/`super`), generics (`<T>`, `where`), acessores customizados, sobrecarga de `operator`, `x is Tipo nome` (sem `var`), safe cast `as`.
 - [x] Memória & Null Safety: RC determinístico C99 (`c_rt_mem.ml`), string arena com *frame mark/reset*, *move elision*, `T?`/`null`/`?.`/`??`/`??=`, `is null`/`is not null`, `weak T?` com control block (`alive`/`weak_rc`).
 - [x] Módulos & FFI: `import`/`from ... import ...`/`as` lazy (*tree-shaking*), `extern "c"/"c++"`, import remoto por URL, `sigma.toml`, `sigma pkg`, `sigma build --lib`, `.sgmpkg`, `sigma.lock`.
-- [x] Stdlib 100% em Sigma (`camelCase`): `io` (auto-import), `math` (constantes, IEEE 754, trig/hiperb., combinatória, polinômios especiais, `^` nativo), `complex` (`struct Complex` + operadores), `types` (`Int`/`Float`/`Double`/`Decimal`/`Bool`/`Char`/`Str`, sem auto-import).
+- [x] Stdlib 100% em Sigma (`camelCase`): `io` (auto-import), `math` (constantes, IEEE 754, trig/hiperb., combinatória, polinômios especiais, `^` nativo), `complex` (`struct Complex` + operadores), `types` (`Int`/`Float`/`Double`/`Decimal`/`Bool`/`Char`/`Str`, sem auto-import), `collections` (`Iterator`/`Iterable`/`ReadOnlyCollection`/`Collection`/`Sequence`/`Set`/`Map`/`MapEntry`/`Comparable`/`Comparator` + `foreach` em `Iterable<T>`).
 - [x] CLI & CI/CD: `run`, `build`, `emit-c`, `test [--native|--parity]`, `check`, `lint`, `debug`, `pkg`; GitHub Actions com cache Opam/Dune/npm e validação Conventional Commits.
 
-## Próximos Passos (Estabilização `v0.5.0`)
-1. Concluir `feature/stabilize-v050-sync` (`.context/`, `editors/vscode/syntaxes/sigma.tmLanguage.json`).
-2. Rodar bateria de testes de borda/estresse (`try`/`finally` com `return`, `switch` + `null` + `object`, `math`/`complex`/`types`).
-3. Abrir `release/v0.5.0` → PR para `main` para fechar a release e issues `in-review`.
-4. **Milestones futuras (17 issues abertas):** `#9`, `#10`, `#11`, `#14`–`#20`, `#30`–`#32`, `#59`, `#60`, `#64`, `#73`.
+## Próximos Passos (`v0.6.0`)
+1. Finalizar PR da `#10` (`feature/collections-base` → `develop`).
+2. Corrigir bump de versão `0.5.0` (`sigma.toml`, `editors/vscode/package.json`, `web/package.json`, `web/.vitepress/config.mjs`).
+3. Próxima feature de `v0.6.0`: `#11` Estruturas de dados dinâmicas (`list`, `stack`, `queue`, `set`, `dict`).
 
 ## Histórico de Sessões (Resumo Compacto)
 - **2026-10-19 → 2026-11-26:** Bootstrap OCaml/Dune (`ADR-001`–`014`), aritmética/lógica/controle/laços/funções/closures/lambdas (`ADR-015`–`031`), modularização ≤300 linhas (`ADR-034`), `class`/`struct`/`record`, módulos *lazy*, FFI C/C++, URL imports, `sigma pkg` (`ADR-035`–`041`).

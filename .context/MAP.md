@@ -121,3 +121,7 @@
 - `codegen/c_rt_mem.ml` — RC intrusivo, string arena com *frame mark/reset*, `weak_rc`/`alive` e `-DSIGMA_DEBUG_MEM`.
 - `codegen/c_rt_exn.ml` — exceções C99 via `setjmp`/`longjmp` (`_sgm_exn_bufs`, `sgm_throw`).
 - `codegen/codegen_c_escape.ml` — análise de escape, liberação por escopo e *move elision* em `return`.
+
+## Módulos Adicionados na `v0.6.0`
+- `stdlib/collections.sgm` & `sema/stdlib_collections.ml` — contratos base 100% em Sigma (`Iterator`, `Iterable`, `ReadOnlyCollection`, `Collection`, `Sequence`, `Set`, `Map`, `MapEntry`, `Comparable`, `Comparator`).
+- `sema/sema_collections.ml` — detecção de `Iterable<T>` e desugaring de `foreach` para `iterator()`/`hasNext()`/`next()`.

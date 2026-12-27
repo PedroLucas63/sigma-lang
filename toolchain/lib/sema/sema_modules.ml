@@ -16,6 +16,16 @@ let is_exported_vis = function
   | Ast.VisPublic | Ast.VisInternal -> true
   | Ast.VisProtected | Ast.VisPrivate -> false
 
+let register_exported_generic m local td =
+  Hashtbl.replace Sema_generics.generic_types local { td with Ast.td_name = local };
+  Hashtbl.iter
+    (fun sym (vis, kind) ->
+      match kind with
+      | ExpGenericType sib when is_exported_vis vis && not (Hashtbl.mem Sema_generics.generic_types sym) ->
+        Hashtbl.replace Sema_generics.generic_types sym sib
+      | _ -> ())
+    m.mod_exports
+
 let load_source_for_target ~span ~(is_path : bool) (target : string)
     : (string * Source.t, Diagnostic.t list) result =
   if Sema_remote_import.is_url target || Sema_remote_import.is_url span.Span.file then
@@ -46,12 +56,9 @@ let load_source_for_target ~span ~(is_path : bool) (target : string)
             (match Source.load entry_path with
              | Error msg -> Error [ Diagnostic.error ~code:"E0136" ~span msg ]
              | Ok src -> Ok (normalize_path entry_path, src))))
-  else match is_path, target with
-    | false, "io" -> Ok (Stdlib_io.module_key, Stdlib_io.get_source ())
-    | false, "math" -> Ok (Stdlib_math.module_key, Stdlib_math.get_source ())
-    | false, "complex" -> Ok (Stdlib_complex.module_key, Stdlib_complex.get_source ())
-    | false, "types" -> Ok (Stdlib_types.module_key, Stdlib_types.get_source ())
-    | _ ->
+  else match stdlib_source_opt ~is_path target with
+    | Some pair -> Ok pair
+    | None ->
       (match resolve_module_path ~from_file:span.Span.file ~is_path target with
        | None -> Error [ Diagnostic.error ~code:"E0129" ~span (Printf.sprintf "module '%s' not found" target) ]
        | Some canon_path ->
@@ -80,114 +87,89 @@ let load_module hooks ~span ~(is_path : bool) (target : string)
     if List.mem canon_path !import_stack then
       Error [ Diagnostic.error ~code:"E0129" ~span
                 (Printf.sprintf "circular import detected involving '%s'" target) ]
-    else
-      match Hashtbl.find_opt module_cache canon_path with
+    else match Hashtbl.find_opt module_cache canon_path with
       | Some m -> Ok m
       | None ->
-        begin
-          (match Lexer.tokenize source with
-           | Error es -> Error es
-           | Ok tokens ->
-             (match Parser.parse tokens with
-              | Error es -> Error es
-              | Ok ast ->
-                let saved_user_types = Hashtbl.copy user_types in
-                let saved_vis_map = Hashtbl.copy top_vis_map in
-                let saved_mod_aliases = Hashtbl.copy module_aliases in
-                let saved_lazy = Hashtbl.copy lazy_imports in
-                let saved_root = !root_scope_ref and saved_fun = !current_fun
-                and saved_outer = !fn_outer and saved_type = !current_type_ctx
-                and saved_ctor = !in_ctor and saved_scope = !current_scope_vars in
-                Hashtbl.clear user_types;
-                Hashtbl.clear top_vis_map;
-                Hashtbl.clear module_aliases;
-                Hashtbl.clear lazy_imports;
-                import_stack := canon_path :: !import_stack;
-                let mod_env : env = Hashtbl.create 16 in
-                let mod_root = ref [] in
-                let mod_loop_id = ref 0 in
-                root_scope_ref := Some mod_root;
-                current_fun := RetNone;
-                fn_outer := None;
-                current_type_ctx := None;
-                in_ctor := false;
-                if canon_path <> Stdlib_io.module_key then begin
-                  match Hashtbl.find_opt module_cache Stdlib_io.module_key with
-                  | Some io_m ->
-                    Hashtbl.iter
-                      (fun name (vis, kind) ->
-                        if is_exported_vis vis then Hashtbl.replace lazy_imports name (io_m, name, kind))
-                      io_m.mod_exports
-                  | None -> ()
-                end;
-                let errs = ref [] in
-                let tstmts = ref [] in
-                List.iter
-                  (fun s ->
-                    match hooks.check_stmt mod_env mod_root [] mod_loop_id s with
-                    | Ok ts -> tstmts := ts :: !tstmts
-                    | Error es -> errs := List.rev_append es !errs)
-                  ast;
-                import_stack := List.tl !import_stack;
-                let mod_types_snap = Hashtbl.copy user_types in
-                let mod_vis_snap = Hashtbl.copy top_vis_map in
-                Hashtbl.clear user_types; Hashtbl.iter (Hashtbl.replace user_types) saved_user_types;
-                Hashtbl.clear top_vis_map; Hashtbl.iter (Hashtbl.replace top_vis_map) saved_vis_map;
-                Hashtbl.clear module_aliases; Hashtbl.iter (Hashtbl.replace module_aliases) saved_mod_aliases;
-                Hashtbl.clear lazy_imports; Hashtbl.iter (Hashtbl.replace lazy_imports) saved_lazy;
-                root_scope_ref := saved_root; current_fun := saved_fun; fn_outer := saved_outer;
-                current_type_ctx := saved_type; in_ctor := saved_ctor; current_scope_vars := saved_scope;
-                match List.rev !errs with
-                | _ :: _ as es -> Error es
-                | [] ->
-                  let mod_id = !next_mod_id in
-                  incr next_mod_id;
-                  let mod_prefix = Printf.sprintf "__m%d_" mod_id in
-                  let rev_stmts = Sema_nested_types.flatten_top_type_blocks (List.rev !tstmts) in
-                  let top_vals = Hashtbl.create 16 and top_types = Hashtbl.create 16 in
-                  List.iter
-                    (fun s ->
-                      match s.Typed_ast.desc with
-                      | Typed_ast.TStmtTypeDecl tud -> Hashtbl.replace top_types tud.tud_name ()
-                      | _ -> List.iter (fun n -> Hashtbl.replace top_vals n ()) (Sema_dep_scan.stmt_defined_names s))
-                    rev_stmts;
-                  let mod_deps = Hashtbl.create 16 in
-                  let mod_stmts =
-                    List.map
-                      (fun s ->
-                        let defs = Sema_dep_scan.stmt_defined_names s in
-                        let s', deps = Sema_dep_scan.rename_toplevel_stmt mod_prefix top_vals top_types s in
-                        List.iter (fun d -> Hashtbl.replace mod_deps d deps) defs;
-                        (defs, s'))
-                      rev_stmts
-                  in
-                  let mod_exports = Hashtbl.create 16 in
-                  Hashtbl.iter
-                    (fun name (info : symbol_info) ->
-                      if Hashtbl.mem top_vals name then
-                        let vis = match Hashtbl.find_opt mod_vis_snap name with Some v -> v | None -> Ast.VisPrivate in
-                        let pnames = Hashtbl.find_opt fun_param_names info.decl_span in
-                        Hashtbl.replace mod_exports name
-                          (vis, ExpVal { exp_mangled = mod_prefix ^ name; exp_ty = info.ty; exp_param_names = pnames }))
-                    mod_env;
-                  Hashtbl.iter
-                    (fun tname tinfo ->
-                      Hashtbl.replace mod_exports tname
-                        (tinfo.ut_vis, ExpType { exp_mangled_type = tname; exp_info = tinfo }))
-                    mod_types_snap;
-                  if canon_path = Stdlib_io.module_key then begin
-                    List.iter
-                      (fun bname -> Hashtbl.replace mod_exports bname (Ast.VisPublic, ExpBuiltinIo bname))
-                      [ "print"; "println"; "input"; "prompt" ]
-                  end;
-                  let m =
-                    { mod_id; mod_key = canon_path; mod_prefix; mod_exports; mod_stmts; mod_deps;
-                      mod_used = Hashtbl.create 16 }
-                  in
-                  Hashtbl.replace module_cache canon_path m;
-                  module_load_order := !module_load_order @ [ m ];
-                  Ok m))
-        end
+        (match Lexer.tokenize source with
+         | Error es -> Error es
+         | Ok tokens ->
+           (match Parser.parse tokens with
+            | Error es -> Error es
+            | Ok ast ->
+              let saved_ut = Hashtbl.copy user_types
+              and saved_gt = Hashtbl.copy Sema_generics.generic_types
+              and saved_vis = Hashtbl.copy top_vis_map
+              and saved_ma = Hashtbl.copy module_aliases
+              and saved_lz = Hashtbl.copy lazy_imports
+              and saved_root = !root_scope_ref and saved_fun = !current_fun
+              and saved_outer = !fn_outer and saved_type = !current_type_ctx
+              and saved_ctor = !in_ctor and saved_scope = !current_scope_vars in
+              Hashtbl.clear user_types; Hashtbl.clear top_vis_map;
+              Hashtbl.clear module_aliases; Hashtbl.clear lazy_imports;
+              import_stack := canon_path :: !import_stack;
+              let mod_env : env = Hashtbl.create 16 and mod_root = ref [] and mod_loop_id = ref 0 in
+              root_scope_ref := Some mod_root; current_fun := RetNone; fn_outer := None;
+              current_type_ctx := None; in_ctor := false;
+              if canon_path <> Stdlib_io.module_key then begin
+                match Hashtbl.find_opt module_cache Stdlib_io.module_key with
+                | Some io_m ->
+                  Hashtbl.iter (fun name (vis, kind) ->
+                    if is_exported_vis vis then Hashtbl.replace lazy_imports name (io_m, name, kind)) io_m.mod_exports
+                | None -> ()
+              end;
+              let errs = ref [] and tstmts = ref [] in
+              List.iter (fun s ->
+                match hooks.check_stmt mod_env mod_root [] mod_loop_id s with
+                | Ok ts -> tstmts := ts :: !tstmts
+                | Error es -> errs := List.rev_append es !errs) ast;
+              import_stack := List.tl !import_stack;
+              let mod_types_snap = Hashtbl.copy user_types
+              and mod_gen_snap = Hashtbl.copy Sema_generics.generic_types
+              and mod_vis_snap = Hashtbl.copy top_vis_map in
+              Hashtbl.clear user_types; Hashtbl.iter (Hashtbl.replace user_types) saved_ut;
+              Hashtbl.clear Sema_generics.generic_types; Hashtbl.iter (Hashtbl.replace Sema_generics.generic_types) saved_gt;
+              Hashtbl.clear top_vis_map; Hashtbl.iter (Hashtbl.replace top_vis_map) saved_vis;
+              Hashtbl.clear module_aliases; Hashtbl.iter (Hashtbl.replace module_aliases) saved_ma;
+              Hashtbl.clear lazy_imports; Hashtbl.iter (Hashtbl.replace lazy_imports) saved_lz;
+              root_scope_ref := saved_root; current_fun := saved_fun; fn_outer := saved_outer;
+              current_type_ctx := saved_type; in_ctor := saved_ctor; current_scope_vars := saved_scope;
+              match List.rev !errs with
+              | _ :: _ as es -> Error es
+              | [] ->
+                let mod_id = !next_mod_id in incr next_mod_id;
+                let mod_prefix = Printf.sprintf "__m%d_" mod_id in
+                let rev_stmts = Sema_nested_types.flatten_top_type_blocks (List.rev !tstmts) in
+                let top_vals = Hashtbl.create 16 and top_types = Hashtbl.create 16 in
+                List.iter (fun s -> match s.Typed_ast.desc with
+                  | Typed_ast.TStmtTypeDecl tud -> Hashtbl.replace top_types tud.tud_name ()
+                  | _ -> List.iter (fun n -> Hashtbl.replace top_vals n ()) (Sema_dep_scan.stmt_defined_names s)) rev_stmts;
+                let mod_deps = Hashtbl.create 16 in
+                let mod_stmts = List.map (fun s ->
+                  let defs = Sema_dep_scan.stmt_defined_names s in
+                  let s', deps = Sema_dep_scan.rename_toplevel_stmt mod_prefix top_vals top_types s in
+                  List.iter (fun d -> Hashtbl.replace mod_deps d deps) defs; (defs, s')) rev_stmts in
+                let mod_exports = Hashtbl.create 16 in
+                Hashtbl.iter (fun name (info : symbol_info) ->
+                  if Hashtbl.mem top_vals name then
+                    let vis = match Hashtbl.find_opt mod_vis_snap name with Some v -> v | None -> Ast.VisPrivate in
+                    let pnames = Hashtbl.find_opt fun_param_names info.decl_span in
+                    Hashtbl.replace mod_exports name
+                      (vis, ExpVal { exp_mangled = mod_prefix ^ name; exp_ty = info.ty; exp_param_names = pnames })) mod_env;
+                Hashtbl.iter (fun tname tinfo ->
+                  Hashtbl.replace mod_exports tname
+                    (tinfo.ut_vis, ExpType { exp_mangled_type = tname; exp_info = tinfo })) mod_types_snap;
+                Hashtbl.iter (fun gname td ->
+                  if not (Hashtbl.mem saved_gt gname) then
+                    let vis = Option.value ~default:Ast.VisPrivate td.Ast.td_vis in
+                    Hashtbl.replace mod_exports gname (vis, ExpGenericType td)) mod_gen_snap;
+                if canon_path = Stdlib_io.module_key then
+                  List.iter (fun bname -> Hashtbl.replace mod_exports bname (Ast.VisPublic, ExpBuiltinIo bname))
+                    [ "print"; "println"; "input"; "prompt" ];
+                let m = { mod_id; mod_key = canon_path; mod_prefix; mod_exports; mod_stmts; mod_deps;
+                          mod_used = Hashtbl.create 16 } in
+                Hashtbl.replace module_cache canon_path m;
+                module_load_order := !module_load_order @ [ m ];
+                Ok m))
 
 let check_import_stmt hooks (env : env) (scope_vars : string list ref) (spec : Ast.import_spec)
     : (Typed_ast.stmt, Diagnostic.t list) result =
@@ -221,6 +203,8 @@ let check_import_stmt hooks (env : env) (scope_vars : string list ref) (spec : A
            Option.iter (Hashtbl.replace var_param_names local) exp_param_names
          | ExpType { exp_info; _ } ->
            Hashtbl.replace user_types local exp_info
+         | ExpGenericType td ->
+           register_exported_generic m local td
          | ExpBuiltinIo _ -> ()
        in
        List.iter
@@ -264,7 +248,7 @@ let check_module_member_expr ~span (mod_alias : string) (member : string)
          mark_used m member;
          Option.iter (Hashtbl.replace expr_param_names span) exp_param_names;
          Ok { Typed_ast.desc = Typed_ast.TExprIdent exp_mangled; ty = exp_ty; span }
-       | Some (_, ExpType _) ->
+       | Some (_, (ExpType _ | ExpGenericType _)) ->
          Error (Diagnostic.error ~code:"E0130" ~span
                   (Printf.sprintf "type '%s.%s' cannot be used as a value" mod_alias member))
        | Some (_, ExpBuiltinIo _) ->
